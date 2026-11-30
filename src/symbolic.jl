@@ -20,10 +20,10 @@ end
 trim_key(expr) = filter(x -> !(isspace(x) || x == ')' || x == '(' || x == ','), string(expr))
 
 # Symbolic rules to expand expressions avoiding binomial expansion and fraction simplification
-expansion_rule_mod = @acrule ~x * +(~~ys) => sum(map(y -> ~x * y, ~~ys))
-expand_expr = Fixpoint(Prewalk(PassThrough(expansion_rule_mod)))
-expand_div = Fixpoint(Prewalk(PassThrough(@rule(+(~~xs) / ~a => sum(map(x -> x / ~a, ~~xs))))))
-expand_mod = Fixpoint(Chain([expand_div, expand_expr]))
+const expansion_rule_mod = @acrule ~x * +(~~ys) => sum(map(y -> ~x * y, ~~ys))
+const expand_expr = Fixpoint(Prewalk(PassThrough(expansion_rule_mod)))
+const expand_div = Fixpoint(Prewalk(PassThrough(@rule(+(~~xs) / ~a => sum(map(x -> x / ~a, ~~xs))))))
+const expand_mod = Fixpoint(Chain([expand_div, expand_expr]))
 
 # Build a moment variable `name(iv)` equivalent to `@variables name(iv)`.
 make_moment_var(name::Symbol, iv) = only(@variables $name(iv))
@@ -126,12 +126,7 @@ end
 isvar(x, vars) = any(isequal(x), vars)
 is_power(expr) = isterm(expr) && operation(expr) === (^)
 
-"""
-    Check that the given expression does NOT depend on the given variables `vars` (expr is constant wrt. vars)
-    A variable here is defined as a function of the independent variable `iv`, e.g,  X(t) is variable, where t
-    is the independent variable
-"""
-
+# Check that the given expression does NOT depend on the given variables `vars` (expr is constant wrt. vars)
 isconstant(expr, vars, iv) = !iscall(expr) || (!isvar(expr, vars) && all(arg -> isconstant(arg, vars, iv), arguments(expr)))
 
 function split_factor_pow(expr, iv, vars)
@@ -175,9 +170,9 @@ function split_factor(expr, iv, vars)
     elseif isdiv(expr)
         split_factor_div(expr, iv, vars)
     elseif isconstant(expr, vars, iv)
-        expr, zeros(length(vars))
+        expr, zeros(Int, length(vars))
     elseif isvar(expr, vars)
-        1, map(isequal(expr), vars)
+        1, Int.(map(isequal(expr), vars))
     else
         error("Expression $expr could not be parsed correctly!")
     end
