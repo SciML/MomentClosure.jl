@@ -300,6 +300,16 @@ function deterministic_IC(u0::AbstractVector{<:Real}, eqs::MomentEquations)
 
 end
 
+# Make the time dependence of the variables in `terms` implicit (`μ₁₀(t)` → `μ₁₀`) and
+# drop the .0 of whole numbers (`2.0` → `2`).
+function format_expr(expr::String, terms...)
+    for term in terms, v in get_variables(term)
+        s = string(v)
+        endswith(s, "(t)") && (expr = replace(expr, s => chop(s, tail = 3)))
+    end
+    return replace(expr, r"(?<=\d)\.0(?!\d)" => "")
+end
+
 """
     format_moment_eqs(eqs::MomentEquations)
 
@@ -309,7 +319,8 @@ Although Latexify can be applied directly on [`ModelingToolkit.System`]
 (https://docs.sciml.ai/ModelingToolkit/stable/API/System/) (accessed by `eqs.odes`),
 `format_moment_eqs` makes it visually more appealing: simplifies the symbolic
 expressions further (expanding all terms), makes the time-dependence of moment
-variables implicit (removes all `(t)`) and removes all trailing zeros (`2.0` → `2`).
+variables implicit (`μ₁₀(t)` → `μ₁₀`) and drops the .0 part of whole
+numbers (`2.0` → `2`).
 """
 function format_moment_eqs(eqs::MomentEquations)
 
@@ -322,9 +333,7 @@ function format_moment_eqs(eqs::MomentEquations)
         eq = odes[i].rhs
         eq = expand_mod(eq)
         expr = "d" * string(key) * "/dt = " * string(eq)
-        expr = replace(expr, "(t)" => "")
-        expr = replace(expr, ".0" => "")
-        push!(exprs, expr)
+        push!(exprs, format_expr(expr, key, eq))
     end
     return exprs
 
@@ -365,9 +374,7 @@ function format_closure(eqs::ClosedMomentEquations; format_all::Bool = false)
         eq = closure[i]
         eq = expand_mod(eq)
         expr = string(i) * " = " * string(eq)
-        expr = replace(expr, "(t)" => "")
-        expr = replace(expr, ".0" => "")
-        push!(exprs, expr)
+        push!(exprs, format_expr(expr, i, eq))
     end
     return exprs
 end

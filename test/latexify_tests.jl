@@ -55,3 +55,23 @@ canon(s) = join(sort(split(s)), " ")
 @test (exprl == expr1) || (exprl == expr2) || (canon(exprl) == canon(expr3))
 
 @test_throws MethodError latexify(raw_eqs, :closure)
+
+# Check that decimal numbers and time dependence are correctly formatted in the moment equations.
+rn_decimals = @reaction_network begin
+    0.05, X --> 0
+    10.05 * (1 + sin(t)), 0 --> X
+    2.0 * k, 2X --> 0
+    1, Y --> 0
+end
+eqs_decimals = generate_raw_moment_eqs(rn_decimals, 2)
+dμ₁ = MomentClosure.format_moment_eqs(eqs_decimals)[1]
+@test occursin("0.05μ₁", dμ₁)
+@test occursin("10.05", dμ₁)
+@test occursin("sin(t)", dμ₁)
+@test occursin("2k", dμ₁)
+@test !occursin("2.0", dμ₁)
+@test !occursin(r"μ[₀-₉]+\(t\)", dμ₁)
+# the right-hand side -μ₀₁ cancels the left-hand side variable if they are added
+@test MomentClosure.format_moment_eqs(eqs_decimals)[2] == "dμ₀₁/dt = -μ₀₁"
+closure_decimals = MomentClosure.format_closure(moment_closure(eqs_decimals, "normal"))
+@test !any(occursin(r"μ[₀-₉]+\(t\)", c) for c in closure_decimals)
