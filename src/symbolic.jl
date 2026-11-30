@@ -157,118 +157,45 @@ function extract_variables(eqs::Array{Equation, 1}, μ, M = [])
 end
 
 
-## Set of functions to deconstruct polynomial propensities ##
+## Decomposition of polynomial propensities ##
 
 #=
-    Consider a polynomial propensity function: a₁ = x^2 + c₁*y²*x,
-    where x(t) and y(t) are the molecule numbers variables and c₁ is reaction parameter
-    First we need to split a₁ into separate terms, i.e. x^2 and c₁*y²*x. Then we
-    determine the independent multiplication factor in each term (1 and c₁). Finally,
-    we obtain the power each variable is raised to in each term (x to power 2 in term 1;
-    x to power 1 and y to power 2 in term 2). Having this information we can proceed
-    in constructing raw moment equations. IF any propensity function is non-polynomial
-    then the function `polynomial_propensities` will throw an error.
+    A polynomial propensity such as a = x^2 + c₁*y^2*x, where x(t) and y(t) are molecule
+    numbers and c₁ is a parameter, is split into separate terms (x^2 and c₁*y^2*x), with the
+    factor of each term (1 and c₁) and the power of each species in it ([2, 0] and [1, 2]).
+    These are used to construct the moment equations. A propensity that is not polynomial
+    in the species raises an error.
 =#
 
-isvar(x, vars) = any(isequal(x), vars)
-
-# Check that the given expression does NOT depend on the given variables `vars` (expr is constant wrt. vars)
-isconstant(expr, vars, iv) = !iscall(expr) || (!isvar(expr, vars) && all(arg -> isconstant(arg, vars, iv), arguments(expr)))
-
-function split_factor_pow(expr, iv, vars)
-    base, exp = arguments(expr)
-    # SymbolicUtils wraps integer exponents as symbolic constants, so unwrap before checking.
-    exp = value(exp)
-    exp isa Integer || error("Unexpected exponent: $expr")
-
-    factor, powers = split_factor(base, iv, vars)
-    return factor^exp, powers .* exp
-end
-
-function split_factor_mul(expr, iv, vars)
+# Powers of the species vars in a monomial (x^2*y → [2, 1])
+function monomial_powers(mono, vars)
     powers = zeros(Int, length(vars))
-    factor = 1
-
-    for arg in arguments(expr)
-        factor_arg, power_arg = split_factor(arg, iv, vars)
-        factor *= factor_arg
-        powers .+= power_arg
+    mono = value(mono)
+    mono isa Number && return powers
+    for f in (ismul(mono) ? arguments(mono) : (mono,))
+        base, e = ispow(f) ? (first(arguments(f)), value(last(arguments(f)))) : (f, 1)
+        i = findfirst(isequal(base), vars)
+        (isnothing(i) || !(e isa Integer) || e < 0) && error("Unexpected monomial $mono")
+        powers[i] += e
     end
-
-    return factor, powers
+    return powers
 end
 
-function split_factor_div(expr, iv, vars)
-    num, denom = arguments(expr)
-    isconstant(denom, vars, iv) || error("The denominator $denom in propensity $expr is not constant.")
-
-    factor, powers = split_factor(num, iv, vars)
-
-    return factor / denom, powers
-end
-
-function split_factor(expr, iv, vars)
-
-    return if ispow(expr)
-        split_factor_pow(expr, iv, vars)
-    elseif ismul(expr)
-        split_factor_mul(expr, iv, vars)
-    elseif isdiv(expr)
-        split_factor_div(expr, iv, vars)
-    elseif isconstant(expr, vars, iv)
-        expr, zeros(Int, length(vars))
-    elseif isvar(expr, vars)
-        1, Int.(map(isequal(expr), vars))
-    else
-        error("Expression $expr could not be parsed correctly!")
-    end
-end
-
-
-function polynomial_propensity_div(expr, iv, vars)
-    num, denom = arguments(expr)
-    isconstant(denom, vars, iv) || error("The denominator $denom in propensity $expr is not constant.")
-    factors, powers = polynomial_propensity(num, iv, vars)
-    return factors ./ denom, powers
-end
-
-function polynomial_propensity_add(expr, iv, vars)
-    factors = []
-    powers = Vector{Int}[]
-
-    for term in arguments(expr)
-        factor_term, power_term = try
-            split_factor(term, iv, vars)
-        catch e
-            error("Propensity function $term is non-polynomial? \n" * string(e))
-        end
-        push!(factors, factor_term)
-        push!(powers, power_term)
-    end
-
-    return factors, powers
-end
-
-function polynomial_propensity(expr, iv, vars)
-    return if isdiv(expr)
-        polynomial_propensity_div(expr, iv, vars)
-    elseif isadd(expr)
-        polynomial_propensity_add(expr, iv, vars)
-    else
-        factor, powers = split_factor(expr, iv, vars)
-        [factor], [powers]
-    end
-end
-
-function polynomial_propensities(arr::AbstractArray, iv::BasicSymbolic, smap::AbstractDict)
-    vars = [ x for (x, _) in Base.sort(collect(smap), by = x -> x[2]) ]
+function polynomial_propensities(arr::AbstractArray, smap::AbstractDict)
+    vars = [unwrap(x) for (x, _) in Base.sort(collect(smap), by = x -> x[2])]
 
     all_factors = Array{Vector}(undef, size(arr))
     all_powers = Array{Vector{Vector{Int}}}(undef, size(arr))
 
     for (rind, expr) in enumerate(arr)
-        expr = expand(expr)
-        all_factors[rind], all_powers[rind] = polynomial_propensity(expr, iv, vars)
+        coeffs, residual = polynomial_coeffs(expr, vars)
+        _iszero(residual) || error("Propensity function $expr is non-polynomial")
+        if isempty(coeffs)  # zero propensity
+            all_factors[rind], all_powers[rind] = [0], [zeros(Int, length(vars))]
+        else
+            all_factors[rind] = [value(c) for c in values(coeffs)]
+            all_powers[rind] = [monomial_powers(m, vars) for m in keys(coeffs)]
+        end
     end
 
     max_power = maximum(sum.(vcat(all_powers...)))

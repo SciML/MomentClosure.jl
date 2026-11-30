@@ -58,7 +58,7 @@ function generate_raw_moment_eqs(
 
     end
 
-    term_factors, term_powers, poly_order = polynomial_propensities(a, iv, smap)
+    term_factors, term_powers, poly_order = polynomial_propensities(a, smap)
 
     q_order = poly_order + m_order - 1
 

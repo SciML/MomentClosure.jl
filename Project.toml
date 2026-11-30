@@ -19,7 +19,6 @@ SymbolicIndexingInterface = "2efcf032-c050-4f8e-a9bb-153293bab1f5"
 SymbolicUtils = "d1185830-fcd6-423d-90d6-eec64667417b"
 Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
 StatsBase = "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"
-TermInterface = "8ea1fca8-c5ef-4a55-8b96-4e9afe9c9a3c"
 
 [compat]
 Catalyst = "16.2, 17"
@@ -43,7 +42,6 @@ SymbolicUtils = "4.46.5"
 Symbolics = "7.39.2"
 StatsBase = "0.34"
 Test = "1"
-TermInterface = "2"
 julia = "1.10"
 
 [extras]

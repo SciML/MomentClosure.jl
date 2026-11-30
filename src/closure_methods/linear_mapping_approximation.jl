@@ -53,7 +53,7 @@ function linear_mapping_approximation(
 
     term_factors, term_powers, poly_order = polynomial_propensities(
         propensities(rn_nonlinear; combinatoric_ratelaws)[nonlinear_rs_inds],
-        get_iv(rn_nonlinear), speciesmap(rn_nonlinear)
+        speciesmap(rn_nonlinear)
     )
 
     order = iszero(m_order) ? poly_order : max(poly_order, m_order)

@@ -10,8 +10,8 @@ function generate_central_moment_eqs(
 
     if iszero(q_order)
         try
-            _, _, drift_order = polynomial_propensities(drift, iv, smap)
-            _, _, diff_order = polynomial_propensities(value.(diff_mat), iv, smap)
+            _, _, drift_order = polynomial_propensities(drift, smap)
+            _, _, diff_order = polynomial_propensities(value.(diff_mat), smap)
             q_order = m_order + max(drift_order - 1, diff_order - 2)
         catch e
             error("non-polynomial rates (OR A BUG): please specify q_order.\n" * string(e))

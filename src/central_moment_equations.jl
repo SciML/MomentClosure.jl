@@ -84,7 +84,7 @@ function generate_central_moment_eqs(
     # and extract the moment expansion order automatically (if not set by the user)
     if iszero(q_order)
         try
-            _, _, poly_order = polynomial_propensities(a, iv, smap)
+            _, _, poly_order = polynomial_propensities(a, smap)
             q_order = poly_order + m_order - 1
         catch e
             error("non-polynomial rates (OR A BUG): please specify q_order.\n" * string(e))
@@ -145,9 +145,9 @@ function generate_central_moment_eqs(
             else
                 du[i] = S[i, r] * suma + du[i]
             end
-            du[i] = collect_moments(du[i], moments)
         end
     end
+    du = [collect_moments(d, moments) for d in du]
 
     # generate the equations for the central moments up to order m
 

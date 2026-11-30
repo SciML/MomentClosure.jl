@@ -28,7 +28,7 @@ expr = replace(raw"\begin{align*}
 \frac{d\mu_{1 0}}{dt} &= k_{on}", "\r\n" => "\n")
 @test latexify(clean_eqs)[1:46] == expr
 
-# The collected closure of μ₁₃ is a sum of two fractions. The ordering of terms in the numerator 
+# The collected closure of μ₁₃ is a sum of two fractions. The ordering of terms in the numerator
 # can vary across Symbolics versions, so all four variants are accepted.
 frac1 = (raw"\frac{3 \mu_{1 1} \mu_{1 2}}{\mu_{1 0}}", raw"\frac{3 \mu_{1 2} \mu_{1 1}}{\mu_{1 0}}")
 frac2 = raw"\frac{-2 \mu_{1 1}^{3}}{\mu_{1 0}^{2}}"

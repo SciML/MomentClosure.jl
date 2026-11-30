@@ -8,8 +8,8 @@ function generate_raw_moment_eqs(
     diff_mat = diff * transpose(diff)
     smap = Dict(Pair.(vars, 1:length(vars)))
 
-    drift_factors, drift_powers, drift_order = polynomial_propensities(drift, iv, smap)
-    diff_factors, diff_powers, diff_order = polynomial_propensities(value.(diff_mat), iv, smap)
+    drift_factors, drift_powers, drift_order = polynomial_propensities(drift, smap)
+    diff_factors, diff_powers, diff_order = polynomial_propensities(value.(diff_mat), smap)
     q_order = m_order + max(drift_order - 1, diff_order - 2)
 
     iter_all = construct_iter_all(N, q_order)
