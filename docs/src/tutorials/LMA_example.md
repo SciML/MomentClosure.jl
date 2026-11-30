@@ -47,7 +47,7 @@ t = default_t()
 @species g(t)
 binary_vars = [speciesmap(rn_nonlinear)[g]]
 
-LMA_eqs, effective_params = linear_mapping_approximation(rn_nonlinear, rn_linear, binary_vars, combinatoric_ratelaws=false)
+LMA_eqs, effective_params = linear_mapping_approximation(rn_nonlinear, rn_linear, binary_vars)
 display(effective_params)
 ```
 ```julia

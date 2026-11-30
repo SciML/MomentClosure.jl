@@ -150,15 +150,8 @@ tspan = (0., 6.0)
 ```
 The reaction network with geometric bursts can be simulated using the SSA as usual:
 ```julia
-# convert the reaction network into a system of jump processes
-jsys = convert(JumpSystem, rn; combinatoric_ratelaws=false)
-jsys = complete(jsys)
-
-# create a discrete problem setting the simulation parameters
-dprob = DiscreteProblem(u0map, tspan, pmap)
-
-# create a JumpProblem compatible with ReactionSystemMod
-jprob = JumpProblem(rn, dprob, Direct(), save_positions=(false, false))
+# create a JumpProblem: SSA via Gillespie's Direct Method
+jprob = JumpProblem(rn, u0map, tspan, pmap; aggregator=Direct(), save_positions=(false, false))
 
 # simulate 2×10⁴ SSA trajectories
 ensembleprob  = EnsembleProblem(jprob)
@@ -279,10 +272,7 @@ Note that here we use a different parameter set from the one considered in [1] a
 
 We can run SSA as follows:
 ```julia
-jsys = convert(JumpSystem, rn, combinatoric_ratelaws=false)
-jsys = complete(jsys)
-dprob = DiscreteProblem(jsys, u0map, tspan, pmap)
-jprob = JumpProblem(jsys, dprob, Direct(), save_positions=(false, false))
+jprob = JumpProblem(rn, u0map, tspan, pmap; aggregator=Direct(), save_positions=(false, false))
 
 ensembleprob  = EnsembleProblem(jprob)
 @time sol_SSA = solve(ensembleprob, SSAStepper(), saveat=0.1, trajectories=10000)

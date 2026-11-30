@@ -18,6 +18,8 @@ The terminology and the notation used throughout is consistent with the **Theory
 ```julia
 using Catalyst
 rn = @reaction_network begin
+  # ignore the factorial scaling of mass-action propensities
+  @combinatoric_ratelaws false
   # including system-size parameter Ω
   @parameters c₁ c₂ c₃ c₄ Ω
   (c₁/Ω^2), 2X + Y → 3X
@@ -25,7 +27,7 @@ rn = @reaction_network begin
   (c₃*Ω, c₄), 0 ↔ X
 end
 ```
-The returned `rn` is an instance of [`Catalyst.ReactionSystem`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.ReactionSystem). The net stoichiometry matrix and an array of the corresponding propensities, if needed, can be extracted directly from the model using [`Catalyst.netstoichmat`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.netstoichmat) and MomentClosure function [`propensities`](@ref) respectively.
+The option `@combinatoric_ratelaws false` removes the factorial scaling factors which [Catalyst adds to mass-action reactions](https://docs.sciml.ai/Catalyst/stable/introduction_to_catalyst/introduction_to_catalyst/#introduction_to_catalyst_ratelaws). MomentClosure and Catalyst's conversions to other model types follow this setting by default, and it can be overridden with the `combinatoric_ratelaws` keyword argument. The returned `rn` is an instance of [`Catalyst.ReactionSystem`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.ReactionSystem). The net stoichiometry matrix and an array of the corresponding propensities, if needed, can be extracted directly from the model using [`Catalyst.netstoichmat`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.netstoichmat) and MomentClosure function [`propensities`](@ref) respectively.
 
 Note that MomentClosure also supports systems containing geometrically distributed reaction products that can be defined [using Catalyst](https://docs.sciml.ai/Catalyst/stable/model_creation/parametric_stoichiometry/)—see [this tutorial](@ref geometric-and-conditional) for more details.
 
@@ -38,9 +40,9 @@ We can now obtain the moment equations. The system follows the law of mass actio
 Let's start with the raw moment equations which we choose to generate up to second order ($m=2$):
 ```julia
 using MomentClosure
-raw_eqs = generate_raw_moment_eqs(rn, 2, combinatoric_ratelaws=false)
+raw_eqs = generate_raw_moment_eqs(rn, 2)
 ```
-Note that we have set `combinatoric_ratelaws=false` in order to ignore the factorial scaling factors which [Catalyst adds to mass-action reactions](https://docs.sciml.ai/Catalyst/stable/introduction_to_catalyst/introduction_to_catalyst/#introduction_to_catalyst_ratelaws). The function [`generate_raw_moment_eqs`](@ref) returns an instance of [`RawMomentEquations`](@ref MomentClosure.RawMomentEquations) that contains a [`ModelingToolkit.System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) composed of all the moment equations (accessed by `raw_eqs.odes`).
+The function [`generate_raw_moment_eqs`](@ref) returns an instance of [`RawMomentEquations`](@ref MomentClosure.RawMomentEquations) that contains a [`ModelingToolkit.System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) composed of all the moment equations (accessed by `raw_eqs.odes`).
 
 We can use [Latexify](https://github.com/korsbo/Latexify.jl) to look at the generated moment equations:
 ```julia
@@ -76,7 +78,7 @@ Coming back to the generated moment equations, we observe that they depend on hi
 
 The corresponding central moment equations can also be easily generated:
 ```julia
-central_eqs = generate_central_moment_eqs(rn, 2, combinatoric_ratelaws=false)
+central_eqs = generate_central_moment_eqs(rn, 2)
 ```
 Note that in case of non-polynomial propensity functions the [Taylor expansion order $q$](@ref central_moment_eqs) must also be specified, see the [P53 system example](P53_system_example.md) for more details. Luckily, the Brusselator contains only mass-action reactions and hence $q$ is automatically determined by the highest order (polynomial) propensity. The function [`generate_central_moment_eqs`](@ref) returns an instance of [`CentralMomentEquations`](@ref MomentClosure.CentralMomentEquations). As before, we can visualise the central moment equations:
 ```julia
@@ -186,17 +188,11 @@ To run the SSA for a given reaction network, we build a [JumpProcesses](https://
 ```julia
 using JumpProcesses
 
-# convert ReactionSystem into JumpSystem
-jsys = convert(JumpSystem, rn, combinatoric_ratelaws=false)
-jsys = complete(jsys) 
-
-# create a DiscreteProblem encoding that the molecule numbers are integer-valued
-dprob = DiscreteProblem(jsys, u0map, tspan, pmap) # same parameters as defined earlier
-
-# create a JumpProblem: specify Gillespie's Direct Method as the solver
-# and SET save_positions to (false, false) as otherwise time of each
-# reaction occurrence would be saved (complicating moment estimates)
-jprob = JumpProblem(jsys, dprob, Direct(), save_positions=(false, false))
+# create a JumpProblem (same initial condition and parameters as defined earlier):
+# specify Gillespie's Direct Method as the solver and set save_positions to
+# (false, false) as otherwise time of each reaction occurrence would be saved
+# (complicating moment estimates)
+jprob = JumpProblem(rn, u0map, tspan, pmap; aggregator=Direct(), save_positions=(false, false))
 
 # define an EnsembleProblem to simulate multiple trajectories
 ensembleprob = EnsembleProblem(jprob)

@@ -20,13 +20,14 @@ where $c_2^0$ is a fixed value and the sinusoidal modulation with frequency $\om
 using Catalyst, MomentClosure, Latexify
 
 rn = @reaction_network begin
+  @combinatoric_ratelaws false
   @parameters c₁ c₂ c₃ c₄ Ω ω τ
   (c₁/Ω^2), 2X + Y → 3X
   (c₂*(1+0.5*sin(ω*(t<τ)*t))), X → Y
   (c₃*Ω, c₄), 0 ↔ X
 end
 
-raw_eqs = generate_raw_moment_eqs(rn, 2, combinatoric_ratelaws=false)
+raw_eqs = generate_raw_moment_eqs(rn, 2)
 latexify(raw_eqs)
 ```
 ```math
@@ -47,8 +48,8 @@ closed_raw_eqs = moment_closure(raw_eqs, "normal")
 # parameter values
 pmap = [:c₁ => 0.9, :c₂ => 2., :c₃ => 1., :c₄ => 1., :Ω => 5., :ω => 1., :τ => 40.]
 
-# initial molecule numbers of species [X, Y]
-u0map = [1., 1.]
+# initial molecule numbers
+u0map = [:X => 1., :Y => 1.]
 
 # time interval to solve one on
 tspan = (0., 100.)
@@ -66,8 +67,7 @@ It would be great to compare our results to the true dynamics. Using Differentia
 ```julia
 using JumpProcesses
 
-jinputs = JumpInputs(rn, u0map, tspan, pmap, combinatoric_ratelaws=false)
-jprob = JumpProblem(jinputs, Direct())
+jprob = JumpProblem(rn, u0map, tspan, pmap; aggregator=Direct())
 ```
 Note that now we have to provide an ODE solver to `solve` in order to integrate over the time-dependent propensities. 
 

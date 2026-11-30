@@ -133,8 +133,7 @@ The last ingredient we need for a proper comparison between the second and third
 ```julia
 using JumpProcesses
 
-dprob = DiscreteProblem(rn, u0map, tspan, pmap)
-jprob = JumpProblem(rn, dprob, Direct(), save_positions=(false, false))
+jprob = JumpProblem(rn, u0map, tspan, pmap; aggregator=Direct(), save_positions=(false, false))
 
 ensembleprob  = EnsembleProblem(jprob)
 sol_SSA = solve(ensembleprob, SSAStepper(), saveat=0.01, trajectories=100000)

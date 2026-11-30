@@ -70,12 +70,8 @@ Let's first simulate the reaction network using SSA in order to have a reference
 # time interval to solve one on
 tspan = (0., 200.)
 
-# constructing the discrete jump problem using DifferentialEquations
-jsys = convert(JumpSystem, rn, combinatoric_ratelaws=false)
-jsys = complete(jsys)
-dprob = DiscreteProblem(jsys, u0map, tspan, pmap)
-
-jprob = JumpProblem(jsys, dprob, Direct(), save_positions=(false, false))
+# constructing the jump problem using JumpProcesses
+jprob = JumpProblem(rn, u0map, tspan, pmap; aggregator=Direct(), save_positions=(false, false))
 ensembleprob  = EnsembleProblem(jprob)
 
 # @time is only a rough estimate and not a proper benchmark
@@ -120,7 +116,7 @@ closures = ["normal", "log-normal", "gamma"]
 plts = [plot() for i in 1:length(closures)]
 
 for q in 3:6
-    eqs = generate_central_moment_eqs(rn, 2, q, combinatoric_ratelaws=false)
+    eqs = generate_central_moment_eqs(rn, 2, q)
     for (closure, plt) in zip(closures, plts)
         closed_eqs = moment_closure(eqs, closure)
         oprob = ODEProblem(closed_eqs, u0map, tspan, pmap)
@@ -165,7 +161,7 @@ We can also plot the variance predictions:
 # rerunning the same calculations as they are reasonably fast
 plt = plot()
 for q in [4,6]
-    eqs = generate_central_moment_eqs(rn, 2, q, combinatoric_ratelaws=false)
+    eqs = generate_central_moment_eqs(rn, 2, q)
     for closure in closures
         closed_eqs = moment_closure(eqs, closure)
         oprob = ODEProblem(closed_eqs, u0map, tspan, pmap)
@@ -194,7 +190,7 @@ q_vals = [4, 6]
 
 for (q, plt_m, plt_v) in zip(q_vals, plt_means, plt_vars)
 
-    eqs = generate_central_moment_eqs(rn, 3, q, combinatoric_ratelaws=false)
+    eqs = generate_central_moment_eqs(rn, 3, q)
     for closure in closures
         closed_eqs = moment_closure(eqs, closure)
         oprob = ODEProblem(closed_eqs, u0map, tspan, pmap)
@@ -261,7 +257,7 @@ Finally, we can check whether better estimates can be obtained using even higher
 plt = plot()
 closures = ["zero", "normal", "log-normal", "gamma"]
 
-eqs = generate_central_moment_eqs(rn, 5, 6, combinatoric_ratelaws=false)
+eqs = generate_central_moment_eqs(rn, 5, 6)
 # faster to store than recompute in case we want to try different solvers/params
 oprobs = Dict()
 
