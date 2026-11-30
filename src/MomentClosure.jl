@@ -15,14 +15,14 @@ using Distributions: Geometric
 
 import Symbolics
 using Symbolics: Differential, Equation, Num, @variables, expand_derivatives, factors,
-    get_variables, scalarize, setmetadata, unwrap, value
+    get_variables, map_subscripts, scalarize, setmetadata, unwrap, value
 import SymbolicUtils.Rewriters: Chain, Fixpoint, PassThrough, Prewalk
 using SymbolicUtils: @acrule, @rule, BasicSymbolic, _iszero, arguments, expand, isadd, isdiv, ismul,
-    isterm, operation, simplify, sorted_arguments, substitute
+    ispow, isterm, operation, query, simplify, sorted_arguments, substitute
 using TermInterface: iscall
 
 using DataStructures: OrderedDict
-using Combinatorics: multiset_permutations, partitions
+using Combinatorics: multiexponents, multiset_permutations
 using Cumulants: cumulants, naivecumulant, naivemoment
 import Latexify
 using Latexify: @latexrecipe

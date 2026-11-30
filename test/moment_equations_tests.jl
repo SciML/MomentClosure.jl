@@ -1,5 +1,5 @@
 using MomentClosure
-using MomentClosure: expected_coeff, expand_div
+using MomentClosure: expected_coeff, expand_mod
 using Symbolics: value, simplify, expand
 import Distributions: Geometric
 using Catalyst
@@ -22,8 +22,8 @@ if parentmodule(which(Geometric, Tuple{Num})) === parentmodule(Geometric)
     @register_symbolic Geometric(p)
 end
 m = rand(Geometric(p))
-@test isequal(expand_div(expected_coeff(m, 1)), p^-1 - 1)
-@test isequal(expand_div(expected_coeff(m, 3)), expand(-1 + 7 / p - 12 / p^2 + 6 / p^3))
+@test isequal(expand_mod(expected_coeff(m, 1)), p^-1 - 1)
+@test isequal(expand_mod(expected_coeff(m, 3)), expand(-1 + 7 / p - 12 / p^2 + 6 / p^3))
 @register_symbolic Bernoulli(p)
 @test_throws AssertionError expected_coeff(rand(Bernoulli(p)), 1)
 

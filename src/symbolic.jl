@@ -1,14 +1,5 @@
-function gen_iter(n::Int, d::Int)
-    # based on https://twitter.com/evalparse/status/1107964924024635392
-    iter = NTuple{n, Int}[]
-    for x in partitions(d + n, n)
-        x = x .- 1
-        if all(x .<= d)
-            append!(iter, Tuple.(multiset_permutations(x, n)))
-        end
-    end
-    return iter
-end
+# All index tuples of n species with total order d
+gen_iter(n::Int, d::Int) = Tuple.(multiexponents(n, d))
 
 function construct_iter_all(N::Int, order::Int)
     return mapreduce(vcat, 0:order) do d
@@ -16,14 +7,10 @@ function construct_iter_all(N::Int, order::Int)
     end
 end
 
-# Trim a string of form "(a, b, c, d, ...)" to "abcd..."
-trim_key(expr) = filter(x -> !(isspace(x) || x == ')' || x == '(' || x == ','), string(expr))
-
 # Symbolic rules to expand expressions avoiding binomial expansion and fraction simplification
-const expansion_rule_mod = @acrule ~x * +(~~ys) => sum(map(y -> ~x * y, ~~ys))
-const expand_expr = Fixpoint(Prewalk(PassThrough(expansion_rule_mod)))
-const expand_div = Fixpoint(Prewalk(PassThrough(@rule(+(~~xs) / ~a => sum(map(x -> x / ~a, ~~xs))))))
-const expand_mod = Fixpoint(Chain([expand_div, expand_expr]))
+const expansion_rule_mul = @acrule ~x * +(~~ys) => sum(map(y -> ~x * y, ~~ys))
+const expansion_rule_div = @rule +(~~xs) / ~a => sum(map(x -> x / ~a, ~~xs))
+const expand_mod = Fixpoint(Prewalk(Chain((expansion_rule_div, expansion_rule_mul))))
 
 # Moment variables of a system (including numbers such as the zeroth-order moment)
 function moment_vars(sys::MomentEquations)
@@ -31,12 +18,6 @@ function moment_vars(sys::MomentEquations)
     ms = collect(values(sys.μ))
     sys isa CentralMomentEquations && append!(ms, values(sys.M))
     return ms
-end
-
-# Check whether expr depends on any of the moments
-function depends_on_moment(expr, moments)
-    expr = unwrap(expr)
-    return expr in moments || (iscall(expr) && any(a -> depends_on_moment(a, moments), arguments(expr)))
 end
 
 # Split a term in moment expression c * m / d into a product of moment-dependent factors m
@@ -56,7 +37,7 @@ function split_moment_term(term, moments)
             d *= d_arg
         end
         return m, c, d
-    elseif depends_on_moment(term, moments)
+    elseif query(x -> x in moments, term)  # term depends on the moments
         return term, 1, 1
     else
         return 1, term, 1
@@ -128,12 +109,6 @@ end
 # Build a moment variable `name(iv)` equivalent to `@variables name(iv)`.
 make_moment_var(name::Symbol, iv) = only(@variables $name(iv))
 
-const SUBSCRIPT_DIGITS = Dict(
-    '0' => '₀', '1' => '₁', '2' => '₂', '3' => '₃', '4' => '₄',
-    '5' => '₅', '6' => '₆', '7' => '₇', '8' => '₈', '9' => '₉',
-)
-subscript_indices(indices) = join(SUBSCRIPT_DIGITS[c] for c in string(indices))
-
 function derivative_variable(expr)
     expr = value(expr)
     while isterm(expr) && operation(expr) isa Differential
@@ -142,55 +117,27 @@ function derivative_variable(expr)
     return expr
 end
 
-function define_μ(iter::AbstractVector, iv::BasicSymbolic)
 
-    indices = map(trim_key, iter)
-
-    μs = OrderedDict{eltype(iter), Any}()
-    for (i, idx) in enumerate(iter)
+function define_moments(prefix::Char, iter::AbstractVector, iv::BasicSymbolic; central::Bool = false)
+    ms = OrderedDict{eltype(iter), Any}()
+    for idx in iter
         if sum(idx) == 0
-            μs[idx] = 1
+            ms[idx] = 1 # zeroth-order raw moment is 1
+        elseif central && sum(idx) == 1
+            ms[idx] = 0 # first-order central moment is 0
         else
-            sym_name = Symbol('μ', subscript_indices(indices[i]))
-            term_raw = make_moment_var(sym_name, iv)
-            μs[idx] = setmetadata(
-                term_raw, Symbolics.VariableSource,
-                (:momentclosure, sym_name)
-            )
+            name = Symbol(prefix, map_subscripts(join(idx)))
+            ms[idx] = setmetadata(make_moment_var(name, iv), Symbolics.VariableSource, (:momentclosure, name))
         end
     end
-
-    return μs
-
+    return ms
 end
 
+define_μ(iter::AbstractVector, iv::BasicSymbolic) = define_moments('μ', iter, iv)
 define_μ(iter::AbstractVector, iv::Num = default_t()) = define_μ(iter, value(iv))
 define_μ(N::Int, order::Int, iv = default_t()) = define_μ(construct_iter_all(N, order), iv)
 
-function define_M(iter::AbstractVector, iv::BasicSymbolic)
-
-    indices = map(trim_key, iter)
-
-    Ms = OrderedDict{eltype(iter), Any}()
-    for (i, idx) in enumerate(iter)
-        if sum(idx) == 0
-            Ms[idx] = 1
-        elseif sum(idx) == 1
-            Ms[idx] = 0
-        else
-            sym_name = Symbol('M', subscript_indices(indices[i]))
-            term_raw = make_moment_var(sym_name, iv)
-            Ms[idx] = setmetadata(
-                term_raw, Symbolics.VariableSource,
-                (:momentclosure, sym_name)
-            )
-        end
-    end
-
-    return Ms
-
-end
-
+define_M(iter::AbstractVector, iv::BasicSymbolic) = define_moments('M', iter, iv; central = true)
 define_M(iter::AbstractVector, iv::Num = default_t()) = define_M(iter, value(iv))
 define_M(N::Int, order::Int, iv = default_t()) = define_M(construct_iter_all(N, order), iv)
 
@@ -224,7 +171,6 @@ end
 =#
 
 isvar(x, vars) = any(isequal(x), vars)
-is_power(expr) = isterm(expr) && operation(expr) === (^)
 
 # Check that the given expression does NOT depend on the given variables `vars` (expr is constant wrt. vars)
 isconstant(expr, vars, iv) = !iscall(expr) || (!isvar(expr, vars) && all(arg -> isconstant(arg, vars, iv), arguments(expr)))
@@ -263,7 +209,7 @@ end
 
 function split_factor(expr, iv, vars)
 
-    return if is_power(expr)
+    return if ispow(expr)
         split_factor_pow(expr, iv, vars)
     elseif ismul(expr)
         split_factor_mul(expr, iv, vars)
