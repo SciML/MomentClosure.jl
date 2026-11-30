@@ -25,6 +25,106 @@ const expand_expr = Fixpoint(Prewalk(PassThrough(expansion_rule_mod)))
 const expand_div = Fixpoint(Prewalk(PassThrough(@rule(+(~~xs) / ~a => sum(map(x -> x / ~a, ~~xs))))))
 const expand_mod = Fixpoint(Chain([expand_div, expand_expr]))
 
+# Moment variables of a system (including numbers such as the zeroth-order moment)
+function moment_vars(sys::MomentEquations)
+    sys isa ClosedMomentEquations && return moment_vars(sys.open_eqs)
+    ms = collect(values(sys.μ))
+    sys isa CentralMomentEquations && append!(ms, values(sys.M))
+    return ms
+end
+
+# Check whether expr depends on any of the moments
+function depends_on_moment(expr, moments)
+    expr = unwrap(expr)
+    return expr in moments || (iscall(expr) && any(a -> depends_on_moment(a, moments), arguments(expr)))
+end
+
+# Split a term in moment expression c * m / d into a product of moment-dependent factors m
+# (e.g. μ₁₀^2 * μ₀₁ or exp(μ₁₀)), coefficient c, and denominator d (which can depend on moments).
+function split_moment_term(term, moments)
+    term = unwrap(term)
+    if isdiv(term)
+        num, den = arguments(term)
+        m, c, d = split_moment_term(num, moments)
+        return m, c, d * den
+    elseif ismul(term)
+        m, c, d = 1, 1, 1
+        for arg in arguments(term)
+            m_arg, c_arg, d_arg = split_moment_term(arg, moments)
+            m *= m_arg
+            c *= c_arg
+            d *= d_arg
+        end
+        return m, c, d
+    elseif depends_on_moment(term, moments)
+        return term, 1, 1
+    else
+        return 1, term, 1
+    end
+end
+
+# Split a denominator into its numeric factor and symbolics (-2Ω² → (-2, Ω²)).
+# For a sum, take out the gcd of the numeric factors of its terms (2Ω + 2 → (2, Ω + 1))
+function split_numeric_factor(d)
+    d = value(d)
+    d isa Number && return d, 1
+    if isadd(d)
+        cs = [first(split_numeric_factor(t)) for t in arguments(d)]
+        all(c -> c isa Union{Integer, Rational}, cs) || return 1, d
+        # ensure -Ω - 1 and Ω + 1 share a key
+        c1 = first(split_numeric_factor(first(sorted_arguments(d))))
+        g = c1 < 0 ? -reduce(gcd, cs) : reduce(gcd, cs)
+        isone(g) && return 1, d
+        return g, tidy_rationals(value(sum(exact_div(t, g) for t in arguments(d))))
+    end
+    ismul(d) || return 1, d
+    c, rest = 1, 1
+    for arg in arguments(d)
+        v = value(arg)
+        v isa Number ? (c *= v) : (rest *= v)
+    end
+    return c, rest
+end
+
+# Divide keeping integer and rational arithmetic exact (a / 2 → a * 1//2)
+function exact_div(a, b)
+    b = value(b)
+    b isa Number && isone(b) && return a
+    return b isa Union{Integer, Rational} ? a * (1 // b) : a / b
+end
+
+# Replace whole-number rationals by integers (2//1 → 2)
+int_rational(x) = (v = value(x); v isa Rational && isone(denominator(v)) ? numerator(v) : nothing)
+const tidy_rationals = Prewalk(PassThrough(int_rational))
+
+"""
+    collect_moments(expr, moments)
+
+Expand `expr` and collect like terms with respect to `moments`: terms with the same
+moment-dependent factor and the same denominator are combined and tidied up.
+"""
+function collect_moments(expr, moments)
+    expr = value(expr)
+    expr isa Number && return expr
+    moments = Set(unwrap(m) for m in moments if !(value(m) isa Number))
+    expr = expand_mod(expr)
+    terms = isadd(expr) ? arguments(expr) : (expr,) # term of form c * m / d
+    groups = Dict{Any, Any}()  # (m, d) => c
+    for term in terms
+        m, c, d = split_moment_term(term, moments)
+        k, d_sym = split_numeric_factor(d)
+        key = (m, d_sym)
+        groups[key] = get(groups, key, 0) + exact_div(c, k)
+    end
+    out = 0
+    for ((m, d), c) in groups
+        _iszero(c) && continue
+        c = c isa BasicSymbolic ? tidy_rationals(c) : c
+        out += exact_div(c * m, d)
+    end
+    return value(out)
+end
+
 # Build a moment variable `name(iv)` equivalent to `@variables name(iv)`.
 make_moment_var(name::Symbol, iv) = only(@variables $name(iv))
 

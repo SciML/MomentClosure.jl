@@ -106,6 +106,7 @@ function generate_central_moment_eqs(
 
     μ = define_μ(iter_1, iv)
     M = define_M(iter_all, iv)
+    moments = [collect(values(μ)); collect(values(M))]
 
     #= Obtain all derivatives of the propensity functions with respect
     to all molecular species up to order defined by q_order.
@@ -144,7 +145,7 @@ function generate_central_moment_eqs(
             else
                 du[i] = S[i, r] * suma + du[i]
             end
-            du[i] = expand_expr(du[i])
+            du[i] = collect_moments(du[i], moments)
         end
     end
 
@@ -174,7 +175,7 @@ function generate_central_moment_eqs(
                 dM[i] -= i[j] * du[j] * M[i .- iter_1[j]]
             end
         end
-        dM[i] = expand_expr(dM[i])
+        dM[i] = collect_moments(dM[i], moments)
     end
 
     D = Differential(iv)

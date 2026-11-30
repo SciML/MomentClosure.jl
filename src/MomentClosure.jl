@@ -15,10 +15,10 @@ using Distributions: Geometric
 
 import Symbolics
 using Symbolics: Differential, Equation, Num, @variables, expand_derivatives, factors,
-    get_variables, scalarize, setmetadata, value
+    get_variables, scalarize, setmetadata, unwrap, value
 import SymbolicUtils.Rewriters: Chain, Fixpoint, PassThrough, Prewalk
-using SymbolicUtils: @acrule, @rule, BasicSymbolic, arguments, expand, isadd, isdiv, ismul,
-    isterm, operation, simplify, substitute
+using SymbolicUtils: @acrule, @rule, BasicSymbolic, _iszero, arguments, expand, isadd, isdiv, ismul,
+    isterm, operation, simplify, sorted_arguments, substitute
 using TermInterface: iscall
 
 using DataStructures: OrderedDict

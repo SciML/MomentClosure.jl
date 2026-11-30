@@ -90,7 +90,7 @@ function generate_raw_moment_eqs(
                 dμ[i] += factor_j * suma
             end
         end
-        dμ[i] = expand_expr(dμ[i])
+        dμ[i] = collect_moments(dμ[i], values(μ))
     end
 
     D = Differential(iv)

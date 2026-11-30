@@ -4,14 +4,12 @@ function close_eqs(
     )
 
     closed_eqs = Equation[]
+    moments = moment_vars(sys)
     for eq in get_eqs(sys.odes)
         closed_rhs = substitute(eq.rhs, closure_exp)
-        # apply binomial expansion on the expressions
-        if polynorm # depending on the functional form
-            closed_rhs = expand(closed_rhs)
-        else
-            closed_rhs = expand_mod(closed_rhs)
-        end
+        # apply binomial expansion on polynomial closures before collecting terms
+        polynorm && (closed_rhs = expand(closed_rhs))
+        closed_rhs = collect_moments(closed_rhs, moments)
         push!(closed_eqs, Equation(eq.lhs, closed_rhs))
     end
 

@@ -326,12 +326,13 @@ function format_moment_eqs(eqs::MomentEquations)
 
     odes = get_eqs(eqs)
     vars = unknowns(eqs)
+    moments = moment_vars(eqs)
     exprs = []
 
     for i in 1:size(odes)[1]
         key = vars[i]
         eq = odes[i].rhs
-        eq = expand_mod(eq)
+        eq = collect_moments(eq, moments)
         expr = "d" * string(key) * "/dt = " * string(eq)
         push!(exprs, format_expr(expr, key, eq))
     end
@@ -370,9 +371,10 @@ function format_closure(eqs::ClosedMomentEquations; format_all::Bool = false)
         iter = filter(m -> any(isequal(m), open_vars), collect(keys(closure)))
     end
 
+    moments = moment_vars(eqs)
     for i in iter
         eq = closure[i]
-        eq = expand_mod(eq)
+        eq = collect_moments(eq, moments)
         expr = string(i) * " = " * string(eq)
         push!(exprs, format_expr(expr, i, eq))
     end

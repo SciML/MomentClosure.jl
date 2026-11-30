@@ -38,7 +38,7 @@ M = define_M(2, 5)
 
 sys = generate_raw_moment_eqs(rn, 3)
 expr1 = get_eqs(sys)[4].rhs
-expr2 = k_on * μ[0, 1] + b * k_p * μ[2, 0] - k_off * μ[1, 3] - k_on * μ[1, 1] - γ_p * μ[1, 1]
+expr2 = k_on * μ[0, 1] + b * k_p * μ[2, 0] - k_off * μ[1, 3] + (-k_on - γ_p) * μ[1, 1]
 @test isequal(expr1, expr2)
 @test length(get_eqs(sys)) == 9
 
