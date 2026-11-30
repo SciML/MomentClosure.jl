@@ -1,14 +1,18 @@
 """
-    propensities(rn::ReactionSystem; combinatoric_ratelaws=true)
+    propensities(rn::ReactionSystem; combinatoric_ratelaws=get_combinatoric_ratelaws(rn))
 Return a vector of propensity functions of all reactions in the given [`ReactionSystem`]
 (https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.ReactionSystem).
 
 Notes:
-- `combinatoric_ratelaws=true` uses binomials in calculating the propensity functions
+- `combinatoric_ratelaws` sets whether binomials are used in calculating the propensity functions
   of a `ReactionSystem`, see the notes for [`Catalyst.jumpratelaw`]
-  (https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.jumpratelaw).
+  (https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.jumpratelaw). By default it follows
+  the setting of the `ReactionSystem` (`true` unless `rn` was defined with
+  `@combinatoric_ratelaws false`).
 """
-function propensities(rn::ReactionSystem; combinatoric_ratelaws::Bool = true)
+function propensities(
+        rn::ReactionSystem; combinatoric_ratelaws::Bool = Catalyst.get_combinatoric_ratelaws(rn)
+    )
     return simplify.(jumpratelaw.(reactions(rn); combinatoric_ratelaw = combinatoric_ratelaws))
 end
 

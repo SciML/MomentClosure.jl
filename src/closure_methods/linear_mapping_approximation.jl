@@ -1,6 +1,6 @@
 """
       linear_mapping_approximation(rn_nonlinear::T, rn_linear::T, binary_vars::Array{Int,1}=Int[], m_order::Int=0;
-                                   combinatoric_ratelaws = true) where T <: ReactionSystem
+                                   combinatoric_ratelaws = get_combinatoric_ratelaws(rn_nonlinear)) where T <: ReactionSystem
 
 Given a *nonlinear* [`ReactionSystem`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.ReactionSystem)
 and an equivalent *linear* `ReactionSystem`, perform the Linear Mapping Approximation (LMA)
@@ -21,13 +21,15 @@ Notes:
 - By default the moment equations will be generated up to the order determined by the degree of nonlinearity
   of the nonlinear system's reactions. However, if higher order moment information is required, the optional
   `m_order` argument may be provided to increase the expansion order manually.
-- `combinatoric_ratelaws=true` uses binomials in calculating the propensity functions
-  of a `ReactionSystem`, see the notes for [`Catalyst.jumpratelaw`]
-  (https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.jumpratelaw).
+- `combinatoric_ratelaws` sets whether binomials are used in calculating the propensity functions
+  of both networks, see the notes for [`Catalyst.jumpratelaw`]
+  (https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.jumpratelaw). By default it follows
+  the setting of `rn_nonlinear` (`true` unless `rn_nonlinear` was defined with
+  `@combinatoric_ratelaws false`).
 """
 function linear_mapping_approximation(
         rn_nonlinear::T, rn_linear::T, binary_vars::Array{Int, 1} = Int[], m_order::Int = 0;
-        combinatoric_ratelaws = true
+        combinatoric_ratelaws::Bool = Catalyst.get_combinatoric_ratelaws(rn_nonlinear)
     ) where {T <: ReactionSystem}
 
     # check that all necessary information is provided and that LMA is applicable on the given nonlinear system

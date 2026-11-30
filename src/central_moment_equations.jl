@@ -17,7 +17,9 @@ end
 
 """
     generate_central_moment_eqs(rn::ReactionSystem, m_order::Int, q_order::Int=0;
-                                langevin::Bool=false, combinatoric_ratelaws::Bool=true, smap=speciesmap(rn))
+                                langevin::Bool=false,
+                                combinatoric_ratelaws::Bool=get_combinatoric_ratelaws(rn),
+                                smap=speciesmap(rn))
 
 Given a [`ReactionSystem`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.ReactionSystem)
 return the [`CentralMomentEquations`](@ref) of the system generated up to `m_order`.
@@ -32,9 +34,11 @@ Notes:
 - if `langevin=true`, instead of the Chemical Master Equation the Chemical Langevin
   Equation (diffusion approximation) is considered, and the moment equations are 
   constructed from the corresponding SDE formulation.
-- `combinatoric_ratelaws=true` uses binomials in calculating the propensity functions
+- `combinatoric_ratelaws` sets whether binomials are used in calculating the propensity functions
   of a `ReactionSystem`, see the notes for [`Catalyst.jumpratelaw`]
-  (https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.jumpratelaw).
+  (https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.jumpratelaw). By default it follows
+  the setting of the `ReactionSystem` (`true` unless `rn` was defined with
+  `@combinatoric_ratelaws false`).
 - `smap` sets the variable ordering in the moment equations (which index corresponds to which species
   in the reaction network). By default, this is consistent with the internal system ordering
   accessible with [`Catalyst.speciesmap`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.speciesmap).
@@ -51,7 +55,9 @@ central_eqs = generate_central_moment_eqs(rn, 2)
 """
 function generate_central_moment_eqs(
         rn::ReactionSystem, m_order::Int, q_order::Int = 0;
-        langevin::Bool = false, combinatoric_ratelaws::Bool = true, smap = speciesmap(rn)
+        langevin::Bool = false,
+        combinatoric_ratelaws::Bool = Catalyst.get_combinatoric_ratelaws(rn),
+        smap = speciesmap(rn)
     )
 
     N = numspecies(rn)   # no. of molecular species in the network
