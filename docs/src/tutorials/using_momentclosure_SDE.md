@@ -18,7 +18,7 @@ where $\epsilon$ is the bifurcation parameter, $\omega_n$ the natural frequency,
 \end{align*}
 ```
 In Julia, systems of SDEs can be conveniently described using [ModelingToolkit.jl](https://github.com/SciML/ModelingToolkit.jl) that provides an [`SDESystem`](https://mtk.sciml.ai/stable/systems/SDESystem/#ModelingToolkit.SDESystem) type. Defining such models can be done as follows:
-```julia
+```@example sde
 using ModelingToolkit
 # using MTK default t as the independent variable and D as its derivative
 using ModelingToolkit: t_nounits as t, D_nounits as D
@@ -35,39 +35,33 @@ vdp_model = SDESystem(drift_eqs, diff_eqs, t, [x₁, x₂], [ϵ, ω_n, ω_g, A],
 ps = [ϵ => 0.1, ω_n => 120*pi, ω_g => 120*pi, A => 2.5] # parameter values
 u0map = [x₁ => 0.1, x₂ => 0.1]   # initial conditions
 tspan = (0., 0.1) # simulation time limit
+nothing # hide
 ```
 We can now easily extract the raw moment equations up to second order using MomentClosure
-```julia
+```@example sde
 using MomentClosure, Latexify
 
 moment_eqs = generate_raw_moment_eqs(vdp_model, 2) 
 latexify(moment_eqs)
+latexify(moment_eqs; env = :aligned) # hide
 ```
-```math
-\begin{align*}
-\frac{d\mu{_{10}}}{dt} =& \mu{_{01}} \\
-\frac{d\mu{_{01}}}{dt} =& A \cos\left( t \omega_{g} \right) + \epsilon \mu{_{01}} - \epsilon \mu{_{21}} - \omega_{n}^{2} \mu{_{10}} \\
-\frac{d\mu{_{20}}}{dt} =& 2 \mu{_{11}} \\
-\frac{d\mu{_{11}}}{dt} =& \epsilon \mu{_{11}} + A \mu{_{10}} \cos\left( t \omega_{g} \right) + \mu{_{02}} - \epsilon \mu{_{31}} - \omega_{n}^{2} \mu{_{20}} \\
-\frac{d\mu{_{02}}}{dt} =& A^{2} + 2 \epsilon \mu{_{02}} + 2 A \mu{_{01}} \cos\left( t \omega_{g} \right) - 2 \omega_{n}^{2} \mu{_{11}} - 2 \epsilon \mu{_{22}}
-\end{align*}
-``` 
 The obtained moment equations are equivalent to the published ones (except for a single term in $\mu_{11}$ equation as there is a typo in the paper), giving some confidence that everything works as intended!
 
 Note that the moment equations are not *closed* as there are two fourth order moments involved, $\mu_{31}$ and $\mu_{22}$, and hence we need to resort to MAs. We proceed to apply the [derivative matching approximation](@ref derivative_matching) and solve the system of ODEs as follows:
-```julia
+```@example sde
 using OrdinaryDiffEqTsit5
 
 closed_eqs = moment_closure(moment_eqs, "derivative matching")
 oprob = ODEProblem(closed_eqs, u0map, tspan, ps)
 sol_MA = solve(oprob, Tsit5(), saveat=0.0001)
+nothing # hide
 ```
 Finally, we can also use [`DifferentialEquations`](https://github.com/SciML/DifferentialEquations.jl) to [solve the SDEs](https://diffeq.sciml.ai/stable/tutorials/sde_example/) for many trajectories and compare the ensemble statistics to the derivative matching approximation (getting a great match):
-```julia
+```@example sde
 using StochasticDiffEq
-using DifferentialEquations.EnsembleAnalysis, Plots
+using SciMLBase.EnsembleAnalysis, Plots
 
-prob_SDE = SDEProblem(complete(vdp_model), u0map, tspan, ps)
+prob_SDE = SDEProblem(complete(vdp_model), [u0map; ps], tspan)
 @time sol_SDE = solve(EnsembleProblem(prob_SDE), SRIW1(), saveat=0.0001, trajectories=100)
 means_SDE = timeseries_steps_mean(sol_SDE)
 
@@ -75,7 +69,6 @@ plot(sol_MA.t, sol_MA[1, :], lw=2, label="MA", ylabel="⟨x₁⟩", xlabel="time
 plot!(sol_MA.t, means_SDE[1, :], lw=2, label="SDE", linecolor=:red,
       linestyle=:dash, background_color_legend=nothing, legend=:topright, grid=false)
 ```
-![Model 1 SDE](../assets/basic_SDE_model1.svg)
 
 ## Model 2
 
@@ -93,7 +86,7 @@ where $\theta$ is the angular displacement, $m$ the mass of the pendulum, $g$ th
 \end{align*}
 ```
 Using ModelingToolkit again we can define the model as
-```julia
+```@example sde
 @variables x₁(t), x₂(t)
 @parameters k, l, m, g
 
@@ -105,29 +98,22 @@ pendulum_model = SDESystem(drift_eqs, diff_eqs, t, [x₁, x₂], [k, l, m, g], n
 ps = [k => 10, m => 10, l => 10, g => 10]
 u0map = [x₁ => 3, x₂ => 3]
 tspan = (0., 15.)
+nothing # hide
 ```
 As the drift term is non-polynomial, we can no longer write down the raw moment equations in a straightforward manner. Nevertheless, we can [expand](@ref central_moment_eqs_SDE) the expressions up to a certain [Taylor expansion order $q$](@ref central_moment_eqs) and generate the corresponding time-evolution equations for the means and higher order central moments—this situation is identical to moment expansion for chemical reaction networks with non-polynomial propensities. Hence we can obtain the equations for the means and variances with $q=3$:
-```julia
+```@example sde
 moment_eqs = generate_central_moment_eqs(pendulum_model, 2, 3) 
 latexify(moment_eqs) # the output here is maybe not the most visually pleasing
-```
-```math
-\begin{align*}
-\frac{d\mu{_{10}}}{dt} =& \mu{_{01}} \\
-\frac{d\mu{_{01}}}{dt} =& \frac{\left(  - k \right) \mu{_{01}}}{m} + \frac{\left(  - g \right) \sin\left( \mu{_{10}} \right)}{l} + \frac{\frac{1}{6} g M{_{30}} \cos\left( \mu{_{10}} \right)}{l} + \frac{\frac{1}{2} g M{_{20}} \sin\left( \mu{_{10}} \right)}{l} \\
-\frac{dM{_{20}}}{dt} =& 2 M{_{11}} \\
-\frac{dM{_{11}}}{dt} =& \frac{\left(  - k \right) M{_{11}}}{m} + \frac{\left(  - g \right) M{_{20}} \cos\left( \mu{_{10}} \right)}{l} + \frac{\frac{1}{2} g M{_{30}} \sin\left( \mu{_{10}} \right)}{l} + M{_{02}} \\
-\frac{dM{_{02}}}{dt} =& \frac{\frac{1}{1}}{m^{2}} + \frac{-2 k M{_{02}}}{m} + \frac{g M{_{21}} \sin\left( \mu{_{10}} \right)}{l} + \frac{-2 g M{_{11}} \cos\left( \mu{_{10}} \right)}{l}
-\end{align*}
+latexify(moment_eqs; env = :aligned) # hide
 ```
 We can now approximate the moment equations using [gamma closure](@ref gamma_closure), solve the ODEs numerically and compare the predictions to true SDE solution, finding good agreement:
-```julia
+```@example sde
 closed_eqs = moment_closure(moment_eqs, "gamma")
 
 oprob = ODEProblem(closed_eqs, u0map, tspan, ps)
 sol_MA = solve(oprob, Tsit5(), saveat=0.01)
 
-prob_SDE = SDEProblem(complete(pendulum_model), u0map, tspan, ps)
+prob_SDE = SDEProblem(complete(pendulum_model), [u0map; ps], tspan)
 sol_SDE = solve(EnsembleProblem(prob_SDE), SRIW1(), saveat=0.01, trajectories=100)
 means_SDE = timeseries_steps_mean(sol_SDE)
 
@@ -135,7 +121,6 @@ plot(sol_MA.t, sin.(sol_MA[1, :]), lw=2, label="MA", ylabel="sin(⟨x₁⟩)", x
 plot!(sol_MA.t, sin.(means_SDE[1, :]), lw=2, label="SDE", linecolor=:red,
     linestyle=:dash, background_color_legend=nothing, legend=:topright, grid=false)
 ```
-![Model 2 SDE](../assets/basic_SDE_model2.svg)
 
 ## References
 

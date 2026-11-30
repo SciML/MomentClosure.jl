@@ -13,7 +13,7 @@ The first step in applying the LMA is to transform the nonlinear GRN into a line
 <img src="https://sciml.github.io/MomentClosure.jl/dev/assets/linear_genetic_feedback_loop_scheme.png" width="50%"/>⠀
 ```
 Note that MomentClosure cannot automate this linearisation step as the choice of how the other reactions in the network are changed due to the removal of nonlinear reactions is arbitrary. For this reason, we define both nonlinear and linear GRNs using Catalyst as follows:
-```julia
+```@example lma
 using Catalyst
 
 # NOTE: both models MUST preserve the same ordering of reactions in order to detect
@@ -38,7 +38,7 @@ rn_linear = @reaction_network begin
 end 
 ```
 We can now apply the LMA to find the effective parameter $\bar{σ}_b$ and generate the corresponding moment equations of the linear GRN using MomentClosure's [`linear_mapping_approximation`](@ref):
-```julia
+```@example lma
 using MomentClosure
 
 # NOTE: we have to provide the indices of binary variables in the system as they are ordered in the *nonlinear* GRN.
@@ -48,28 +48,17 @@ t = default_t()
 binary_vars = [speciesmap(rn_nonlinear)[g]]
 
 LMA_eqs, effective_params = linear_mapping_approximation(rn_nonlinear, rn_linear, binary_vars)
-display(effective_params)
-```
-```julia
-OrderedDict{Any, Any} with 1 entry:
-  σ_b_LMA => σ_b*μ₁₁(t)*(μ₁₀(t)^-1)
+effective_params
 ```
 We can also print out the moment equations:
-```julia
+```@example lma
 using Latexify
 latexify(LMA_eqs)
-```
-```math
-\begin{align*}
-\frac{d\mu{_{10}}}{dt} =& \sigma_{u} - \sigma_{b} \mu{_{11}} - \sigma_{u} \mu{_{10}} \\
-\frac{d\mu{_{01}}}{dt} =& \rho_{b} + \rho_{u} \mu{_{10}} - \mu{_{01}} - \rho_{b} \mu{_{10}} \\
-\frac{d\mu{_{11}}}{dt} =& \rho_{u} \mu{_{10}} + \sigma_{u} \mu{_{01}} - \mu{_{11}} - \sigma_{u} \mu{_{11}} - \sigma_{b} \mu{_{10}}^{-1} \mu{_{11}}^{2} \\
-\frac{d\mu{_{02}}}{dt} =& \rho_{b} + \rho_{u} \mu{_{10}} + 2 \rho_{b} \mu{_{01}} + 2 \rho_{u} \mu{_{11}} + \mu{_{01}} - 2 \mu{_{02}} - \rho_{b} \mu{_{10}} - 2 \rho_{b} \mu{_{11}}
-\end{align*}
+latexify(LMA_eqs; env = :aligned) # hide
 ```
 Note that the results agree with Eqs. (1) and (2) (after a corresponding substitution) given in [1]. The moment equations are already closed, so we can solve them numerically and plot the mean protein number over time:
-```julia
-using OrdinaryDiffEq, Sundials, Plots
+```@example lma
+using Sundials, Plots
 
 u0map = [:g => 1.0, :p => 0.001]
 pmap = Dict(:σ_b => 0.004, :σ_u => 0.25, :ρ_b => 25.0, :ρ_u => 60.0)
@@ -81,11 +70,10 @@ sol_LMA = solve(oprob_LMA, CVODE_BDF(), saveat=dt)
 
 plot(sol_LMA, idxs=[2], label="LMA", ylabel="⟨p⟩", xlabel="time", fmt="svg")
 ```
-![LMA feedback loop mean protein number](../assets/LMA_feedback_loop_mean_protein_number.svg)
 
 To compare the LMA result to the true moment dynamics we use the Finite State Projection (FSP) algorithm implemented in [FiniteStateProjection.jl](https://github.com/kaandocal/FiniteStateProjection.jl). FSP can be much more efficient than SSA in accurately approximating the full time-dependent probability distribution of the given chemical system when the system's state space is small (hence it is particularly effective for the nonlinear GRN here). Having obtained the FSP solution, we can extract the time-evolution of moments using [`get_moments_FSP`](@ref) function and finally compare it to the LMA prediction. This can all be done as follows:
 
-```julia
+```@example lma
 using FiniteStateProjection
 
 fsp_sys = FSPSystem(rn_nonlinear, combinatoric_ratelaw=false)
@@ -107,7 +95,6 @@ sol_FSP = solve(fsp_prob, CVODE_BDF(), saveat=dt)
 μ_FSP = get_moments_FSP(sol_FSP, 1, "raw")
 plot!(sol_FSP.t, μ_FSP[(0,1)], label="FSP", legend=:bottomright)
 ```
-![LMA and FSP feedback loop mean protein number](../assets/LMA+FSP_feedback_loop_mean_protein_number.svg)
 
 Using the LMA as implemented in MomentClosure, we can generate and solve the closed moment equations for any LMA-suitable nonlinear chemical reaction network, given that its linear equivalent is also provided. Proceeding further to obtain an approximate time-dependent probability distribution of the nonlinear network is more involved as only a handful of closed-form solutions of linear networks are known. Moreover, simply computing the solutions can be a challenge due to their complicated analytical form. For these reasons, MomentClosure does not provide an automated approach to computing the probability distributions of the relevant nonlinear systems using LMA—these steps have to performed manually on a case-by-case basis. Nevertheless, below we demonstrate how this could be done for the nonlinear GRN we have been considering so far.
 
@@ -139,19 +126,19 @@ As pointed out by the authors in [1], a more efficient way is to expand the gene
 [TaylorSeries.jl](https://github.com/JuliaDiff/TaylorSeries.jl).
 
 However, TaylorSeries only supports elementary function operations at the time and hence evaluating the Kummer's function $M(\cdot,\cdot,\cdot)$ requires some more work (these specialised numerics are readily available in more established scientific computing frameworks such as Mathematica but there's no fun in that). We can extend the TaylorSeries framework by constructing a function `t_pFq` that implements a recurrence relation between the Taylor coefficients for the generalized hypergeometric function `pFq` as defined in [HypergeometricFunctions.jl](https://github.com/JuliaMath/HypergeometricFunctions.jl). This can be done as follows (note that our construction is valid only for a single-variable Taylor series [`Taylor1`](https://juliadiff.org/TaylorSeries.jl/stable/api/#TaylorSeries.Taylor1)):
-```julia
+```@example lma
 using TaylorSeries, HypergeometricFunctions
 using HypergeometricFunctions: pFqweniger
 
 # please let me know if a simpler and more efficient way to do this exists!
 function t_pFq(α::AbstractVector, β::AbstractVector, a::Taylor1)
-    order = a.order
+    ord = order(a)
     aux = pFqweniger(α, β, constant_term(a))
-    c = Taylor1(aux, order)
+    c = Taylor1(aux, ord)
 
-    iszero(order) && return c
+    iszero(ord) && return c
 
-    coeffs = t_pFq(α.+1, β.+1, Taylor1(a[0:end-1], a.order-1))
+    coeffs = t_pFq(α.+1, β.+1, Taylor1(a[0:end-1], ord-1))
     factor = prod(α)/prod(β)
     for k in 1:length(a)-1
         c[k] = sum(i * a[i] * coeffs[k-i] for i in 1:k) * factor / k
@@ -160,9 +147,10 @@ function t_pFq(α::AbstractVector, β::AbstractVector, a::Taylor1)
     return c
 
 end
+nothing # hide
 ```
 We can now move on with the LMA procedure to obtain the probability distribution of the nonlinear GRN for the number of proteins at a chosen time point $t=4$. [Step 4](@ref linear_mapping_approximation) of the LMA involves obtaining the time-independent effective parameter $\bar{\sigma}_b$ which is given by its time-averaged value:
-```julia
+```@example lma
 # calculate the raw moments up to time t at a fine temporal resolution
 T = 4.0
 tspan = (0., T)
@@ -184,7 +172,7 @@ avg_σ_b = eval(fn)
 @time σ_b_avg = sum(avg_σ_b.(sol_LMA.u)) * dt / T
 ```
 We proceed with the very last steps of the LMA to obtain the probability distribution:
-```julia
+```@example lma
 # need higher-precision numerics as Float64 can be unstable here due to very small numbers
 # DoubleFloats is sufficient for this example and much more efficient than BigFloat
 using DoubleFloats
@@ -214,20 +202,12 @@ probs = (G00+G11).coeffs
 # need higher numerical precision if not
 isapprox(sum(probs), 1.0, rtol=1e-2)
 ```
-```julia
-0.009289 seconds (41.03 k allocations: 1.603 MiB)
-0.009126 seconds (41.03 k allocations: 1.603 MiB)
-0.067889 seconds (85.06 k allocations: 3.613 MiB)
-0.066194 seconds (85.07 k allocations: 3.618 MiB)
-true
-```
 Finally, we can plot the distribution and compare it to the FSP result:
-```julia
+```@example lma
 plot(0:n, probs, xlabel="n", ylabel="P(n, t=4)", label="LMA", fmt="svg")
 # plot the FSP probability of protein number by marginalising over the gene states
 plot!(0:n, sum(sol_FSP[:, 41], dims=1)'[1:n+1], label="FSP")
 ```
-![LMA FSP feedback loop distribution](../assets/LMA+FSP_feedback_loop_distribution.svg)
 
 ## References
 

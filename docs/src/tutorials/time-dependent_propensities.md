@@ -16,7 +16,7 @@ The rate constant of the second reaction is now a sinusoidal function of time:
 \end{align*}
 ```
 where $c_2^0$ is a fixed value and the sinusoidal modulation with frequency $\omega$ is switched off after a certain time $\tau$. We can define the model and generate the corresponding moment equations as follows:
-```julia
+```@example time_dependent
 using Catalyst, MomentClosure, Latexify
 
 rn = @reaction_network begin
@@ -29,19 +29,11 @@ end
 
 raw_eqs = generate_raw_moment_eqs(rn, 2)
 latexify(raw_eqs)
-```
-```math
-\begin{align*}
-\frac{d\mu{_{10}}}{dt} =& c{_3} \Omega + c{_1} \mu{_{21}} \Omega^{-2} - c{_2} \mu{_{10}} - c{_4} \mu{_{10}} - c{_1} \mu{_{11}} \Omega^{-2} - 0.5 c{_2} \mu{_{10}} \sin\left( t \omega \left( t < \tau \right) \right) \\
-\frac{d\mu{_{01}}}{dt} =& c{_2} \mu{_{10}} + c{_1} \mu{_{11}} \Omega^{-2} + 0.5 c{_2} \mu{_{10}} \sin\left( t \omega \left( t < \tau \right) \right) - c{_1} \mu{_{21}} \Omega^{-2} \\
-\frac{d\mu{_{20}}}{dt} =& c{_2} \mu{_{10}} + c{_3} \Omega + c{_4} \mu{_{10}} + 2 c{_1} \mu{_{31}} \Omega^{-2} + 0.5 c{_2} \mu{_{10}} \sin\left( t \omega \left( t < \tau \right) \right) + 2 c{_3} \Omega \mu{_{10}} - 2 c{_2} \mu{_{20}} - 2 c{_4} \mu{_{20}} - c{_1} \mu{_{11}} \Omega^{-2} - c{_1} \mu{_{21}} \Omega^{-2} - c{_2} \mu{_{20}} \sin\left( t \omega \left( t < \tau \right) \right) \\
-\frac{d\mu{_{11}}}{dt} =& c{_2} \mu{_{20}} + c{_1} \mu{_{11}} \Omega^{-2} + c{_1} \mu{_{22}} \Omega^{-2} + c{_3} \Omega \mu{_{01}} + 0.5 c{_2} \mu{_{20}} \sin\left( t \omega \left( t < \tau \right) \right) - c{_2} \mu{_{10}} - c{_2} \mu{_{11}} - c{_4} \mu{_{11}} - c{_1} \mu{_{12}} \Omega^{-2} - c{_1} \mu{_{31}} \Omega^{-2} - 0.5 c{_2} \mu{_{10}} \sin\left( t \omega \left( t < \tau \right) \right) - 0.5 c{_2} \mu{_{11}} \sin\left( t \omega \left( t < \tau \right) \right) \\
-\frac{d\mu{_{02}}}{dt} =& c{_2} \mu{_{10}} + c{_1} \mu{_{21}} \Omega^{-2} + c{_2} \mu{_{11}} \sin\left( t \omega \left( t < \tau \right) \right) + 2 c{_2} \mu{_{11}} + 2 c{_1} \mu{_{12}} \Omega^{-2} + 0.5 c{_2} \mu{_{10}} \sin\left( t \omega \left( t < \tau \right) \right) - c{_1} \mu{_{11}} \Omega^{-2} - 2 c{_1} \mu{_{22}} \Omega^{-2}
-\end{align*}
+latexify(raw_eqs; env = :aligned) # hide
 ```
 We can now easily close the moment equations using normal closure and solve the resulting system of ODEs:
-```julia
-using OrdinaryDiffEq, Plots
+```@example time_dependent
+using OrdinaryDiffEqTsit5, Plots
 
 closed_raw_eqs = moment_closure(raw_eqs, "normal")
 
@@ -61,13 +53,13 @@ oprob = ODEProblem(closed_raw_eqs, u0map, tspan, pmap)
 sol = solve(oprob, Tsit5(), saveat=0.2)
 plot(sol, idxs=[1,2], lw=2)
 ```
-![Time-dependent Brusselator normal](../assets/Brusselator_time-dependent_normal.svg)
 
 It would be great to compare our results to the true dynamics. Using DifferentialEquations, we can run a modified SSA taking into account the time-dependent propensity functions ([`VariableRateJump`s](https://docs.sciml.ai/JumpProcesses/stable/api/#JumpProcesses.VariableRateJump)). Following the [Catalyst tutorials](https://docs.sciml.ai/Catalyst/stable/model_simulation/simulation_introduction/#simulation_intro_jumps_variableratejumps), we create a `JumpProblem` as follows:
-```julia
+```@example time_dependent
 using JumpProcesses
 
 jprob = JumpProblem(rn, u0map, tspan, pmap; aggregator=Direct())
+nothing # hide
 ```
 Note that now we have to provide an ODE solver to `solve` in order to integrate over the time-dependent propensities. 
 

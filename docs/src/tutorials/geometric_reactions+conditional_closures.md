@@ -16,9 +16,9 @@ A gene in the network switches between ON ($G$) and OFF ($G^{\\*}$) states: prot
 The transcription (mRNA) dynamics are not modelled explicitly in this gene circuit. Instead, under the assumption of fast mRNA decay, proteins are taken to be produced in bursts of size $m$, where $m$ is a random variable sampled from the geometric distribution $\phi(m) = b^m/(1+b)^{m+1}$ (with $b$ denoting the mean burst size) [2]. Chemical reaction networks that include reactions which products are independent geometrically distributed random variables (or other symbolic variables) can be defined using [Catalyst](https://github.com/SciML/Catalyst.jl) as demonstrated [in this tutorial](https://docs.sciml.ai/Catalyst/stable/model_creation/parametric_stoichiometry/#Gene-expression-with-randomly-produced-amounts-of-protein). Note that the referenced tutorial refers back to this tutorial because in the ancient times Catalyst did not provided such functionality and the previous iteration of MomentClosure implemented a `ReactionSystemMod` type that offered limited support for such systems (now deprecated as Catalyst does it better in a unified API).
 
 Using `Catalyst`, our gene network model can be constructed as follows:
-```julia
+```@example geometric
 # load all the packages we will need
-using MomentClosure, Catalyst, Distributions, JumpProcesses, DiffEqBase, OrdinaryDiffEq, DiffEqBase.EnsembleAnalysis, Plots, Latexify
+using MomentClosure, Catalyst, Distributions, JumpProcesses, OrdinaryDiffEqTsit5, OrdinaryDiffEqRosenbrock, SciMLBase.EnsembleAnalysis, Plots, Latexify
 
 # Proteins are produced in bursts of size m, where m is a geometric random variable with mean b.
 # Note that if b is the mean burst size, then p = 1/(1+b). 
@@ -36,22 +36,10 @@ rn = @reaction_network begin
 end
 ```
 We can now generate the raw moment equations up to third order:
-```julia
+```@example geometric
 eqs = generate_raw_moment_eqs(rn, 3)
 latexify(eqs)
-```
-```math
-\begin{align*}
-\frac{d\mu_{1 0}}{dt} =& k_{on} - k_{off} \mu_{1 2} - k_{on} \mu_{1 0} \\
-\frac{d\mu_{0 1}}{dt} =& b k_{p} \mu_{1 0} - \gamma_{p} \mu_{0 1} \\
-\frac{d\mu_{2 0}}{dt} =& k_{on} + k_{off} \mu_{1 2} + k_{on} \mu_{1 0} - 2 k_{on} \mu_{2 0} - 2 k_{off} \mu_{2 2} \\
-\frac{d\mu_{1 1}}{dt} =& k_{on} \mu_{0 1} + b k_{p} \mu_{2 0} - k_{on} \mu_{1 1} - \gamma_{p} \mu_{1 1} - k_{off} \mu_{1 3} \\
-\frac{d\mu_{0 2}}{dt} =& \gamma_{p} \mu_{0 1} + b k_{p} \mu_{1 0} + 2 b k_{p} \mu_{1 1} + 2 k_{p} b^{2} \mu_{1 0} - 2 \gamma_{p} \mu_{0 2} \\
-\frac{d\mu_{3 0}}{dt} =& k_{on} + 3 k_{off} \mu_{2 2} + 2 k_{on} \mu_{1 0} - k_{off} \mu_{1 2} - 3 k_{off} \mu_{3 2} - 3 k_{on} \mu_{3 0} \\
-\frac{d\mu_{2 1}}{dt} =& k_{on} \mu_{0 1} + k_{on} \mu_{1 1} + k_{off} \mu_{1 3} + b k_{p} \mu_{3 0} - 2 k_{on} \mu_{2 1} - \gamma_{p} \mu_{2 1} - 2 k_{off} \mu_{2 3} \\
-\frac{d\mu_{1 2}}{dt} =& k_{on} \mu_{0 2} + \gamma_{p} \mu_{1 1} + b k_{p} \mu_{2 0} + 2 k_{p} b^{2} \mu_{2 0} + 2 b k_{p} \mu_{2 1} - k_{off} \mu_{1 4} - k_{on} \mu_{1 2} - 2 \gamma_{p} \mu_{1 2} \\
-\frac{d\mu_{0 3}}{dt} =& b k_{p} \mu_{1 0} + 3 \gamma_{p} \mu_{0 2} + 3 b k_{p} \mu_{1 1} + 3 b k_{p} \mu_{1 2} + 6 k_{p} b^{2} \mu_{1 0} + 6 k_{p} b^{3} \mu_{1 0} + 6 k_{p} b^{2} \mu_{1 1} - \gamma_{p} \mu_{0 1} - 3 \gamma_{p} \mu_{0 3}
-\end{align*}
+latexify(eqs; env = :aligned) # hide
 ```
 A lot of information in this system of ODEs is redundant as the gene state is a Bernoulli variable that (in our case) has the following properties:
 ```math
@@ -61,73 +49,44 @@ A lot of information in this system of ODEs is redundant as the gene state is a 
 \end{align*}
 ```
 We can *clean* the moment equations accordingly by specifying which molecule numbers are Bernoulli variables and using the [`bernoulli_moment_eqs`](@ref) function:
-```julia
+```@example geometric
 # specify the indices of species which molecule numbers are binary
 binary_vars = [1]
 # simplify the moment equations using properties of Bernoulli variables
 clean_eqs = bernoulli_moment_eqs(eqs, binary_vars)
 latexify(clean_eqs)
-```
-```math
-\begin{align*}
-\frac{d\mu_{1 0}}{dt} =& k_{on} - k_{off} \mu_{1 2} - k_{on} \mu_{1 0} \\
-\frac{d\mu_{0 1}}{dt} =& b k_{p} \mu_{1 0} - \gamma_{p} \mu_{0 1} \\
-\frac{d\mu_{1 1}}{dt} =& k_{on} \mu_{0 1} + b k_{p} \mu_{1 0} - k_{on} \mu_{1 1} - \gamma_{p} \mu_{1 1} - k_{off} \mu_{1 3} \\
-\frac{d\mu_{0 2}}{dt} =& \gamma_{p} \mu_{0 1} + b k_{p} \mu_{1 0} + 2 b k_{p} \mu_{1 1} + 2 k_{p} b^{2} \mu_{1 0} - 2 \gamma_{p} \mu_{0 2} \\
-\frac{d\mu_{1 2}}{dt} =& k_{on} \mu_{0 2} + \gamma_{p} \mu_{1 1} + b k_{p} \mu_{1 0} + 2 b k_{p} \mu_{1 1} + 2 k_{p} b^{2} \mu_{1 0} - k_{off} \mu_{1 4} - k_{on} \mu_{1 2} - 2 \gamma_{p} \mu_{1 2} \\
-\frac{d\mu_{0 3}}{dt} =& b k_{p} \mu_{1 0} + 3 \gamma_{p} \mu_{0 2} + 3 b k_{p} \mu_{1 1} + 3 b k_{p} \mu_{1 2} + 6 k_{p} b^{2} \mu_{1 0} + 6 k_{p} b^{3} \mu_{1 0} + 6 k_{p} b^{2} \mu_{1 1} - \gamma_{p} \mu_{0 1} - 3 \gamma_{p} \mu_{0 3}
-\end{align*}
+latexify(clean_eqs; env = :aligned) # hide
 ```
 The system of ODEs is now much simpler and we can see that there are two higher-order moments we need to truncate: $\mu_{13}$ and $μ_{14}$. We consider normal, derivative matching, conditional gaussian and conditional derivative matching closures to see how well they compare. First we apply different closures and print out the corresponding higher-order moment expressions in order to check that our results are consistent with those published in [1].
 
 For normal closure:
-```julia
+```@example geometric
 normal_eqs = moment_closure(eqs, "normal", binary_vars)
 latexify(normal_eqs, :closure)
-```
-```math
-\begin{align*}
-\mu{_{13}} =& \mu{_{03}} \mu{_{10}} + 3 \mu{_{01}} \mu{_{12}} + 3 \mu{_{02}} \mu{_{11}} + 6 \mu{_{10}} \mu{_{01}}^{3} - 6 \mu{_{11}} \mu{_{01}}^{2} - 6 \mu{_{01}} \mu{_{02}} \mu{_{10}} \\
-\mu{_{14}} =& \mu{_{04}} \mu{_{10}} + 4 \mu{_{01}} \mu{_{13}} + 6 \mu{_{02}} \mu{_{12}} + 4 \mu{_{03}} \mu{_{11}} + 24 \mu{_{11}} \mu{_{01}}^{3} + 36 \mu{_{02}} \mu{_{10}} \mu{_{01}}^{2} - 24 \mu{_{10}} \mu{_{01}}^{4} - 6 \mu{_{10}} \mu{_{02}}^{2} - 12 \mu{_{12}} \mu{_{01}}^{2} - 24 \mu{_{01}} \mu{_{02}} \mu{_{11}} - 8 \mu{_{01}} \mu{_{03}} \mu{_{10}}
-\end{align*}
+latexify(normal_eqs, :closure; env = :aligned) # hide
 ```
 Note that our expression for $μ_{14}$ is different from the equivalent $\langle gp^4 \rangle$ in Eq. (8) of [1] as it seems that the authors introduced a mistake considering the central moment and cumulant relationship in Eq. (7).
 
 Using derivative matching, we obtain:
-```julia
+```@example geometric
 dm_eqs = moment_closure(eqs, "derivative matching", binary_vars)
 latexify(dm_eqs, :closure)
-```
-```math
-\begin{align*}
-\mu_{1 3} =& \frac{\mu_{0 1}^{3} \mu_{1 2}^{3} \mu_{0 3} \mu_{1 0}}{\mu_{0 2}^{3} \mu_{1 1}^{3}} \\
-\mu_{1 4} =& \frac{\mu_{0 2}^{6} \mu_{1 1}^{4} \mu_{1 3}^{4} \mu_{0 4}}{\mu_{0 1}^{4} \mu_{0 3}^{4} \mu_{1 2}^{6} \mu_{1 0}}
-\end{align*}
+latexify(dm_eqs, :closure; env = :aligned) # hide
 ```
 For conditional gaussian closure:
-```julia
+```@example geometric
 cond_gaussian_eqs = moment_closure(eqs, "conditional gaussian", binary_vars)
 latexify(cond_gaussian_eqs, :closure)
-```
-```math
-\begin{align*}
-\mu_{1 3} =& \frac{-2 \mu_{1 1}^{3}}{\mu_{1 0}^{2}} + \frac{3 \mu_{1 1} \mu_{1 2}}{\mu_{1 0}} \\
-\mu_{1 4} =& \frac{3 \mu_{1 2}^{2}}{\mu_{1 0}} + \frac{6 \mu_{1 1}^{4}}{\mu_{1 0}^{3}} + \frac{-12 \mu_{1 1}^{2} \mu_{1 2}}{\mu_{1 0}^{2}} + \frac{4 \mu_{1 1} \mu_{1 3}}{\mu_{1 0}}
-\end{align*}
+latexify(cond_gaussian_eqs, :closure; env = :aligned) # hide
 ```
 And, finally, for conditional derivative matching:
-```julia
+```@example geometric
 cond_dm_eqs = moment_closure(eqs, "conditional derivative matching", binary_vars)
 latexify(cond_dm_eqs, :closure)
-```
-```math
-\begin{align*}
-\mu_{1 3} =& \frac{\mu_{0 1}^{3} \mu_{1 2}^{3} \mu_{0 3} \mu_{1 0}}{\mu_{0 2}^{3} \mu_{1 1}^{3}} \\
-\mu_{1 4} =& \frac{\mu_{0 2}^{6} \mu_{1 1}^{4} \mu_{1 3}^{4} \mu_{0 4}}{\mu_{0 1}^{4} \mu_{0 3}^{4} \mu_{1 2}^{6} \mu_{1 0}}
-\end{align*}
+latexify(cond_dm_eqs, :closure; env = :aligned) # hide
 ```
 All these results are consistent with [1], reassuring that the model and closures are implemented as intended. Finally, we can proceed to solve the resulting ODEs and compare the resulting means and standard deviations to the SSA. Following Soltani et al. [1], we define all model parameters as:
-```julia
+```@example geometric
 mean_p = 200
 mean_b = 70
 γ_p_val = 1
@@ -147,9 +106,10 @@ u0map = [:g => 1, :P => 1]
 
 # time interval to solve on
 tspan = (0., 6.0)
+nothing # hide
 ```
 The reaction network with geometric bursts can be simulated using the SSA as usual:
-```julia
+```@example geometric
 # create a JumpProblem: SSA via Gillespie's Direct Method
 jprob = JumpProblem(rn, u0map, tspan, pmap; aggregator=Direct(), save_positions=(false, false))
 
@@ -158,12 +118,10 @@ ensembleprob  = EnsembleProblem(jprob)
 @time sol_SSA = solve(ensembleprob, SSAStepper(), saveat=0.1, trajectories=20000)
 # compute the means and variances
 means_ssa, vars_ssa = timeseries_steps_meanvar(sol_SSA)
-```
-```julia
-4.858357 seconds (14.30 M allocations: 901.032 MiB, 6.25% gc time, 63.45% compilation time)
+nothing # hide
 ```
 We continue to solve the moment equations for each closure:
-```julia
+```@example geometric
 plt_m = plot()   # plot mean protein number
 plt_std = plot() # plot ssd of protein number
 
@@ -180,8 +138,8 @@ for closure in ["normal", "derivative matching",
 
     # μ₀₁ is 2nd and μ₀₂ is 4th element in sol
     # can check the order with `closed_eqs.odes.states`
-    plt_m = plot!(plt_m, sol, idxs=[2], label=closure)
-    plt_std = plot!(plt_std, sol.t, sqrt.(sol[4, :] .- sol[2, :].^2), label=closure)
+    plot!(plt_m, sol, idxs=[2], label=closure)
+    plot!(plt_std, sol.t, sqrt.(sol[4, :] .- sol[2, :].^2), label=closure)
 
 end
 
@@ -189,21 +147,20 @@ plt_m = plot!(plt_m, xlabel="Time [hr]", ylabel="Protein mean level")
 plt_m = plot!(plt_m, means_ssa.t, means_ssa[2,:], label="SSA", linestyle=:dash, color="gray")
 plt_std = plot!(plt_std, xlabel="Time [hr]", ylabel="Protein standard deviation")
 plt_std = plot!(plt_std, vars_ssa.t, sqrt.(vars_ssa[2,:]), label="SSA", linestyle=:dash, color="gray")
+nothing # hide
 ```
-```julia
+```@example geometric
 plot(plt_m, lw=2)
 ```
-![Gene 1 means](../assets/gene_1_means.svg)
 
-```julia
+```@example geometric
 plot(plt_std, lw=2)
 ```
-![Gene 2 stds](../assets/gene_1_stds.svg)
 
 We observe that the two conditional closures give the most accurate results. Therefore, closing moments conditioned on the gene being active is an effective approximation in this case. Note that our results for normal closure are different from [1], most likely due to the incorrect fifth-order moment closure function given in the paper.
 
 We now turn to a more complex network involving two genes (two Bernoulli variables), a repressor-activator circuit: an activator protein $Y$ expressed by one gene can turn ON another gene which produces a repressor protein $X$, that subsequently can bind to the gene promoter region of the activator-producing gene turning it OFF (see [1] for more details). As before, $X$ and $Y$ proteins are expressed in geometrically-distributed bursts. The system can be specified as follows:
-```julia
+```@example geometric
 @parameters b_x b_y
 # could redefine in terms of success probabilities p_x and p_y as above
 m = rand(Distributions.Geometric(1/(1+b_x)))
@@ -267,22 +224,23 @@ u0map = [:g_x => 1, :g_y => 1, :x => 1, :y => 1]
 
 # time interval to solve on
 tspan = (0., 12.0)
+nothing # hide
 ```
 Note that here we use a different parameter set from the one considered in [1] as otherwise the number of $X$ proteins goes into millions, making the comparison between closure results difficult due to SSA being extremely slow—it appears that either we have included a mistake setting the parameter values or there is a typo in the paper.
 
 We can run SSA as follows:
-```julia
+```@example geometric
 jprob = JumpProblem(rn, u0map, tspan, pmap; aggregator=Direct(), save_positions=(false, false))
 
 ensembleprob  = EnsembleProblem(jprob)
 @time sol_SSA = solve(ensembleprob, SSAStepper(), saveat=0.1, trajectories=10000)
 means_ssa, vars_ssa = timeseries_steps_meanvar(sol_SSA)
-```
-```julia
-13.712331 seconds (43.27 M allocations: 1.697 GiB, 6.56% gc time, 10.01% compilation time)
+nothing # hide
 ```
 We use fourth order moment expansion and apply different closure methods as done for the negative feedback loop, considering the number of activator proteins $Y$ and its standard deviation:
-```julia
+```@example geometric
+eqs = generate_raw_moment_eqs(rn, 4)
+
 plt_m = plot()   # plot mean activator protein number
 plt_std = plot() # plot ssd of activator protein number
 
@@ -293,26 +251,25 @@ for closure in ["derivative matching", "conditional derivative matching"]
     sol = solve(oprob, Tsit5(), saveat=0.1)
 
     # μ₀₀₀₁ is the 4th and μ₀₀₀₂ is the 12th element in sol (can check with closed_eqs.odes.states)
-    plt_m = plot!(plt_m, sol, idxs=[4], label=closure)
-    plt_std = plot!(plt_std, sol.t, sqrt.(sol[12, :] .- sol[4, :].^2), label=closure)
+    plot!(plt_m, sol, idxs=[4], label=closure)
+    plot!(plt_std, sol.t, sqrt.(sol[12, :] .- sol[4, :].^2), label=closure)
 end
 
 plt_m = plot!(plt_m, xlabel="Time [hr]", ylabel="Activator mean level")
 plt_m = plot!(plt_m, means_ssa.t, means_ssa[4,:], label="SSA", linestyle=:dash, color="gray")
 plt_std = plot!(plt_std, xlabel="Time [hr]", ylabel="Activator standard deviation")
 plt_std = plot!(plt_std, vars_ssa.t, sqrt.(vars_ssa[4,:]), label="SSA", linestyle=:dash, color="gray")
+nothing # hide
 ```
 Note that here we apply only derivative matching and conditional derivative matching, as both normal and conditional gaussian closures failed to be evaluated for the entire time course (irrespective of the solver used). Finally, we can plot the results:
 
-```julia
+```@example geometric
 plot(plt_m, lw=2)
 ```
-![Gene 2 means](../assets/gene_2_means.svg)
 
-```julia
+```@example geometric
 plot(plt_std, lw=2, xlims=(0., 12.))
 ```
-![Gene 2 stds](../assets/gene_2_stds.svg)
 
 The trajectories obtained with conditional derivative matching quite accurately match the true dynamics, showing that it is indeed a powerful closure method for reaction networks involving species with very low (binary) copy numbers.
 

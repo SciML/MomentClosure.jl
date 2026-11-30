@@ -39,13 +39,13 @@ with parameters
 * p53 threshold for degradation by Mdm2 $k_7$
 
 We begin by loading all the packages we will need
-```julia
-using Catalyst, MomentClosure, OrdinaryDiffEq, JumpProcesses,
-      DiffEqBase.EnsembleAnalysis, Plots
+```@example p53
+using Catalyst, MomentClosure, OrdinaryDiffEqTsit5, JumpProcesses,
+      SciMLBase.EnsembleAnalysis, Plots
 using Plots.Measures: mm
 ```
 and then build the model using Catalyst and set its parameters as follows:
-```julia
+```@example p53
 # → for mass-actions rate
 # ⇒ for non mass-actions rate
 rn = @reaction_network begin
@@ -63,6 +63,7 @@ pmap = [:k₁ => 90, :k₂ => 0.002, :k₃ => 1.7, :k₄ => 1.1, :k₅ => 0.93, 
 
 # initial molecule numbers [x, y₀, y]
 u0map = [:x=> 70, :y₀ => 30, :y => 60]
+nothing # hide
 ```
 
 Let's first simulate the reaction network using SSA in order to have a reference point of the real system dynamics. We choose a relatively long simulation time span in order to clearly see how the molecule numbers converge to their steady-state values and opt for $5 \times 10^4$ SSA realisations:

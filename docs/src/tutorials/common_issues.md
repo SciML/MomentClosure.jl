@@ -3,8 +3,8 @@
 Moment closure approximations are based on *ad hoc* assumptions and no rigorous and general predictions can be made on whether the results will be accurate or even physically meaningful [1-2]. Moreover, the truncated moment equations are prone to numerical instabilities and it may not be possible to solve them for the entire time course [3]. In this tutorial, we walk through a number of such issues encountered in the analysis of the Brusselator model introduced in the [previous tutorial](using_momentclosure.md).
 
 We first redefine the system and its parameters for completeness:
-```julia
-using MomentClosure, Catalyst, OrdinaryDiffEq, Plots
+```@example common_issues
+using MomentClosure, Catalyst, OrdinaryDiffEqTsit5, OrdinaryDiffEqRosenbrock, Plots
 
 rn = @reaction_network begin
   @parameters c₁ c₂ c₃ c₄ Ω
@@ -18,9 +18,10 @@ u0map = [:X => 1, :Y => 1]
 tspan = (0., 100.)
 
 raw_eqs = generate_raw_moment_eqs(rn, 2, combinatoric_ratelaws=false)
+nothing # hide
 ```
 As we have seen earlier, second-order moment expansion using normal closure approximates the true system dynamics sufficiently accurately but it's interesting to see how other closures compare. Let's try applying zero closure:
-```julia
+```@example common_issues
 closed_raw_eqs = moment_closure(raw_eqs, "zero")
 
 oprob = ODEProblem(closed_raw_eqs, u0map, tspan, pmap)
@@ -28,12 +29,11 @@ sol = solve(oprob, Tsit5(), saveat=0.1)
 
 plot(sol, idxs=[1,2], lw=2)
 ```
-![Brusselator issue 1](../assets/brusselator_issue_1.svg)
 
 The trajectory of $μ₀₁$ becomes negative and so zero closure fails to provide physically meaningful results for this parameter set. Note that is important to correctly choose the ODE solver depending on the stiffness of the system and the accuracy required. We tried a number of [recommended DifferentialEquations solvers](https://diffeq.sciml.ai/stable/solvers/ode_solve/) here but none seemed to improve the results.
 
 Let's apply log-normal closure next:
-```julia
+```@example common_issues
 closed_raw_eqs = moment_closure(raw_eqs, "log-normal")
 
 oprob = ODEProblem(closed_raw_eqs, u0map, tspan, pmap)
@@ -41,12 +41,11 @@ sol = solve(oprob, Tsit5(), saveat=0.1)
 
 plot(sol, idxs=[1,2], lw=2, legend=:bottomright)
 ```
-![Brusselator issue 2](../assets/brusselator_issue_2.svg)
 
 We observe sustained oscillatory behaviour instead of the expected damped oscillations. This result is unphysical: single SSA trajectories (that may display sustained oscillations) get dephased over time and hence the ensemble average should always show damped or overdamped oscillations [1].
 
 Normal closure is also quite fragile. This can be seen by simply including the combinatorial scaling of the mass-action propensity functions with `combinatoric_ratelaw=true` which leads to unphysical sustained oscillatory trajectories:
-```julia
+```@example common_issues
 raw_eqs = generate_raw_moment_eqs(rn, 2, combinatoric_ratelaws=true)
 closed_raw_eqs = moment_closure(raw_eqs, "normal")
 
@@ -55,10 +54,9 @@ sol = solve(oprob, Tsit5(), saveat=0.1)
 
 plot(sol, idxs=[1,2], lw=2)
 ```
-![Brusselator issue 3](../assets/brusselator_issue_3.svg)
 
 Nevertheless, this can be improved upon by increasing the order of moment expansion:
-```julia
+```@example common_issues
 raw_eqs = generate_raw_moment_eqs(rn, 3, combinatoric_ratelaws=true)
 closed_raw_eqs = moment_closure(raw_eqs, "normal")
 
@@ -67,10 +65,9 @@ sol = solve(oprob, Tsit5(), saveat=0.1)
 
 plot(sol, idxs=[1,2], lw=2, legend=:bottomright)
 ```
-![Brusselator issue 4](../assets/brusselator_issue_4.svg)
 
 Some dampening in the system is now visible. Increasing the expansion order to `4` finally leads to physically sensible results:
-```julia
+```@example common_issues
 raw_eqs = generate_raw_moment_eqs(rn, 4, combinatoric_ratelaws=true)
 closed_raw_eqs = moment_closure(raw_eqs, "normal")
 
@@ -79,10 +76,9 @@ sol = solve(oprob, Tsit5(), saveat=0.1)
 
 plot(sol, idxs=[1,2], lw=2)
 ```
-![Brusselator issue 5](../assets/brusselator_issue_5.svg)
 
 For dessert, we consider unphysical divergent trajectories—a frequent problem with moment equations [3]. A good example is the second-order moment expansion including the combinatorial scaling of propensities with log-normal closure applied:
-```julia
+```@example common_issues
 raw_eqs = generate_raw_moment_eqs(rn, 2, combinatoric_ratelaws=true)
 closed_raw_eqs = moment_closure(raw_eqs, "log-normal")
 
@@ -91,10 +87,9 @@ sol = solve(oprob, Rodas4P(), saveat=0.1)
 
 plot(sol, idxs=[1,2], lw=2)
 ```
-![Brusselator issue 6](../assets/brusselator_issue_6.svg)
 
 In contrast to normal closure, increasing the expansion order makes the problem worse:
-```julia
+```@example common_issues
 raw_eqs = generate_raw_moment_eqs(rn, 3, combinatoric_ratelaws=true)
 closed_raw_eqs = moment_closure(raw_eqs, "log-normal")
 
@@ -103,13 +98,12 @@ sol = solve(oprob, Rodas4P(), saveat=0.1)
 
 plot(sol, idxs=[1,2], lw=2)
 ```
-```julia
-┌ Warning: Interrupted. Larger maxiters is needed.
-└ @ SciMLBase C:\Users\asukys\.julia\packages\SciMLBase\Afx1r\src\integrator_interface.jl:331
-```
-![Brusselator issue 7](../assets/brusselator_issue_7.svg)
 
-Note that the solver throws a warning being unable to evaluate the trajectories for the entire time course (other solvers perform similarly in this case). This usually implies that the moment ODE system is too stiff and cannot be solved: the time derivatives grow unboundedly and the solver timestep is being constantly reduced, requiring an ever-increasing number of the solver iterations (hence the [`maxiters`](https://docs.sciml.ai/DiffEqDocs/stable/basics/faq/#A-larger-maxiters-seems-to-be-needed,-but-it's-already-high?) warning).
+The solver stops at $t \approx 11$ instead of evaluating the trajectories for the entire time course (other solvers perform similarly in this case). The return code of the solution records why:
+```@example common_issues
+sol.retcode
+```
+The solver aborted the integration because the solution became numerically unstable. This usually implies that the moment ODE system is too stiff to be solved: the time derivatives grow unboundedly and the solver timestep is being constantly reduced, requiring an ever-increasing number of the solver iterations.
 
 ## References
 
