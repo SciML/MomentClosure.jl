@@ -147,7 +147,10 @@ The obtained moment dynamics show damped oscillations which is the expected aver
 ## Stochastic Simulation
 
 To run the SSA for a given reaction network, we build a [JumpProcesses](https://github.com/SciML/JumpProcesses.jl)  [`JumpProblem`](https://docs.sciml.ai/JumpProcesses/stable/jump_types/#defining_jump_problem) using Gillespie's `Direct` method. Note that other SSA variants are also available, see the [documentation](https://diffeq.sciml.ai/dev/types/jump_types/#Constant-Rate-Jump-Aggregators). Moreover, in order to run many realisations of the jump process, we define a corresponding [`EnsembleProblem`](https://diffeq.sciml.ai/stable/features/ensemble/#ensemble). All of this can be done as follows:
-```julia
+```@setup main
+include(joinpath(pkgdir(MomentClosure), "docs", "tutorial_data.jl"))
+```
+```@example main
 using JumpProcesses
 
 # create a JumpProblem (same initial condition and parameters as defined earlier):
@@ -160,16 +163,19 @@ jprob = JumpProblem(rn, u0map, tspan, pmap; aggregator=Direct(), save_positions=
 ensembleprob = EnsembleProblem(jprob)
 
 # simulate 10000 SSA trajectories
-@time sol_SSA = solve(ensembleprob, SSAStepper(), saveat=0.1, trajectories=10000)
+ntraj = 10000
+ntraj = DOCS_FULL ? ntraj : 10 # hide
+sol_SSA = solve(ensembleprob, SSAStepper(), saveat=0.1, trajectories=ntraj)
+nothing # hide
 ```
 Now we use the DifferentialEquations [ensemble statistics tools](https://diffeq.sciml.ai/stable/features/ensemble/#Analyzing-an-Ensemble-Experiment) to calculate the SSA mean values and plot them:
-```julia
+```@example main
 using SciMLBase.EnsembleAnalysis
 
 means_SSA = timeseries_steps_mean(sol_SSA)
+means_SSA = docs_data("brusselator_ssa_means", means_SSA) # hide
 plot!(means_SSA, lw=2, labels=["SSA μ₁₀" "SSA μ₀₁"], linestyle=:dash,
       linecolor=[1 2], background_color_legend=nothing, legend=:bottomright)
 ```
-![Brusselator SSA 1](../assets/brusselator_ssa_1.svg)
 
 The comparison to the SSA reveals that the second-order moment expansion using normal closure captures the correct qualitative behaviour of the Brusselator and provides reasonably accurate moment estimates given this particular parameter set. Note, however, that moment closure approximations can lead to unphysical results and suffer from numerical instabilities, please see the [Common Issues tutorial](common_issues.md) for more details.

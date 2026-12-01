@@ -96,20 +96,28 @@ dm3_central_sol = solve(oprob, Tsit5(), saveat=0.01, abstol=1e-8, reltol=1e-8)
 dm3_κ₀₃ ≈ dm3_central_sol[9,:]
 ```
 The last ingredient we need for a proper comparison between the second and third order moment expansions is a reference value predicted by the SSA. We can simulate $10^5$ SSA trajectories as follows:
-```julia
+```@setup derivative_matching
+include(joinpath(pkgdir(MomentClosure), "docs", "tutorial_data.jl"))
+```
+```@example derivative_matching
 using JumpProcesses
 
 jprob = JumpProblem(rn, u0map, tspan, pmap; aggregator=Direct(), save_positions=(false, false))
 
 ensembleprob  = EnsembleProblem(jprob)
-sol_SSA = solve(ensembleprob, SSAStepper(), saveat=0.01, trajectories=100000)
+ntraj = 100000
+ntraj = DOCS_FULL ? ntraj : 10 # hide
+sol_SSA = solve(ensembleprob, SSAStepper(), saveat=0.01, trajectories=ntraj)
+nothing # hide
 ```
 The time evolution of $\kappa_{03}$ can be extracted from SSA data using the [`get_cumulants`](@ref) function:
-```julia
+```@example derivative_matching
 ssa_κ₀₃ = get_cumulants(sol_SSA, 3)[0, 3]
+ssa_κ₀₃ = docs_data("dm_ssa_kappa03", ssa_κ₀₃) # hide
+nothing # hide
 ```
 Finally, we plot the results:
-```julia
+```@example derivative_matching
 using Plots, LaTeXStrings
 
 plot(dm2_sol.t, dm2_κ₀₃, lw=2, label="2nd order DM")
@@ -117,7 +125,6 @@ plot!(dm2_sol.t, dm3_κ₀₃, lw=2, label="3rd order DM")
 plot!(dm2_sol.t, ssa_κ₀₃, lw=2, label="SSA")
 plot!(ylabel=L"\kappa_{03}", xlabel=L"t", guidefontsize=14, legend=:bottomright)
 ```
-![Derivative Matching cumulant](../assets/derivative_matching_cumulant.svg)
 
 We observe that the third order moment truncation using derivative matching performs significantly better than the second order truncation, accurately matching the true SSA prediction (consistent with the figure in [1]).
 

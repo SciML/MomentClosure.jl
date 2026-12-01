@@ -64,7 +64,10 @@ nothing # hide
 Note that now we have to provide an ODE solver to `solve` in order to integrate over the time-dependent propensities. 
 
 Finally, we can define a corresponding `EnsembleProblem` to simulate multiple SSA trajectories. However, the `saveat` argument does not work with VariableRateJumps ([a known bug](https://github.com/SciML/DifferentialEquations.jl/issues/733)): without it, the solution is saved at each reaction event, in turn generating large data arrays that can get extremely memory-intensive when many trajectories are considered. Our workaround is to simply [modify the `output_func` in `EnsembleProblem`](https://diffeq.sciml.ai/stable/features/ensemble/#Building-a-Problem) so that each SSA trajectory is saved to the output array only at the specified timepoints (albeit a lot of garbage collection must be done):
-```julia
+```@setup time_dependent
+include(joinpath(pkgdir(MomentClosure), "docs", "tutorial_data.jl"))
+```
+```@example time_dependent
 # timestep at which the solution data is saved
 dt = 0.2
 # the corresponding time iterator (0:0.2:100 in our case)
@@ -74,14 +77,17 @@ fout = (sol, i) -> (sol(ts), false)
 ensembleprob  = EnsembleProblem(jprob, output_func=fout)
 
 # simulate 10000 SSA trajectories (can get very slow...)
-@time sol_SSA = solve(ensembleprob, Tsit5(), trajectories=10000)
+ntraj = 10000
+ntraj = DOCS_FULL ? ntraj : 10 # hide
+sol_SSA = solve(ensembleprob, Tsit5(), trajectories=ntraj)
+nothing # hide
 ```
 Finally, we can compute the mean SSA trajectories and compare to the moment closure estimates:
-```julia
+```@example time_dependent
 using SciMLBase.EnsembleAnalysis
 
 means_SSA = timeseries_steps_mean(sol_SSA)
+means_SSA = docs_data("time_dependent_ssa_means", means_SSA) # hide
 plot!(means_SSA.t, [means_SSA[1,:], means_SSA[2,:]], lw=1.5, labels=["SSA μ₁₀" "SSA μ₀₁"], linestyle=:dash,
       linecolor=[1 2], background_color_legend=nothing, legend=:bottomright)
 ```
-![Time-dependent Brusselator SSA](../assets/Brusselator_time-dependent_SSA.svg)
