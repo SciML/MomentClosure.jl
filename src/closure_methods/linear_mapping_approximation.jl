@@ -29,7 +29,7 @@ Notes:
 """
 function linear_mapping_approximation(
         rn_nonlinear::T, rn_linear::T, binary_vars::Array{Int, 1} = Int[], m_order::Int = 0;
-        combinatoric_ratelaws::Bool = Catalyst.get_combinatoric_ratelaws(rn_nonlinear)
+        combinatoric_ratelaws::Bool = get_combinatoric_ratelaws(rn_nonlinear)
     ) where {T <: ReactionSystem}
 
     # check that all necessary information is provided and that LMA is applicable on the given nonlinear system

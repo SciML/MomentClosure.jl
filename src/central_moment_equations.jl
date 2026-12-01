@@ -56,7 +56,7 @@ central_eqs = generate_central_moment_eqs(rn, 2)
 function generate_central_moment_eqs(
         rn::ReactionSystem, m_order::Int, q_order::Int = 0;
         langevin::Bool = false,
-        combinatoric_ratelaws::Bool = Catalyst.get_combinatoric_ratelaws(rn),
+        combinatoric_ratelaws::Bool = get_combinatoric_ratelaws(rn),
         smap = speciesmap(rn)
     )
 

@@ -37,7 +37,7 @@ raw_eqs = generate_raw_moment_eqs(rn, 2)
 function generate_raw_moment_eqs(
         rn::ReactionSystem, m_order::Int;
         langevin::Bool = false,
-        combinatoric_ratelaws::Bool = Catalyst.get_combinatoric_ratelaws(rn),
+        combinatoric_ratelaws::Bool = get_combinatoric_ratelaws(rn),
         smap = speciesmap(rn)
     )
 

@@ -6,8 +6,8 @@ using ModelingToolkitBase: System, complete, equations, get_eqs, get_iv,
     get_noise_eqs, get_ps, parameters, unknowns
 using SymbolicIndexingInterface: getname
 import Catalyst
-using Catalyst: ReactionSystem, default_t, jumpratelaw, numreactions, numspecies, reactions,
-    speciesmap, substoichmat
+using Catalyst: ReactionSystem, default_t, get_combinatoric_ratelaws, jumpratelaw, numreactions,
+    numspecies, reactions, speciesmap, substoichmat
 import SciMLBase
 using SciMLBase: EnsembleSolution, NullParameters, ODEProblem, ODESolution
 using SciMLBase.EnsembleAnalysis: componentwise_vectors_timestep

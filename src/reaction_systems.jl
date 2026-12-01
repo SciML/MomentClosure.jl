@@ -11,7 +11,7 @@ Notes:
   `@combinatoric_ratelaws false`).
 """
 function propensities(
-        rn::ReactionSystem; combinatoric_ratelaws::Bool = Catalyst.get_combinatoric_ratelaws(rn)
+        rn::ReactionSystem; combinatoric_ratelaws::Bool = get_combinatoric_ratelaws(rn)
     )
     return simplify.(jumpratelaw.(reactions(rn); combinatoric_ratelaw = combinatoric_ratelaws))
 end
