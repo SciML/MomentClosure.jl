@@ -26,6 +26,9 @@ cases = [
     (a * x / Ω) * (y / k) + b * x * y / (Ω * k) => (a + b) * x * y / (Ω * k),
     a * x / (2Ω + 2) + b * x / (-3Ω - 3) => ((1 // 2) * a - (1 // 3) * b) * x / (Ω + 1),
     a * x / ((1 // 2) * Ω + 3 // 4) + b * x / (2Ω + 3) => (4a + b) * x / (2Ω + 3),
+    -2a * x - 4b * x => -2 * (a + 2b) * x,               # integer common factor of the coefficient
+    2.0a * x + 2.0b * x => 2 * (a + b) * x,              # integer-valued floats
+    2a * x + 3b * x => (2a + 3b) * x,
 ]
 
 @testset "Collection of like terms" begin

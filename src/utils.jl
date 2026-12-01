@@ -381,6 +381,102 @@ function format_closure(eqs::ClosedMomentEquations; format_all::Bool = false)
     return exprs
 end
 
+# Helpers that rewrite the parsed formatted equations for display, e.g.
+# `a + (-b)/c` → `a - b/c`, `a + b*(-c)` → `a - b*c` and `a + (-b - c)*x` → `a - (b + c)*x`.
+# NOTE: SymbolicUtils keeps the former in its expressions, so we can only do this after parsing
+iscallto(x, f) = iscall(x) && operation(x) === f
+isunaryminus(x) = iscallto(x, :-) && arity(x) == 1
+isbinaryminus(x) = iscallto(x, :-) && arity(x) == 2
+issumexpr(x) = iscallto(x, :+) || isbinaryminus(x)
+# Join the arguments with the operator op, or return the only argument
+joincall(op, args) = length(args) == 1 ? only(args) : Expr(:call, op, args...)
+
+# Flatten additions and negations into signed summands (neg, term) with x = Σ (-1)^neg * term
+function sum_terms!(terms, x, neg = false)
+    if iscallto(x, :+)
+        for a in arguments(x)
+            sum_terms!(terms, a, neg)
+        end
+    elseif isbinaryminus(x)
+        a, b = arguments(x)
+        sum_terms!(terms, a, neg)
+        sum_terms!(terms, b, !neg)
+    elseif isunaryminus(x)
+        sum_terms!(terms, only(arguments(x)), !neg)
+    else
+        push!(terms, (neg, x))
+    end
+    return terms
+end
+sum_terms(x) = sum_terms!(Tuple{Bool, Any}[], x)
+
+# Signed summands as in sum_terms, with the sign of each summand also taken out of its factors
+function signed_terms(x)
+    return map(sum_terms(x)) do (neg, t)
+        n, a = split_sign(t)
+        return (neg ⊻ n, a) # ⊻ is XOR
+    end
+end
+
+# Return (neg, a) with t = (-1)^neg * a, taking minus signs out of numbers, negations, products,
+# fractions (`/` and `//`) and sums whose terms are all negative, but not out of powers or other
+# functions.
+function split_sign(t)
+    t isa Real && return t < 0 ? (true, -t) : (false, t)
+    t isa Expr || return false, t # only explicit signs (symbols are never negative)
+    if isunaryminus(t)
+        neg, a = split_sign(only(arguments(t)))
+        return !neg, a # nested minuses cancel
+    elseif iscallto(t, :*)
+        neg, changed, factors = false, false, Any[]
+        for f in arguments(t)
+            n, a = split_sign(f)
+            neg ⊻= n
+            changed |= a !== f # a === f implies n == false, so this also catches signs
+            a isa Real && isone(a) || push!(factors, a) # drop factors of 1, e.g. the one left by -1
+        end
+        changed || return false, t
+        return neg, (isempty(factors) ? 1 : joincall(:*, factors))
+    elseif (iscallto(t, :/) || iscallto(t, ://)) && arity(t) == 2 # `//`: rationals, e.g. (-1//2)*a
+        num, den = arguments(t)
+        n1, a = split_sign(num)
+        n2, b = split_sign(den)
+        a === num && b === den && return false, t
+        return n1 ⊻ n2, Expr(:call, operation(t), a, b)
+    elseif issumexpr(t)
+        terms = signed_terms(t)
+        all(first, terms) || return false, t
+        return true, joincall(:+, last.(terms))
+    end
+    return false, t # if nothing changes, a is t itself, so the `===` checks above detect changes
+end
+
+# Rewrite an expression for display as a flat sum `a + -b + ...`, which Latexify renders as
+# `a - b + ...`, with the sign of each term taken out of its factors and fractions.
+function tidy_signs(ex)
+    ex isa Expr || return ex
+    ex.head === :call || return Expr(ex.head, map(tidy_signs, ex.args)...)
+    return joincall(:+, tidy_terms!(Any[], ex))
+end
+
+# Append the tidied signed terms of (-1)^neg * x to out
+function tidy_terms!(out, x, neg = false)
+    for (n, a) in signed_terms(x)
+        sign = neg ⊻ n
+        if issumexpr(a) # a sum exposed by taking out a sign, e.g. `b + c` from `-1*(b + c)`
+            tidy_terms!(out, a, sign)
+        else
+            push!(out, tidy_term(sign, a))
+        end
+    end
+    return out
+end
+
+# Tidy the subexpressions of an unsigned term a and restore its sign
+function tidy_term(neg, a)
+    a = a isa Expr ? Expr(a.head, map(tidy_signs, a.args)...) : a
+    return neg ? Expr(:call, :-, a) : a
+end
 
 @latexrecipe function f(eqs::MomentEquations, type = :equations; print_all = false)
 
@@ -389,11 +485,12 @@ end
     mult_symbol --> ""
 
     if type == :equations
-        return format_moment_eqs(eqs)
+        exprs = format_moment_eqs(eqs)
     elseif type == :closure
-        return format_closure(eqs, format_all = print_all)
+        exprs = format_closure(eqs, format_all = print_all)
     else
         error("supported arguments are only `:equations` or `:closure`")
     end
+    return [tidy_signs(Meta.parse(s)) for s in exprs]
 
 end

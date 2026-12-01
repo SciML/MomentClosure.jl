@@ -44,13 +44,14 @@ function split_moment_term(term, moments)
     end
 end
 
-# Split a denominator into its numeric factor and symbolics (-2Ω² → (-2, Ω²)).
+# Split an expression into its numeric factor and symbolics (-2Ω² → (-2, Ω²)).
 # For a sum, take out the gcd of the numeric factors of its terms (2Ω + 2 → (2, Ω + 1))
 function split_numeric_factor(d)
     d = value(d)
     d isa Number && return d, 1
     if isadd(d)
         cs = [first(split_numeric_factor(t)) for t in arguments(d)]
+        cs = [c isa AbstractFloat && isinteger(c) ? Int(c) : c for c in cs] # integer-valued float case
         all(c -> c isa Union{Integer, Rational}, cs) || return 1, d
         # ensure -Ω - 1 and Ω + 1 share a key
         c1 = first(split_numeric_factor(first(sorted_arguments(d))))
@@ -101,7 +102,10 @@ function collect_moments(expr, moments)
     for ((m, d), c) in groups
         _iszero(c) && continue
         c = c isa BasicSymbolic ? tidy_rationals(c) : c
-        out += exact_div(c * m, d)
+        # take an integer common factor out of a coefficient sum: (2a + 2b) → 2(a + b)
+        k, c_sym = isadd(c) ? split_numeric_factor(c) : (1, c)
+        k isa Integer || ((k, c_sym) = (1, c))
+        out += k * exact_div(c_sym * m, d)
     end
     return value(out)
 end
