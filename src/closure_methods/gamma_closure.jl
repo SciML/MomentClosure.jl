@@ -165,12 +165,14 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
     # construct the corresponding truncated expressions of higher order
     # central moments from the obtained gamma raw moment expressions
     if sys isa CentralMomentEquations
-        raw_to_central = raw_to_central_moments(N, sys.q_order; μ, iv)
+        raw_to_central = raw_to_central_moments(N, sys.q_order; iv)
+        μ_sub = Dict(μ_symbolic[i] => μ[i] for i in sys.iter_all if !(value(μ_symbolic[i]) isa Number))
         central_to_raw = central_to_raw_moments(N, sys.q_order; iv)
+        moments = moment_vars(sys)
         closure_M = OrderedDict()
         for i in sys.iter_q
-            closure_exp[M[i]] = raw_to_central[i]
-            closure_M[M[i]] = simplify(closure[μ_symbolic[i]] - (central_to_raw[i] - M[i]))
+            closure_exp[M[i]] = substitute(raw_to_central[i], μ_sub)
+            closure_M[M[i]] = collect_moments(closure[μ_symbolic[i]] - (central_to_raw[i] - M[i]), moments)
         end
         closure = closure_M
     else
