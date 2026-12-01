@@ -14,7 +14,7 @@ using SciMLBase.EnsembleAnalysis: componentwise_vectors_timestep
 using Distributions: Geometric
 
 import Symbolics
-using Symbolics: Differential, Equation, Num, @variables, expand_derivatives, get_variables, map_subscripts, polynomial_coeffs, scalarize, setmetadata, unwrap, value
+using Symbolics: Differential, Equation, Num, @variables, expand_derivatives, get_variables, map_subscripts, polynomial_coeffs, scalarize, setmetadata, simplify_fractions, unwrap, value
 import SymbolicUtils.Rewriters: Chain, Fixpoint, PassThrough, Prewalk
 using SymbolicUtils: @acrule, @rule, BasicSymbolic, _iszero, arguments, expand, isadd, isdiv, ismul,
     ispow, isterm, operation, query, simplify, sorted_arguments, substitute

@@ -115,19 +115,15 @@ function generate_central_moment_eqs(
     Da = []
     dict_n_to_μ = Dict(zip(n, values(μ)))
 
-    # save derivatives in a dictionary
-    derivs = Dict()
+    # Differentiate by reusing lower-order derivatives
     for r in 1:R
-        for k in iter_all
-            derivs[k] = a[r]
-            for i in 1:N
-                for d in 1:k[i]
-                    derivs[k] = expand_derivatives(Differential(n[i])(derivs[k]), true) # simplify = true/false
-                end
-            end
-            derivs[k] = substitute(derivs[k], dict_n_to_μ)
+        derivs = Dict{Any, Any}(iter_all[1] => a[r])
+        for k in iter_all[2:end]
+            i = findlast(!iszero, k)
+            dk = expand_derivatives(Differential(n[i])(derivs[k .- iter_1[i]]))
+            derivs[k] = simplify_fractions(dk)
         end
-        push!(Da, copy(derivs))
+        push!(Da, Dict(k => substitute(d, dict_n_to_μ) for (k, d) in derivs))
     end
 
     # generate the equations for the first raw moments (means)
