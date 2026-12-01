@@ -7,6 +7,7 @@ We first redefine the system and its parameters for completeness:
 using MomentClosure, Catalyst, OrdinaryDiffEqTsit5, OrdinaryDiffEqRosenbrock, Plots
 
 rn = @reaction_network begin
+  @combinatoric_ratelaws false
   @parameters c₁ c₂ c₃ c₄ Ω
   (c₁/Ω^2), 2X + Y → 3X
   (c₂), X → Y
@@ -17,7 +18,7 @@ pmap = [:c₁ => 0.9, :c₂ => 2, :c₃ => 1, :c₄ => 1, :Ω => 100]
 u0map = [:X => 1, :Y => 1]
 tspan = (0., 100.)
 
-raw_eqs = generate_raw_moment_eqs(rn, 2, combinatoric_ratelaws=false)
+raw_eqs = generate_raw_moment_eqs(rn, 2)
 nothing # hide
 ```
 As we have seen earlier, second-order moment expansion using normal closure approximates the true system dynamics sufficiently accurately but it's interesting to see how other closures compare. Let's try applying zero closure:
@@ -44,7 +45,7 @@ plot(sol, idxs=[1,2], lw=2, legend=:bottomright)
 
 We observe sustained oscillatory behaviour instead of the expected damped oscillations. This result is unphysical: single SSA trajectories (that may display sustained oscillations) get dephased over time and hence the ensemble average should always show damped or overdamped oscillations [1].
 
-Normal closure is also quite fragile. This can be seen by simply including the combinatorial scaling of the mass-action propensity functions with `combinatoric_ratelaw=true` which leads to unphysical sustained oscillatory trajectories:
+Normal closure is also quite fragile. This can be seen by simply including the combinatorial scaling of the mass-action propensity functions with `combinatoric_ratelaws=true` (overriding the network's `@combinatoric_ratelaws false`), which leads to unphysical sustained oscillatory trajectories:
 ```@example common_issues
 raw_eqs = generate_raw_moment_eqs(rn, 2, combinatoric_ratelaws=true)
 closed_raw_eqs = moment_closure(raw_eqs, "normal")
