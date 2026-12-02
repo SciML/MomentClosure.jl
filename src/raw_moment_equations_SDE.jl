@@ -10,7 +10,7 @@ function generate_raw_moment_eqs(
 
     drift_factors, drift_powers, drift_order = polynomial_propensities(drift, smap)
     diff_factors, diff_powers, diff_order = polynomial_propensities(value.(diff_mat), smap)
-    q_order = m_order + max(drift_order - 1, diff_order - 2)
+    q_order = m_order + max(drift_order - 1, diff_order - 2, 0)
 
     iter_all = construct_iter_all(N, q_order)
     iter_m = filter(x -> 1 < sum(x) <= m_order, iter_all)
@@ -67,14 +67,26 @@ Given an SDE [`System`](https://docs.sciml.ai/ModelingToolkit/stable/systems/Sys
 return the [`RawMomentEquations`](@ref) of the system generated up to `m_order`.
 """
 function generate_raw_moment_eqs(sys::System, m_order::Int)
+    eqs, noise, vars, iv = sde_parts(sys)
+    return generate_raw_moment_eqs(eqs, noise, m_order, vars, nameof(sys), parameters(sys), iv)
+end
+
+# Drift equations, noise matrix, state variables and time variable of an SDE System
+function sde_parts(sys::System)
     iv = get_iv(sys)
     iv === nothing && error("the system has no independent variable")
-    noise_eqs = get_noise_eqs(sys)
-    noise_eqs === nothing && error("the system has no noise equations; expected an SDE System")
-    return generate_raw_moment_eqs(
-        equations(sys), noise_eqs, m_order,
-        unknowns(sys), nameof(sys), parameters(sys), iv
-    )
+    noise = get_noise_eqs(sys)
+    noise === nothing && error("expected an SDE System with noise equations")
+    # a noise vector is diagonal noise: each equation has its own Wiener process
+    if noise isa AbstractVector
+        noise = Num[i == j ? noise[i] : 0 for i in eachindex(noise), j in eachindex(noise)]
+    end
+    # order the equations and noise rows as the unknowns, which then index the moments
+    vars = unknowns(sys)
+    lhs = [derivative_variable(eq.lhs) for eq in equations(sys)]
+    perm = [findfirst(isequal(v), lhs) for v in vars]
+    any(isnothing, perm) && error("expected one differential equation per unknown")
+    return equations(sys)[perm], noise[perm, :], vars, iv
 end
 
 #=

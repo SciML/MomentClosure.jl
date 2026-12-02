@@ -144,3 +144,18 @@ prob = SDEProblem(f,g,ones(2),(0.0,1.0),noise_rate_prototype=zeros(2,4))
 sys = modelingtoolkitize(prob)
 eqs = generate_raw_moment_eqs(sys, 2)
 =#
+
+# diagonal noise (a noise vector): each equation has its own Wiener process
+@variables y(t)
+@parameters a b σ1 σ2
+diag_sde = SDESystem([D(x) ~ -a * x, D(y) ~ -a * y], [σ1, σ2], t, [x, y], [a, σ1, σ2]; name = :diag)
+μ = generate_raw_moment_eqs(diag_sde, 2).μ
+@test any(isequal(D(μ[1, 1]) ~ -2a * μ[1, 1]), get_eqs(generate_raw_moment_eqs(diag_sde, 2)))
+M = generate_central_moment_eqs(diag_sde, 2).M
+@test !any(eq -> isequal(eq.lhs, D(M[1, 1])) && occursin("σ", string(eq.rhs)), get_eqs(generate_central_moment_eqs(diag_sde, 2)))
+
+# the moments follow the order of the unknowns, not of the equations
+reordered = SDESystem([D(y) ~ -b * y, D(x) ~ a - b * x], [0, 0], t, [x, y], [a, b]; name = :reordered)
+μ = generate_raw_moment_eqs(reordered, 1).μ
+@test isequal(get_eqs(generate_raw_moment_eqs(reordered, 1)), [D(μ[1, 0]) ~ a - b * μ[1, 0], D(μ[0, 1]) ~ -b * μ[0, 1]])
+@test isequal(get_eqs(generate_central_moment_eqs(reordered, 1)), [D(μ[1, 0]) ~ a - b * μ[1, 0], D(μ[0, 1]) ~ -b * μ[0, 1]])

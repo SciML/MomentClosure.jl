@@ -60,7 +60,7 @@ function generate_raw_moment_eqs(
 
     term_factors, term_powers, poly_order = polynomial_propensities(a, smap)
 
-    q_order = poly_order + m_order - 1
+    q_order = m_order + max(poly_order - 1, 0)
 
     # iterator over all moments from lowest to highest moment order
     iter_all = construct_iter_all(N, q_order)

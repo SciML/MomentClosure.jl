@@ -26,6 +26,26 @@ m = rand(Geometric(p))
 @test isequal(expand_mod(expected_coeff(m, 3)), expand(-1 + 7 / p - 12 / p^2 + 6 / p^3))
 @register_symbolic Bernoulli(p)
 @test_throws AssertionError expected_coeff(rand(Bernoulli(p)), 1)
+@test isequal(expected_coeff(m - 1, 0), 1)
+
+# --- check random stoichiometry ---
+
+rn = @reaction_network begin
+    k_p, 0 --> $m * P
+    γ_p, P --> 0
+end
+sys_raw = generate_raw_moment_eqs(rn, 2)
+sys_central = generate_central_moment_eqs(rn, 2)
+@test !occursin("rand", string(get_eqs(sys_central)))
+@test isequal(get_eqs(sys_central)[1].rhs, get_eqs(sys_raw)[1].rhs)
+
+# a random coefficient inside a net stoichiometry (P → m*P + Y gives m - 1 for P);
+rn = @reaction_network begin
+    k_p, P --> $(Num(m)) * P + Y
+    γ_p, P --> 0
+end
+@test length(get_eqs(generate_raw_moment_eqs(rn, 2))) == 5
+@test length(get_eqs(generate_central_moment_eqs(rn, 2))) == 5
 
 # --- check that moment equations are generated correctly ---
 
@@ -76,6 +96,14 @@ end
 sys = generate_raw_moment_eqs(rn, 2)
 μ = sys.μ
 @test isequal(D(μ[(1,)]) ~ -μ[(1,)], get_eqs(sys)[1])
+
+# check that q_order is at least m_order
+rn = @reaction_network begin
+    k, 0 → X
+end
+@test length(get_eqs(generate_raw_moment_eqs(rn, 2))) == 2
+@test length(get_eqs(generate_central_moment_eqs(rn, 2))) == 2
+@test_throws ArgumentError generate_central_moment_eqs(rn, 3, 2)
 
 # time-dependent propensity tests
 

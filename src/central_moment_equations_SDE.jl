@@ -12,11 +12,12 @@ function generate_central_moment_eqs(
         try
             _, _, drift_order = polynomial_propensities(drift, smap)
             _, _, diff_order = polynomial_propensities(value.(diff_mat), smap)
-            q_order = m_order + max(drift_order - 1, diff_order - 2)
+            q_order = m_order + max(drift_order - 1, diff_order - 2, 0)
         catch e
             error("non-polynomial rates (OR A BUG): please specify q_order.\n" * string(e))
         end
     end
+    q_order >= m_order || throw(ArgumentError("q_order = $q_order must be at least m_order = $m_order"))
 
     iter_all = construct_iter_all(N, q_order)
     iter_m = filter(x -> 1 < sum(x) <= m_order, iter_all)
@@ -108,14 +109,8 @@ Given an SDE [`System`](https://docs.sciml.ai/ModelingToolkit/stable/systems/Sys
 return the [`CentralMomentEquations`](@ref) of the system generated up to `m_order`.
 """
 function generate_central_moment_eqs(sys::System, m_order::Int, q_order::Int = 0)
-    iv = get_iv(sys)
-    iv === nothing && error("the system has no independent variable")
-    noise_eqs = get_noise_eqs(sys)
-    noise_eqs === nothing && error("the system has no noise equations; expected an SDE System")
-    return generate_central_moment_eqs(
-        equations(sys), noise_eqs, m_order, q_order,
-        unknowns(sys), nameof(sys), parameters(sys), iv
-    )
+    eqs, noise, vars, iv = sde_parts(sys)
+    return generate_central_moment_eqs(eqs, noise, m_order, q_order, vars, nameof(sys), parameters(sys), iv)
 end
 
 #=

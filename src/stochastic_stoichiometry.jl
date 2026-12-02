@@ -43,6 +43,7 @@ function expected_coeff_term(x, n::Int)
 end
 
 function expected_coeff(x, n::Int)
+    iszero(n) && return 1 # ⟨x⁰⟩ = 1
     return if ismul(x)
         expected_coeff_mul(x, n)
     elseif isdiv(x)

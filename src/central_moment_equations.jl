@@ -85,11 +85,12 @@ function generate_central_moment_eqs(
     if iszero(q_order)
         try
             _, _, poly_order = polynomial_propensities(a, smap)
-            q_order = poly_order + m_order - 1
+            q_order = m_order + max(poly_order - 1, 0)
         catch e
             error("non-polynomial rates (OR A BUG): please specify q_order.\n" * string(e))
         end
     end
+    q_order >= m_order || throw(ArgumentError("q_order = $q_order must be at least m_order = $m_order"))
 
     # iterator over all moments from lowest to highest moment order
     iter_all = construct_iter_all(N, q_order)
@@ -136,10 +137,12 @@ function generate_central_moment_eqs(
         end
 
         for i in 1:N
+            # mean stoichiometry, as S can contain random variables
+            ES = expected_coeff(S[i, r], 1)
             if r == 1
-                push!(du, S[i, r] * suma)
+                push!(du, ES * suma)
             else
-                du[i] = S[i, r] * suma + du[i]
+                du[i] = ES * suma + du[i]
             end
         end
     end

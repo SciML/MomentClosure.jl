@@ -55,7 +55,7 @@ function derivative_matching(sys::MomentEquations, binary_vars::Array{Int, 1} = 
         # initialise matrix needed for linear system defined below
         A = Matrix{Float64}(undef, length_k, length_k)
 
-        for m in unique(Tuple(sort(collect(i))) for i in iter_order)
+        for m in iters_to_close(iter_order, binary_vars)
 
             # each higher order moment μ_m is a product of lower order moments ∏ᵣ₌₁ᵏ(μ_mᵣ)^γᵣ
             # the coefficients γᵣ (contained in vector γ) are obtained by solving a system
@@ -84,7 +84,7 @@ function derivative_matching(sys::MomentEquations, binary_vars::Array{Int, 1} = 
             closure[μ_symbolic[m]] = prod([μ[iter_k[i]]^Int(γ[i]) for i in 1:length_k])
             closure[μ_symbolic[m]] = simplify(closure[μ_symbolic[m]])
 
-            perms = collect(multiset_permutations(m, length(m)))[2:end]
+            perms = closure_perms(m, binary_vars)
 
             for iter_perm in perms
 

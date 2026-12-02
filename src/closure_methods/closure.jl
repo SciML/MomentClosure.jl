@@ -25,6 +25,11 @@ function close_eqs(
 
 end
 
+# Closures are symmetric in the indices: the closure of a moment also gives the closures of
+# its permutations. This does not hold when some species are binary.
+iters_to_close(iters, binary_vars) = isempty(binary_vars) ? unique(Tuple(sort(collect(i))) for i in iters) : iters
+closure_perms(r, binary_vars) = isempty(binary_vars) ? collect(multiset_permutations(r, length(r)))[2:end] : ()
+
 """
     moment_closure(sys::MomentEquations, closure::String, binary_vars::Array{Int,1}=Int[])
 

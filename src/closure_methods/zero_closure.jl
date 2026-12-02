@@ -17,7 +17,7 @@ function zero_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
         #μ_symbolic = copy(get_μ(sys))
         raw_to_central = raw_to_central_moments(sys.N, sys.q_order)
 
-        unique_iter_q = unique(Tuple(sort(collect(i))) for i in sys.iter_q)
+        unique_iter_q = iters_to_close(sys.iter_q, binary_vars)
         sub = Dict()
 
         for i in unique_iter_q
@@ -26,7 +26,7 @@ function zero_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
             μ[i] = simplify(substitute(μ[i], closure_exp), expand = true)
             closure_exp[sys.μ[i]] = μ[i]
 
-            perms = collect(multiset_permutations(i, length(i)))[2:end]
+            perms = closure_perms(i, binary_vars)
 
             for iter_perm in perms
 

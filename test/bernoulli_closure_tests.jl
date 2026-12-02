@@ -2,9 +2,9 @@ using MomentClosure
 using MomentClosure: define_M, define_μ
 using Test
 using Catalyst
-using ModelingToolkitBase: unknowns
+using ModelingToolkitBase: equations, parameters, unknowns
 using Distributions
-using Symbolics: substitute, value, get_variables
+using Symbolics: arguments, substitute, value, get_variables
 
 # Recent Symbolics keeps expressions such as `x^-1` and `(1 / x)` in distinct (but
 # mathematically equal) forms, so `isequal`/`simplify` no longer reliably proves two
@@ -80,3 +80,31 @@ closed_eqs = moment_closure(sys, "gamma", binary_vars)
 
 closed_eqs = moment_closure(sys, "derivative matching", binary_vars)
 @test length(unknowns(closed_eqs)) == 4
+
+# The binary species need not come first: with P first and g second, each closure gives the same
+# equations up to swapping the moment indices, and only states remain on the right-hand sides
+@unpack g, P = rn
+moment_vars(eqs) = merge(
+    eqs isa MomentClosure.CentralMomentEquations ? Dict(k => value(v) for (k, v) in eqs.M if sum(k) > 1) : Dict(),
+    Dict(k => value(v) for (k, v) in eqs.μ)
+)
+lhs_var(eq) = only(arguments(value(eq.lhs)))
+for generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
+    sys_g = generate(rn, 2; smap = Dict(g => 1, P => 2), combinatoric_ratelaws = false)
+    sys_P = generate(rn, 2; smap = Dict(P => 1, g => 2), combinatoric_ratelaws = false)
+    vars_g, vars_P = moment_vars(sys_g), moment_vars(sys_P)
+    swap = Dict(v => vars_g[reverse(k)] for (k, v) in vars_P if haskey(vars_g, reverse(k)))
+    for closure in (
+            "normal", "log-normal", "poisson", "zero", "derivative matching",
+            "conditional gaussian", "conditional derivative matching",
+        )
+        closed_g = get_odes(moment_closure(sys_g, closure, [1]))
+        closed_P = get_odes(moment_closure(sys_P, closure, [2]))
+        known = vcat(unknowns(closed_P), parameters(closed_P))
+        rhs_g = Dict(lhs_var(eq) => eq.rhs for eq in equations(closed_g))
+        @test all(equations(closed_P)) do eq
+            all(v -> any(isequal(v), known), get_variables(eq.rhs)) &&
+                symeq(substitute(eq.rhs, swap), rhs_g[swap[lhs_var(eq)]])
+        end
+    end
+end

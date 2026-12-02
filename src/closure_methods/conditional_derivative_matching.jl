@@ -34,7 +34,7 @@ function conditional_derivative_matching(
         # building the closed moment expressions order by order (due to such hierarchical functional dependency)
         iter_order = filter(x -> sum(x) == order, sys.iter_q)
 
-        for iter in unique(Tuple(sort(collect(i))) for i in iter_order)
+        for iter in iters_to_close(iter_order, binary_vars)
 
             # Two cases: (i) conditional (⟨gp^j⟩=⟨p^j|g=1⟩⟨g⟩) or (ii) basic non bernoulli (⟨p^j⟩)"
             # Here g is a bernoulli variable (e.g gene state), p is any other stochastic variable (e.g no. of proteins)
@@ -120,7 +120,7 @@ function conditional_derivative_matching(
 
             end
 
-            perms = collect(multiset_permutations(iter, length(iter)))[2:end]
+            perms = closure_perms(iter, binary_vars)
 
             for iter_perm in perms
 
