@@ -9,7 +9,7 @@ The simplest MA is the "central-moment-neglect" MA (CMN-MA) [2], also referred t
 \begin{align*}
     \frac{d \mu_i}{dt} &= \sum_{r} S_{ir} \Big( a_r(\mathbf{μ}) + \frac{1}{2}\sum_{i_1, i_2} \frac{\partial^2  a_r({\mathbf{μ}})}{\partial n_{i_1} \partial n_{i_2}} M_{i_1, i_2} \Big), \\
     \frac{dC_{ij}}{dt} &= \frac{dM_{\mathbf{0}_{i+, j+}}}{dt} \\
-    &= \frac{d\langle (n_{i}-\mu_i) (n_{j}-\mu_{j}) \rangle}{dt} = \\
+    &= \frac{d\langle (n_{i}-\mu_i) (n_{j}-\mu_{j}) \rangle}{dt} \\
     &= \sum_r \Big[ S_{ir} \sum_k \frac{\partial a_r(\mathbf{μ})}{\partial n_k} C_{jk} + S_{jr} \sum_k \frac{\partial a_r(\mathbf{μ})}{\partial n_k} C_{ik} \\
     &+ S_{ir}S_{jr} \Big( a_r(\mathbf{μ}) + \frac{1}{2} \sum_{k, l} \frac{\partial^2 a_r(\mathbf{μ})}{\partial n_{k} \partial n_{l}} C_{kl} \Big) \Big] \;.
 \end{align*}
@@ -32,8 +32,8 @@ Note that a different implementation of normal closure can be found in literatur
 Although the Poisson distribution lacks a general formulation for multiple variables [3], "Poisson MA" has been formulated [2, 8] assuming that the joint multivariate distribution is a product of univariate Poisson distributions, i.e., $n_i \sim \text{Poisson}(\mu_i)$. The cumulants of a univariate Poisson distribution are equal to the mean, hence in Poisson closure we set all higher order diagonal cumulants to the corresponding mean values and mixed cumulants to zero [2], which in our notation can be expressed as:
 ```math
 \begin{align*}
-    \kappa_{\mathbf{i}} &= \mu_j, \quad \text{if} \; i_{j} > m \; \text{and} \; i_{j\neq k} = 0 \quad \text{for some} \; j, k \in \{1,\dotsc,N\}, \\
-    \kappa_{\mathbf{i}} &= 0, \quad \text{if} \;  |\mathbf{i}| > m \; \text{and} \; i_{j} \neq i_{k} \; (\text{where} \; i_{j} \neq 0, i_{k} \neq 0) \quad \text{for some} \; j, k \in \{1,\dotsc,N\}
+    \kappa_{\mathbf{i}} &= \mu_j, \quad \text{if} \; i_{j} > m \; \text{and} \; i_{k} = 0 \; \text{for all} \; k \neq j, \\
+    \kappa_{\mathbf{i}} &= 0, \quad \text{if} \;  |\mathbf{i}| > m \; \text{and} \; i_{j} \neq 0, \, i_{k} \neq 0 \; \text{for some} \; j \neq k.
 \end{align*}
 ```
 Similarly to normal closure, the higher order central/raw moments can be expressed in terms of cumulants as described in [7].
@@ -74,7 +74,7 @@ where $\Gamma$ is the gamma function. The $i^{\text{th}}$ raw moment of $n$ is g
     μ_i &= \frac{\Gamma(\alpha+i)\beta^i}{\Gamma(\alpha)} = (\alpha)_i \beta^i, \tag{a}
 \end{align*}
 ```
-where $(\alpha)_i = \alpha (\alpha+1) \dotsm (\alpha+i-1)$. Note that the moment generating function of X is
+where $(\alpha)_i = \alpha (\alpha+1) \dotsm (\alpha+i-1)$. Note that the moment generating function of $n$ is
 ```math
 \begin{align*}
     G_{n}(k) = \langle e^{kn} \rangle = \left( 1 - \beta k \right)^{-\alpha}.
@@ -89,9 +89,9 @@ In order to construct a multivariate gamma distribution, we start by considering
 The $i^{\text{th}}$ marginal moment generating function of the joint distribution of $\mathbf{n}$ is given by:
 ```math
 \begin{align*}
-    G_{n_i}(k_i) &= \left\langle e^{k_i \sum_{j=1}^N \frac{\beta_{ii}}{\beta_{ij}}} \right\rangle  \\
+    G_{n_i}(k_i) &= \left\langle e^{k_i \sum_{j=1}^N \frac{\beta_{ii}}{\beta_{ij}} Y_{ij}} \right\rangle  \\
                  &= G_{Y_{i1}}\left(k_i \frac{\beta_{ii}}{\beta_{i1}} \right) G_{Y_{i2}}\left(k_i \frac{\beta_{ii}}{\beta_{i2}} \right) \dotsm G_{Y_{iN}}\left(k_i \frac{\beta_{ii}}{\beta_{iN}} \right)  \\
-                 &= \left(1-\beta_{ii} k_i \right)^{\sum_{j=1}^N \alpha_{ij}},
+                 &= \left(1-\beta_{ii} k_i \right)^{-\sum_{j=1}^N \alpha_{ij}},
 \end{align*}
 ```
 so that $n_i \sim \text{Gamma}(\alpha_i, \beta_i)$, where $\alpha_i = \sum_{j=1}^N \alpha_{ij}$ and $\beta_i = \beta_{ii}$. Therefore, we have obtained an $N$-variate gamma distribution, which can be denoted as $\mathbf{n} \sim MG(\mathbf{\alpha}, \mathbf{\beta})$, where the vectors of shape and scale parameters are given by $\mathbf{\alpha} = \left( \alpha_1, \dotsc, \alpha_N \right)$ and $\mathbf{\beta} = \left( \beta_1, \beta_2, \dotsc, \beta_N \right)$ respectively.
@@ -106,7 +106,7 @@ We can now readily obtain the raw $m^{\text{th}}$ order moment of $n_i$:
                             \prod_{j=1}^N \left( \alpha_{ij} \right)_{k_j} \right).
 \end{align*}
 ```
-Note that we have used Eq. ([a](#mjx-eqn-a)) to get to the last line. The mixed raw moments are computed in a similar fashion:
+Note that we have used Eq. ([a](#mjx-eqn:a)) to get to the last line. The mixed raw moments are computed in a similar fashion:
 ```math
 \begin{align*}
     \mu_{\mathbf{i}} &= \left\langle \left( \sum_{j=1}^N \frac{\beta_{11}}{\beta_{1j}}Y_{1j} \right)^{i_1} \dotsm \left( \sum_{j=1}^N \frac{\beta_{NN}}{\beta_{Nj}}Y_{Nj} \right)^{i_N} \right\rangle  \\
@@ -123,13 +123,13 @@ where we have taken into account the symmetry in indices and defined each $\math
            &= \sum_{j=1}^N \alpha_{ij} \beta_i^2.
 \end{align*}
 ```
-Similarly, from Eq. ([a](#mjx-eqn-a)) it follows that
+Similarly, from Eq. ([a](#mjx-eqn:a)) it follows that
 ```math
 \begin{align*}
     \langle n_i n_j \rangle = \beta_i \beta_j \left( \sum_{\substack{k, l \\ (k, l) \neq (j, i)}}^N  \alpha_{ik} \alpha_{jl} + (\alpha_{ij})_2 \right),
 \end{align*}
 ```
-which together with Eq. ([b](#mjx-eqn-b)) allows us to express the covariance as:
+which together with Eq. ([b](#mjx-eqn:b)) allows us to express the covariance as:
 ```math
 \begin{align*}
     C_{ij} &= \langle n_i n_j \rangle - \beta_i \beta_j \left( \sum_{k,l} \alpha_{ik} \alpha_{jl} \right)  \\
@@ -164,7 +164,7 @@ where the state of the system is now denoted by $\mathbf{ν}$ instead of $\mathb
 The idea behind derivative matching is to determine a map $\bar{\mathbf{φ}}$ so that the time derivatives between the exact moments, $\mathbf{μ}(t)$, and the approximate moments, $\mathbf{ν}(t)$, would match at some initial time $t_0$ under the initial condition $\mathbf{μ}(t_0) = \mathbf{ν}(t_0)$:
 ```math
 \begin{align*}
-    \left. \frac{d^i \mathbf{μ}}{dt} \right\rvert_{t=t_0} = \left. \frac{d^i \mathbf{ν}}{dt} \right\rvert_{t=t_0}
+    \left. \frac{d^i \mathbf{μ}}{dt^i} \right\rvert_{t=t_0} = \left. \frac{d^i \mathbf{ν}}{dt^i} \right\rvert_{t=t_0}
 \end{align*}
 ```
 If these conditions hold, one can expect from a Taylor series approximation argument that $\mathbf{μ}(t)$ and $\mathbf{ν}(t)$ will stay close at least locally in time and hence the MA will be sufficiently accurate.
@@ -178,7 +178,7 @@ In order to move forward, Singh and Hespanha present what can be understood as e
 where $γ_{\mathbf{j}}$ are constants (unique for each vector $\mathbf{i}$) that can be determined by solving the following linear equation system:
 ```math
 \begin{align*}
-    C^{\mathbf{i}}_{\mathbf{j}} = \sum_{|\mathbf{k}|=1}^m \gamma_{\mathbf{k}} C^{\mathbf{k}}_{\mathbf{j}} \;, \quad \text{for each } \mathbf{j} \; \text{where } |\mathbf{j}|\leq m \,,
+    C^{\mathbf{i}}_{\mathbf{j}} = \sum_{|\mathbf{k}|=1}^m \gamma_{\mathbf{k}} C^{\mathbf{k}}_{\mathbf{j}} \;, \quad \text{for each } \mathbf{j} \; \text{where } 1 \leq |\mathbf{j}| \leq m \,,
 \end{align*}
 ```
 were we have introduced multi-index scalars
@@ -214,8 +214,8 @@ As standard MAs often fail to provide sufficiently accurate approximations of ch
 The conditional MA is based on conditioning the higher order moments of high-abundance species on the binary species being in state 1 (instead of 0) and then applying standard MAs on the conditional moments. Closely following Soltani et al. [16], we use a two-state gene circuit to illustrate the conditional MAs, denoting the binary gene state by $g$ and the protein number (high-abundance species) by $p$. Firstly, note that as $g$ is a Bernoulli variable the following identities hold
 ```math
 \begin{align*}
-\langle g^j p \rangle &= \langle g \rangle, \quad j \in {2, 3, \dotsc}, \\
-\langle g^j p^k \rangle &= \langle g p^k \rangle, \quad j,k \in {1, 2, 3, \dotsc}
+\langle g^j \rangle &= \langle g \rangle, \quad j \in \{2, 3, \dotsc\}, \\
+\langle g^j p^k \rangle &= \langle g p^k \rangle, \quad j,k \in \{1, 2, 3, \dotsc\}
 \end{align*}
 ```
 Therefore, we only need to concern ourselves with moments of the form $\langle p^k \rangle$ and $\langle gp^k \rangle$. The former can be approximated using the standard MAs (no conditioning needed), whereas the latter can be written down as:

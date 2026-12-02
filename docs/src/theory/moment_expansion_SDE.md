@@ -13,7 +13,7 @@ where $\mathbf{n}=(n_1, \dotsc, n_N)$ is a $N \times 1$ state vector, $\mathbf{f
 To obtain the raw moment equations, we begin with [Itô's lemma](https://en.wikipedia.org/wiki/It%C3%B4%27s_lemma) stating that for any smooth scalar function $h(\mathbf{n})$ one has 
 ```math
 \begin{align*}
-    dh(\mathbf{n}) = \left\{ \sum_{i=1}^N \frac{\partial h(\mathbf{n}) }{\partial n_i} f_i + \frac{1}{2} \sum_{i=1}^N \sum_{j=1}^N \frac{\partial^2 h(\mathbf{n}) }{\partial n_i \partial n_j} (\mathbf{G}\mathbf{G}^\top)_{ij} \right\}dt + \sum_{i=1}^N \sum_{j=1}^N \frac{\partial h(\mathbf{n}) }{\partial n_i} \mathbf{G}_{ij} dw_j \,.
+    dh(\mathbf{n}) = \left\{ \sum_{i=1}^N \frac{\partial h(\mathbf{n}) }{\partial n_i} f_i + \frac{1}{2} \sum_{i=1}^N \sum_{j=1}^N \frac{\partial^2 h(\mathbf{n}) }{\partial n_i \partial n_j} (\mathbf{G}\mathbf{G}^\top)_{ij} \right\}dt + \sum_{i=1}^N \sum_{j=1}^m \frac{\partial h(\mathbf{n}) }{\partial n_i} \mathbf{G}_{ij} dw_j \,.
 \end{align*}
 ```
 Taking the expectation of both sides we obtain

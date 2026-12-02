@@ -16,8 +16,8 @@ Notes:
   Equation (diffusion approximation) is considered, and the moment equations are
   constructed from the corresponding SDE formulation.
 - `combinatoric_ratelaws` sets whether binomials are used in calculating the propensity functions
-  of a `ReactionSystem`, see the notes for [`Catalyst.jumpratelaw`]
-  (https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.jumpratelaw). By default it follows
+  of a `ReactionSystem`, see the notes for
+  [`Catalyst.jumpratelaw`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.jumpratelaw). By default it follows
   the setting of the `ReactionSystem` (`true` unless `rn` was defined with
   `@combinatoric_ratelaws false`).
 - `smap` sets the variable ordering in the moment equations (which index corresponds to which species

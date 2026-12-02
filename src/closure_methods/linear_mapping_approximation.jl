@@ -22,8 +22,8 @@ Notes:
   of the nonlinear system's reactions. However, if higher order moment information is required, the optional
   `m_order` argument may be provided to increase the expansion order manually.
 - `combinatoric_ratelaws` sets whether binomials are used in calculating the propensity functions
-  of both networks, see the notes for [`Catalyst.jumpratelaw`]
-  (https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.jumpratelaw). By default it follows
+  of both networks, see the notes for
+  [`Catalyst.jumpratelaw`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.jumpratelaw). By default it follows
   the setting of `rn_nonlinear` (`true` unless `rn_nonlinear` was defined with
   `@combinatoric_ratelaws false`).
 """

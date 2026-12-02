@@ -1,26 +1,26 @@
 """
     get_raw_moments(sol::EnsembleSolution, order::Int; naive::Bool=true, b::Int=2)
 
-Given an `EnsembleSolution` of [DifferentialEquations ensemble simulation]
-(https://diffeq.sciml.ai/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
+Given an `EnsembleSolution` of
+[DifferentialEquations ensemble simulation](https://diffeq.sciml.ai/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
 return a Dictionary of raw moments computed up to the specified `order` at each time step.
 
 # Notes
 - For example, the dictionary key `(2,0,1)` maps to an array containing the values of
   the raw moment ``μ_{201}`` at each time step.
 - It is assumed that the time steps are all at the same time point for all trajectories
-  (i.e., fixed `dt` used by the integrator or values were saved using `saveat`, as discussed [here]
-  (https://diffeq.sciml.ai/stable/features/ensemble/#Time-steps-vs-time-points)).
+  (i.e., fixed `dt` used by the integrator or values were saved using `saveat`, as discussed
+  [here](https://diffeq.sciml.ai/stable/features/ensemble/#Time-steps-vs-time-points)).
 - Moments are computed using [Cumulants.jl](https://github.com/iitis/Cumulants.jl) internally.
   The naive algorithm of moment tensor calculations (`naive=true`) is usually faster for small
   systems but the [proposed novel algorithm](https://arxiv.org/pdf/1701.05420.pdf) (`naive=false`)
-  *should* be more efficient in case of many marginal variables. The [block size]
-  (https://github.com/iitis/Cumulants.jl#block-size) `b` can also be specified for the
+  *should* be more efficient in case of many marginal variables. The
+  [block size](https://github.com/iitis/Cumulants.jl#block-size) `b` can also be specified for the
   novel algorithm and may have a significant effect on its performance.
 - Only useful if higher order moments are needed: DifferentialEquations
   has a number of far more efficient and flexible ensemble statistics functions for
-  means, variances and correlations, see [this tutorial]
-  (https://diffeq.sciml.ai/stable/features/ensemble/#Analyzing-an-Ensemble-Experiment)
+  means, variances and correlations, see
+  [this tutorial](https://diffeq.sciml.ai/stable/features/ensemble/#Analyzing-an-Ensemble-Experiment)
   for more details.
 """
 function get_raw_moments(sol::EnsembleSolution, order::Int; naive::Bool = true, b::Int = 2)
@@ -66,8 +66,8 @@ end
 """
     get_central_moments(sol::EnsembleSolution, order::Int; naive::Bool=true, b::Int=2)
 
-Given an `EnsembleSolution` of [DifferentialEquations ensemble simulation]
-(https://diffeq.sciml.ai/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
+Given an `EnsembleSolution` of
+[DifferentialEquations ensemble simulation](https://diffeq.sciml.ai/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
 return a Dictionary of central moment estimates computed up to the specified `order`
 at each time step. See the notes of [`get_raw_moments`](@ref) function for more information.
 """
@@ -116,8 +116,8 @@ end
 """
     get_cumulants(sol::EnsembleSolution, order::Int; naive::Bool=true, b::Int=2)
 
-Given an `EnsembleSolution` of [DifferentialEquations ensemble simulation]
-(https://diffeq.sciml.ai/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
+Given an `EnsembleSolution` of
+[DifferentialEquations ensemble simulation](https://diffeq.sciml.ai/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
 return a Dictionary of cumulant estimates computed up to the specified `order`
 at each time step. See the notes of [`get_raw_moments`](@ref) function for more information.
 """
@@ -315,8 +315,8 @@ end
 
 Given `MomentEquations`, return an array of formatted strings representing
 each ODE that can be visualised using [Latexify](https://github.com/korsbo/Latexify.jl).
-Although Latexify can be applied directly on [`ModelingToolkit.System`]
-(https://docs.sciml.ai/ModelingToolkit/stable/API/System/) (accessed by `eqs.odes`),
+Although Latexify can be applied directly on
+[`ModelingToolkit.System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) (accessed by `eqs.odes`),
 `format_moment_eqs` makes it visually more appealing: simplifies the symbolic
 expressions further (expanding all terms), makes the time-dependence of moment
 variables implicit (`μ₁₀(t)` → `μ₁₀`) and drops the .0 part of whole
