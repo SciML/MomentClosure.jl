@@ -1,10 +1,10 @@
 # [Moment Closure Approximations](@id moment_closure_approximations)
 
-In the [previous section](moment_expansion_CME.md), we have shown that for a non-linear system an infinite hierarchy of coupled moment equations is obtained that cannot be solved directly and, therefore, needs to be truncated in an approximate way. This can be achieved using moment closure approximations (MAs), in which all moments above a certain order $m$ are expressed in terms of $m^{\text{th}}$ and lower order moments using various (usually distributional) assumptions [1]. Doing so enables us to effectively *close* the moment hierarchy, leading to a finite set of ODEs which can then be solved numerically. In this section, we present some the commonly used MA methods that are implemented in MomentClosure. Please see the **Tutorials** section for examples showing different MAs applied to a variety of systems.
+In the [previous section](moment_expansion_CME.md), we have shown that for a non-linear system an infinite hierarchy of coupled moment equations is obtained that cannot be solved directly and, therefore, needs to be truncated in an approximate way. This can be achieved using moment closure approximations (MAs), in which all moments above a certain order $m$ are expressed in terms of $m^{\text{th}}$ and lower order moments using various (usually distributional) assumptions [^1]. Doing so enables us to effectively *close* the moment hierarchy, leading to a finite set of ODEs which can then be solved numerically. In this section, we present some the commonly used MA methods that are implemented in MomentClosure. Please see the **Tutorials** section for examples showing different MAs applied to a variety of systems.
 
 ## [Zero Closure](@id zero_closure)
 
-The simplest MA is the "central-moment-neglect" MA (CMN-MA) [2], also referred to as "zero-closure" [3] or "low dispersion moment closure" [4], where CMN-MA at $m^{\text{th}}$ order means that the moment equations are truncated by setting all *central moments* above order $m$ to zero. For example, in the simple case of $2$nd order truncation, the moment equations for the means $\mu_i$ and covariances $C_{ij}$ become:
+The simplest MA is the "central-moment-neglect" MA (CMN-MA) [^2], also referred to as "zero-closure" [^3] or "low dispersion moment closure" [^4], where CMN-MA at $m^{\text{th}}$ order means that the moment equations are truncated by setting all *central moments* above order $m$ to zero. For example, in the simple case of $2$nd order truncation, the moment equations for the means $\mu_i$ and covariances $C_{ij}$ become:
 ```math
 \begin{align*}
     \frac{d \mu_i}{dt} &= \sum_{r} S_{ir} \Big( a_r(\mathbf{μ}) + \frac{1}{2}\sum_{i_1, i_2} \frac{\partial^2  a_r({\mathbf{μ}})}{\partial n_{i_1} \partial n_{i_2}} M_{i_1, i_2} \Big), \\
@@ -17,31 +17,31 @@ The simplest MA is the "central-moment-neglect" MA (CMN-MA) [2], also referred t
 
 ## [Normal Closure](@id normal_closure)
 
-Another popular MA is the "normal moment-closure", pioneered by Goodman [5] and Whittle [6], where all *cumulants* $\kappa_{\mathbf{i}}$ above order $m$ are set to zero, approximating the probability distribution of the system with the normal distribution [2]:
+Another popular MA is the "normal moment-closure", pioneered by Goodman [^5] and Whittle [^6], where all *cumulants* $\kappa_{\mathbf{i}}$ above order $m$ are set to zero, approximating the probability distribution of the system with the normal distribution [^2]:
 ```math
 \begin{align*}
     \kappa_{\mathbf{i}} = 0, \quad \text{for} \; |\mathbf{i}| > m.
 \end{align*}
 ```
-In order to truncate the higher order central or raw moments $M_{\mathbf{i}}$ using normal closure we express them in terms of cumulants $\kappa_{\mathbf{i}}$ using the multivariate moment and cumulant relationships formalised by Balakrishnan et al. [7].
+In order to truncate the higher order central or raw moments $M_{\mathbf{i}}$ using normal closure we express them in terms of cumulants $\kappa_{\mathbf{i}}$ using the multivariate moment and cumulant relationships formalised by Balakrishnan et al. [^7].
 
-Note that a different implementation of normal closure can be found in literature [3], where the higher order central moments are expressed in terms of a sum of product of covariances using [Isserlis' theorem](https://en.wikipedia.org/wiki/Isserlis%27_theorem). However, one could argue that such formulation is not advisable as it assumes stronger "Gaussianity" of the underlying distribution than setting the higher order cumulants to zero which is less of an approximation on the form of the distribution and hence is preferable in the development of MAs. For example, in case we are truncating the moment equations at $4$th order, the truncation-order central moments would be expressed only in terms of covariances whereas our formulation using cumulants would explicitly include information about the computed values of third central moments, which is expected to improve numerical stability and lead to more accurate moment estimates.
+Note that a different implementation of normal closure can be found in literature [^3], where the higher order central moments are expressed in terms of a sum of product of covariances using [Isserlis' theorem](https://en.wikipedia.org/wiki/Isserlis%27_theorem). However, one could argue that such formulation is not advisable as it assumes stronger "Gaussianity" of the underlying distribution than setting the higher order cumulants to zero which is less of an approximation on the form of the distribution and hence is preferable in the development of MAs. For example, in case we are truncating the moment equations at $4$th order, the truncation-order central moments would be expressed only in terms of covariances whereas our formulation using cumulants would explicitly include information about the computed values of third central moments, which is expected to improve numerical stability and lead to more accurate moment estimates.
 
 ## [Poisson Closure](@id poisson_closure)
 
-Although the Poisson distribution lacks a general formulation for multiple variables [3], "Poisson MA" has been formulated [2, 8] assuming that the joint multivariate distribution is a product of univariate Poisson distributions, i.e., $n_i \sim \text{Poisson}(\mu_i)$. The cumulants of a univariate Poisson distribution are equal to the mean, hence in Poisson closure we set all higher order diagonal cumulants to the corresponding mean values and mixed cumulants to zero [2], which in our notation can be expressed as:
+Although the Poisson distribution lacks a general formulation for multiple variables [^3], "Poisson MA" has been formulated [^2][^8] assuming that the joint multivariate distribution is a product of univariate Poisson distributions, i.e., $n_i \sim \text{Poisson}(\mu_i)$. The cumulants of a univariate Poisson distribution are equal to the mean, hence in Poisson closure we set all higher order diagonal cumulants to the corresponding mean values and mixed cumulants to zero [^2], which in our notation can be expressed as:
 ```math
 \begin{align*}
     \kappa_{\mathbf{i}} &= \mu_j, \quad \text{if} \; i_{j} > m \; \text{and} \; i_{k} = 0 \; \text{for all} \; k \neq j, \\
     \kappa_{\mathbf{i}} &= 0, \quad \text{if} \;  |\mathbf{i}| > m \; \text{and} \; i_{j} \neq 0, \, i_{k} \neq 0 \; \text{for some} \; j \neq k.
 \end{align*}
 ```
-Similarly to normal closure, the higher order central/raw moments can be expressed in terms of cumulants as described in [7].
+Similarly to normal closure, the higher order central/raw moments can be expressed in terms of cumulants as described in [^7].
 
 ## [Log-normal Closure](@id log-normal_closure)
 
-"Log-normal" MA, first applied by Keeling [9], allows one to truncate the moment equations under the assumption that the distribution of the underlying stochastic process is log-normal.
-A positive multi-dimensional random variable $\mathbf{n}$ follows a log-normal distribution if its logarithm is normally distributed, so that $\mathbf{y} = \ln \mathbf{n}$, and $\mathbf{y} \sim \mathcal{N}(\mathbf{\nu}, \Sigma)$, where $\mathbf{\nu}$ and $\Sigma$ denote the vector of means and the covariance matrix respectively. By considering the moment generating function of the normal distribution, $\mathcal{N}(\mathbf{\nu}, \Sigma)$, one can show that the raw moments are given by [3, 10]:
+"Log-normal" MA, first applied by Keeling [^9], allows one to truncate the moment equations under the assumption that the distribution of the underlying stochastic process is log-normal.
+A positive multi-dimensional random variable $\mathbf{n}$ follows a log-normal distribution if its logarithm is normally distributed, so that $\mathbf{y} = \ln \mathbf{n}$, and $\mathbf{y} \sim \mathcal{N}(\mathbf{\nu}, \Sigma)$, where $\mathbf{\nu}$ and $\Sigma$ denote the vector of means and the covariance matrix respectively. By considering the moment generating function of the normal distribution, $\mathcal{N}(\mathbf{\nu}, \Sigma)$, one can show that the raw moments are given by [^3][^10]:
 ```math
 \begin{align*}
     \mu_{\mathbf{i}} = \exp\left(\mathbf{i}^{\top}\mathbf{\nu} + \frac{1}{2}\mathbf{i}^{\top}\Sigma\mathbf{i}\right).
@@ -56,11 +56,11 @@ It follows that
     \Sigma_{ii} &= \ln \left( 1 + \frac{C_{ii}}{\mu_i^2}  \right) .
 \end{align*}
 ```
-Note that central moments can be obtained from raw moments by utilising their general multivariate relationship [11].
+Note that central moments can be obtained from raw moments by utilising their general multivariate relationship [^11].
 
 ## [Gamma Closure](@id gamma_closure)
 
-The method of "gamma closure" was originally implemented by Lakatos et al. [3], where the authors acknowledged the ambiguity arising in defining multivariate gamma distributions, and, building upon previous definitions in the literature (e.g. [12] and [13]), proposed a new formulation of a multivariate gamma distribution. Here we reproduce the definition by closely following the description in [3] and elucidating some of the derivation steps.
+The method of "gamma closure" was originally implemented by Lakatos et al. [^3], where the authors acknowledged the ambiguity arising in defining multivariate gamma distributions, and, building upon previous definitions in the literature (e.g. [^12] and [^13]), proposed a new formulation of a multivariate gamma distribution. Here we reproduce the definition by closely following the description in [^3] and elucidating some of the derivation steps.
 
 We denote a random variable drawn from gamma distribution with shape $\alpha$ and scale $\beta$ as $n \sim \text{Gamma}(\alpha, \beta)$. The probability density function of the univariate gamma distribution with the corresponding shape-scale parameterisation is
 ```math
@@ -147,7 +147,7 @@ Finally, from the equations above we can obtain all shape and scale parameters:
 
 ## [Derivative Matching](@id derivative_matching)
 
-The derivative matching MA [14, 15] is based on expressing moments above order $m$ in terms of lower order moments in such a way that their time derivatives match those of the *exact* moments at some initial time and initial conditions. We outline the approach below, closely following the complete exposition found in the original papers of Singh and Hespanha [14, 15].
+The derivative matching MA [^14][^15] is based on expressing moments above order $m$ in terms of lower order moments in such a way that their time derivatives match those of the *exact* moments at some initial time and initial conditions. We outline the approach below, closely following the complete exposition found in the original papers of Singh and Hespanha [^14][^15].
 
 The [raw moment equations](@ref raw_moment_eqs) up to order $m$ for any mass-action reaction network containing *at most* bimolecular (second order) reactions can be written down concisely in the matrix form:
 ```math
@@ -198,7 +198,7 @@ C^{a}_{b} &=
 \end{align*}
 ```
 
-Using the specific construction of $\bar{\mathbf{φ}}$ described above, it can be shown [15] that for every *deterministic* initial condition, i.e., $\mathbf{n}(t_0) = \mathbf{n}_0$ with probability one, we will have
+Using the specific construction of $\bar{\mathbf{φ}}$ described above, it can be shown [^15] that for every *deterministic* initial condition, i.e., $\mathbf{n}(t_0) = \mathbf{n}_0$ with probability one, we will have
 ```math
 \begin{align*}
     \mathbf{μ}(t_0) = \mathbf{ν}(t_0) &\implies \left. \frac{d \mathbf{μ}}{dt} \right\rvert_{t=t_0} = \left. \frac{d \mathbf{ν}}{dt} \right\rvert_{t=t_0} \\
@@ -209,9 +209,9 @@ where all elements of $\mathbf{ϵ}(\mathbf{n}_0)$ are zero except the ones corre
 
 ## [Conditional Closures](@id conditional_closures)
 
-As standard MAs often fail to provide sufficiently accurate approximations of chemical reaction networks involving both high- and low-abundance species, some novel approaches suggest using moments conditioned on the low-copy number species, which can lead to a more effective description of the system dynamics [1, 16]. Here we discuss the conditional moment closure proposed by Soltani et al. (2015) [16], applicable to networks containing molecular species which copy number can be either zero or one, i.e., a binary/Bernoulli random variable. Such conditional MA can be very useful in the study of gene networks where two-state gene systems are often considered—the gene state itself can be treated as a distinct species which molecule number is a Bernoulli variable.
+As standard MAs often fail to provide sufficiently accurate approximations of chemical reaction networks involving both high- and low-abundance species, some novel approaches suggest using moments conditioned on the low-copy number species, which can lead to a more effective description of the system dynamics [^1][^16]. Here we discuss the conditional moment closure proposed by Soltani et al. (2015) [^16], applicable to networks containing molecular species which copy number can be either zero or one, i.e., a binary/Bernoulli random variable. Such conditional MA can be very useful in the study of gene networks where two-state gene systems are often considered—the gene state itself can be treated as a distinct species which molecule number is a Bernoulli variable.
 
-The conditional MA is based on conditioning the higher order moments of high-abundance species on the binary species being in state 1 (instead of 0) and then applying standard MAs on the conditional moments. Closely following Soltani et al. [16], we use a two-state gene circuit to illustrate the conditional MAs, denoting the binary gene state by $g$ and the protein number (high-abundance species) by $p$. Firstly, note that as $g$ is a Bernoulli variable the following identities hold
+The conditional MA is based on conditioning the higher order moments of high-abundance species on the binary species being in state 1 (instead of 0) and then applying standard MAs on the conditional moments. Closely following Soltani et al. [^16], we use a two-state gene circuit to illustrate the conditional MAs, denoting the binary gene state by $g$ and the protein number (high-abundance species) by $p$. Firstly, note that as $g$ is a Bernoulli variable the following identities hold
 ```math
 \begin{align*}
 \langle g^j \rangle &= \langle g \rangle, \quad j \in \{2, 3, \dotsc\}, \\
@@ -275,38 +275,38 @@ Note that conditional moment closure is fully applicable to systems containing m
 ```
 Such higher order conditional moments can again be closed using normal closure or derivative matching.
 
-Note that the description here is taken from [16] and we urge the reader to see the paper for more details. In addition, we have used MomentClosure to apply conditional closures on genetic feedback loops and reproduce some of the published results in [this example](@ref geometric-and-conditional).
+Note that the description here is taken from [^16] and we urge the reader to see the paper for more details. In addition, we have used MomentClosure to apply conditional closures on genetic feedback loops and reproduce some of the published results in [this example](@ref geometric-and-conditional).
 
 ## References
 
-[1]: D. Schnoerr, G. Sanguinetti, and R. Grima, "Approximation and inference methods for stochastic biochemical kinetics - a tutorial review", Journal of Physics A: Mathematical and Theoretical 50, 093001 (2017). [https://doi.org/10.1088/1751-8121/aa54d9](https://doi.org/10.1088/1751-8121/aa54d9)
+[^1]: D. Schnoerr, G. Sanguinetti, and R. Grima, "Approximation and inference methods for stochastic biochemical kinetics - a tutorial review", Journal of Physics A: Mathematical and Theoretical 50, 093001 (2017). [https://doi.org/10.1088/1751-8121/aa54d9](https://doi.org/10.1088/1751-8121/aa54d9)
 
-[2]: D. Schnoerr, G. Sanguinetti, and R. Grima, "Comparison of different moment-closure approximations for stochastic chemical kinetics", The Journal of Chemical Physics 143, 185101 (2015). [https://doi.org/10.1063/1.4934990](https://doi.org/10.1063/1.4934990)
+[^2]: D. Schnoerr, G. Sanguinetti, and R. Grima, "Comparison of different moment-closure approximations for stochastic chemical kinetics", The Journal of Chemical Physics 143, 185101 (2015). [https://doi.org/10.1063/1.4934990](https://doi.org/10.1063/1.4934990)
 
-[3]: E. Lakatos, A. Ale, P. D. W. Kirk, and M. P. H. Stumpf, "Multivariate moment closure techniques for stochastic kinetic models", The Journal of Chemical Physics 143, 094107 (2015). [https://doi.org/10.1063/1.4929837](https://doi.org/10.1063/1.4929837)
+[^3]: E. Lakatos, A. Ale, P. D. W. Kirk, and M. P. H. Stumpf, "Multivariate moment closure techniques for stochastic kinetic models", The Journal of Chemical Physics 143, 094107 (2015). [https://doi.org/10.1063/1.4929837](https://doi.org/10.1063/1.4929837)
 
-[4]: J.  Hespanha,  "Moment  closure  for  biochemical  networks",  in  2008  3rd  International Symposium on Communications, Control and Signal Processing (Mar. 2008), pp. 142–147. [https://doi.org/10.1109/ISCCSP.2008.4537208](https://doi.org/10.1109/ISCCSP.2008.4537208)
+[^4]: J.  Hespanha,  "Moment  closure  for  biochemical  networks",  in  2008  3rd  International Symposium on Communications, Control and Signal Processing (Mar. 2008), pp. 142–147. [https://doi.org/10.1109/ISCCSP.2008.4537208](https://doi.org/10.1109/ISCCSP.2008.4537208)
 
-[5]: L. A. Goodman, "Population Growth of the Sexes", Biometrics 9, Publisher: [Wiley, International Biometric Society], 212–225 (1953). [https://doi.org/10.2307/3001852](https://doi.org/10.2307/3001852)
+[^5]: L. A. Goodman, "Population Growth of the Sexes", Biometrics 9, Publisher: [Wiley, International Biometric Society], 212–225 (1953). [https://doi.org/10.2307/3001852](https://doi.org/10.2307/3001852)
 
-[6]: P. Whittle, "On the use of the normal approximation in the treatment of stochastic processes", Journal of the Royal Statistical Society: Series B (Methodological) 19, 268–281 (1957). [https://doi.org/10.1111/j.2517-6161.1957.tb00263.x](https://doi.org/10.1111/j.2517-6161.1957.tb00263.x)
+[^6]: P. Whittle, "On the use of the normal approximation in the treatment of stochastic processes", Journal of the Royal Statistical Society: Series B (Methodological) 19, 268–281 (1957). [https://doi.org/10.1111/j.2517-6161.1957.tb00263.x](https://doi.org/10.1111/j.2517-6161.1957.tb00263.x)
 
-[7]: N. Balakrishnan, N. L. Johnson, and S. Kotz, “A note on relationships between moments, central moments and cumulants from multivariate distributions”, Statistics & Probability Letters 39, 49–54 (1998). [https://doi.org/10.1016/S0167-7152(98)00027-3](https://doi.org/10.1016/S0167-7152(98)00027-3)
+[^7]: N. Balakrishnan, N. L. Johnson, and S. Kotz, “A note on relationships between moments, central moments and cumulants from multivariate distributions”, Statistics & Probability Letters 39, 49–54 (1998). [https://doi.org/10.1016/S0167-7152(98)00027-3](https://doi.org/10.1016/S0167-7152(98)00027-3)
 
-[8]: I. Nasell, "An extension of the moment closure method", Theoretical Population Biology 64, 233–239 (2003). [https://doi.org/10.1016/S0040-5809(03)00074-1](https://doi.org/10.1016/S0040-5809(03)00074-1)
+[^8]: I. Nasell, "An extension of the moment closure method", Theoretical Population Biology 64, 233–239 (2003). [https://doi.org/10.1016/S0040-5809(03)00074-1](https://doi.org/10.1016/S0040-5809(03)00074-1)
 
-[9]: M. J. Keeling, "Multiplicative Moments and Measures of Persistence in Ecology", Journal of Theoretical Biology 205, 269–281 (2000). [https://doi.org/10.1006/jtbi.2000.2066](https://doi.org/10.1006/jtbi.2000.2066)
+[^9]: M. J. Keeling, "Multiplicative Moments and Measures of Persistence in Ecology", Journal of Theoretical Biology 205, 269–281 (2000). [https://doi.org/10.1006/jtbi.2000.2066](https://doi.org/10.1006/jtbi.2000.2066)
 
-[10]: E. L. Crow and K. Shimizu, eds., Lognormal Distributions: Theory and Applications (Marcel Dekker, 1988).
+[^10]: E. L. Crow and K. Shimizu, eds., Lognormal Distributions: Theory and Applications (Marcel Dekker, 1988).
 
-[11]: N. L. Johnson, S. Kotz, and N. Balakrishnan, Discrete Multivariate Distributions (Wiley, Feb. 1997).
+[^11]: N. L. Johnson, S. Kotz, and N. Balakrishnan, Discrete Multivariate Distributions (Wiley, Feb. 1997).
 
-[12]: A. M. Mathal and P. G. Moschopoulos, "A form of multivariate gamma distribution", Annals of the Institute of Statistical Mathematics 44, 97–106 (1992). [https://doi.org/10.1007/BF00048672](https://doi.org/10.1007/BF00048672)
+[^12]: A. M. Mathal and P. G. Moschopoulos, "A form of multivariate gamma distribution", Annals of the Institute of Statistical Mathematics 44, 97–106 (1992). [https://doi.org/10.1007/BF00048672](https://doi.org/10.1007/BF00048672)
 
-[13]: E. Furman, "On a multivariate gamma distribution", Statistics & Probability Letters 78, 2353–2360 (2008). [https://doi.org/10.1016/j.spl.2008.02.012](https://doi.org/10.1016/j.spl.2008.02.012)
+[^13]: E. Furman, "On a multivariate gamma distribution", Statistics & Probability Letters 78, 2353–2360 (2008). [https://doi.org/10.1016/j.spl.2008.02.012](https://doi.org/10.1016/j.spl.2008.02.012)
 
-[14]: A.  Singh  and  J.  P.  Hespanha,  "Lognormal  Moment  Closures  for  Biochemical  Reactions", in Proceedings of the 45th IEEE Conference on Decision and Control, ISSN:0191-2216 (Dec. 2006), pp. 2063–2068. [https://doi.org/10.1109/CDC.2006.376994](https://doi.org/10.1109/CDC.2006.376994)
+[^14]: A.  Singh  and  J.  P.  Hespanha,  "Lognormal  Moment  Closures  for  Biochemical  Reactions", in Proceedings of the 45th IEEE Conference on Decision and Control, ISSN:0191-2216 (Dec. 2006), pp. 2063–2068. [https://doi.org/10.1109/CDC.2006.376994](https://doi.org/10.1109/CDC.2006.376994)
 
-[15]: A. Singh and J. P. Hespanha, "Approximate Moment Dynamics for Chemically Reacting Systems", IEEE Transactions on Automatic Control 56, 414–418 (2011). [https://doi.org/10.1109/TAC.2010.2088631](https://doi.org/10.1109/TAC.2010.2088631)
+[^15]: A. Singh and J. P. Hespanha, "Approximate Moment Dynamics for Chemically Reacting Systems", IEEE Transactions on Automatic Control 56, 414–418 (2011). [https://doi.org/10.1109/TAC.2010.2088631](https://doi.org/10.1109/TAC.2010.2088631)
 
-[16]: M. Soltani, C. A. Vargas-Garcia, and A. Singh, "Conditional Moment Closure Schemes for Studying Stochastic Dynamics of Genetic Circuits", IEEE Transactions on Biomedical Circuits and Systems 9, 518–526 (2015). [https://doi.org/10.1109/tbcas.2015.2453158](https://doi.org/10.1109/tbcas.2015.2453158)
+[^16]: M. Soltani, C. A. Vargas-Garcia, and A. Singh, "Conditional Moment Closure Schemes for Studying Stochastic Dynamics of Genetic Circuits", IEEE Transactions on Biomedical Circuits and Systems 9, 518–526 (2015). [https://doi.org/10.1109/tbcas.2015.2453158](https://doi.org/10.1109/tbcas.2015.2453158)

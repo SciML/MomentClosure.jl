@@ -1,10 +1,10 @@
 # [Moment Equations from SDEs](@id tutorial_SDE)
 
-In the [previous tutorial](@ref main_tutorial), we have shown how to generate and *close* moment equations for chemical reaction networks. Similarly, MomentClosure can be applied to systems of stochastic differential equations (SDEs) and here we demonstrate this functionality by working through a couple of practical examples. Namely, we consider two specific models from a relevant paper by [Ghusinga et al. (2017)](https://doi.org/10.1109/CDC.2017.8263922) [1], 1) the Van der Pol oscillator and 2) a swinging pendulum, and apply moment closure approximations (MA) to reproduce some of the published results. For the theory behind the SDE moment expansion [see here](@ref moment_expansion_SDE).
+In the [previous tutorial](@ref main_tutorial), we have shown how to generate and *close* moment equations for chemical reaction networks. Similarly, MomentClosure can be applied to systems of stochastic differential equations (SDEs) and here we demonstrate this functionality by working through a couple of practical examples. Namely, we consider two specific models from a relevant paper by [Ghusinga et al. (2017)](https://doi.org/10.1109/CDC.2017.8263922) [^1], 1) the Van der Pol oscillator and 2) a swinging pendulum, and apply moment closure approximations (MA) to reproduce some of the published results. For the theory behind the SDE moment expansion [see here](@ref moment_expansion_SDE).
 
 ## Model 1
 
-The deterministic Van der Pol oscillator is described by [1]:
+The deterministic Van der Pol oscillator is described by [^1]:
 ```math
 \begin{align*}
     \frac{d^2 x}{dt^2} - \epsilon(1-x^2)\frac{dx}{dt} + \omega_n^2 x = A\cos(\omega_g t),
@@ -72,7 +72,7 @@ plot!(sol_MA.t, means_SDE[1, :], lw=2, label="SDE", linecolor=:red,
 
 ## Model 2
 
-We next consider a simple pendulum, deterministically described as [1]
+We next consider a simple pendulum, deterministically described as [^1]
 ```math
 \begin{align*}
   \frac{d^2\theta}{dt^2} + \frac{k}{m}\frac{d\theta}{dt} + \frac{g}{l} \sin{\theta} = 0,
@@ -124,4 +124,4 @@ plot!(sol_MA.t, sin.(means_SDE[1, :]), lw=2, label="SDE", linecolor=:red,
 
 ## References
 
-[1]: K. R. Ghusinga, M. Soltani, A. Lamperski, S. V. Dhople, and A. Singh, "Approximate moment dynamics for polynomial and trigonometric stochastic systems", IEEE 56th Annual Conference on Decision and Control (2017). [https://doi.org/10.1109/CDC.2017.8263922](https://doi.org/10.1109/CDC.2017.8263922)
+[^1]: K. R. Ghusinga, M. Soltani, A. Lamperski, S. V. Dhople, and A. Singh, "Approximate moment dynamics for polynomial and trigonometric stochastic systems", IEEE 56th Annual Conference on Decision and Control (2017). [https://doi.org/10.1109/CDC.2017.8263922](https://doi.org/10.1109/CDC.2017.8263922)

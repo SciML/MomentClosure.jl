@@ -1,6 +1,6 @@
 # [Common Issues](@id common_issues)
 
-Moment closure approximations are based on *ad hoc* assumptions and no rigorous and general predictions can be made on whether the results will be accurate or even physically meaningful [1-2]. Moreover, the truncated moment equations are prone to numerical instabilities and it may not be possible to solve them for the entire time course [3]. In this tutorial, we walk through a number of such issues encountered in the analysis of the Brusselator model introduced in the [previous tutorial](using_momentclosure.md).
+Moment closure approximations are based on *ad hoc* assumptions and no rigorous and general predictions can be made on whether the results will be accurate or even physically meaningful [^1][^2]. Moreover, the truncated moment equations are prone to numerical instabilities and it may not be possible to solve them for the entire time course [^3]. In this tutorial, we walk through a number of such issues encountered in the analysis of the Brusselator model introduced in the [previous tutorial](using_momentclosure.md).
 
 We first redefine the system and its parameters for completeness:
 ```@example common_issues
@@ -43,7 +43,7 @@ sol = solve(oprob, Tsit5(), saveat=0.1)
 plot(sol, idxs=[1,2], lw=2, legend=:bottomright)
 ```
 
-We observe sustained oscillatory behaviour instead of the expected damped oscillations. This result is unphysical: single SSA trajectories (that may display sustained oscillations) get dephased over time and hence the ensemble average should always show damped or overdamped oscillations [1].
+We observe sustained oscillatory behaviour instead of the expected damped oscillations. This result is unphysical: single SSA trajectories (that may display sustained oscillations) get dephased over time and hence the ensemble average should always show damped or overdamped oscillations [^1].
 
 Normal closure is also quite fragile. This can be seen by simply including the combinatorial scaling of the mass-action propensity functions with `combinatoric_ratelaws=true` (overriding the network's `@combinatoric_ratelaws false`), which leads to unphysical sustained oscillatory trajectories:
 ```@example common_issues
@@ -78,7 +78,7 @@ sol = solve(oprob, Tsit5(), saveat=0.1)
 plot(sol, idxs=[1,2], lw=2)
 ```
 
-For dessert, we consider unphysical divergent trajectories—a frequent problem with moment equations [3]. A good example is the second-order moment expansion including the combinatorial scaling of propensities with log-normal closure applied:
+For dessert, we consider unphysical divergent trajectories—a frequent problem with moment equations [^3]. A good example is the second-order moment expansion including the combinatorial scaling of propensities with log-normal closure applied:
 ```@example common_issues
 raw_eqs = generate_raw_moment_eqs(rn, 2, combinatoric_ratelaws=true)
 closed_raw_eqs = moment_closure(raw_eqs, "log-normal")
@@ -108,8 +108,8 @@ The solver aborted the integration because the solution became numerically unsta
 
 ## References
 
-[1]: D. Schnoerr, G. Sanguinetti, and R. Grima, "Comparison of different moment-closure approximations for stochastic chemical kinetics", The Journal of Chemical Physics 143, 185101 (2015). [https://doi.org/10.1063/1.4934990](https://doi.org/10.1063/1.4934990)
+[^1]: D. Schnoerr, G. Sanguinetti, and R. Grima, "Comparison of different moment-closure approximations for stochastic chemical kinetics", The Journal of Chemical Physics 143, 185101 (2015). [https://doi.org/10.1063/1.4934990](https://doi.org/10.1063/1.4934990)
 
-[2]: D. Schnoerr, G. Sanguinetti, and R. Grima, "Validity conditions for moment closure approximations in stochastic chemical kinetics", The Journal of Chemical Physics 141, 084103 (2014). [https://doi.org/10.1063/1.4892838](https://doi.org/10.1063/1.4892838)
+[^2]: D. Schnoerr, G. Sanguinetti, and R. Grima, "Validity conditions for moment closure approximations in stochastic chemical kinetics", The Journal of Chemical Physics 141, 084103 (2014). [https://doi.org/10.1063/1.4892838](https://doi.org/10.1063/1.4892838)
 
-[3]: E. Lakatos, A. Ale, P. D. W. Kirk, and M. P. H. Stumpf, "Multivariate moment closure techniques for stochastic kinetic models", The Journal of Chemical Physics 143, 094107 (2015). [https://doi.org/10.1063/1.4929837](https://doi.org/10.1063/1.4929837)
+[^3]: E. Lakatos, A. Ale, P. D. W. Kirk, and M. P. H. Stumpf, "Multivariate moment closure techniques for stochastic kinetic models", The Journal of Chemical Physics 143, 094107 (2015). [https://doi.org/10.1063/1.4929837](https://doi.org/10.1063/1.4929837)

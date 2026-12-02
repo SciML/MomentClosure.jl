@@ -1,6 +1,6 @@
 # [Derivative Matching Example](@id derivative-matching-example)
 
-In this example, we aim to reproduce a number of results from the original [derivative matching](@ref derivative_matching) paper by Singh and Hespanha [1]. We consider the bimolecular reaction system given by:
+In this example, we aim to reproduce a number of results from the original [derivative matching](@ref derivative_matching) paper by Singh and Hespanha [^1]. We consider the bimolecular reaction system given by:
 ```math
 \begin{align*}
 X_1 &\stackrel{c_1}{\rightarrow} 2X_1 + X_2, \\
@@ -36,7 +36,7 @@ dm2_eqs = moment_closure(eqs2, "derivative matching")
 latexify(dm2_eqs, :closure, print_all=true)
 latexify(dm2_eqs, :closure, print_all=true; env = :aligned) # hide
 ```
-Note that all closure functions are consistent with the ones shown in Table II of [1]. We can then move on to solving the generated system of moment ODEs:
+Note that all closure functions are consistent with the ones shown in Table II of [^1]. We can then move on to solving the generated system of moment ODEs:
 ```@example derivative_matching
 using OrdinaryDiffEqTsit5
 
@@ -69,7 +69,7 @@ dm3_eqs = moment_closure(eqs3, "derivative matching")
 latexify(dm3_eqs, :closure, print_all=true)
 latexify(dm3_eqs, :closure, print_all=true; env = :aligned) # hide
 ```
-As expected, the closure functions agree with those given in Table III of [1]. We again check the order of variables
+As expected, the closure functions agree with those given in Table III of [^1]. We again check the order of variables
 ```@example derivative_matching
 unknowns(dm3_eqs.odes)
 ```
@@ -126,7 +126,7 @@ plot!(dm2_sol.t, ssa_κ₀₃, lw=2, label="SSA")
 plot!(ylabel=L"\kappa_{03}", xlabel=L"t", guidefontsize=14, legend=:bottomright)
 ```
 
-We observe that the third order moment truncation using derivative matching performs significantly better than the second order truncation, accurately matching the true SSA prediction (consistent with the figure in [1]).
+We observe that the third order moment truncation using derivative matching performs significantly better than the second order truncation, accurately matching the true SSA prediction (consistent with the figure in [^1]).
 
 It is also interesting to note that the closure functions of third order moments obtained using [derivative matching](@ref derivative_matching) and [log-normal](@ref log-normal_closure) closures are equivalent. We can see that it is indeed the case by printing out the log-normal closure functions
 ```@example derivative_matching
@@ -149,10 +149,10 @@ latexify(ln3_eqs, :closure, print_all=true; env = :aligned) # hide
 latexify(dm3_eqs, :closure, print_all=true)
 latexify(dm3_eqs, :closure, print_all=true; env = :aligned) # hide
 ```
-This difference is expected as fourth order moments using log-normal closure are expressed exclusively in terms of first and second order moments, whereas derivative matching additionally incorporates third order moment information. Singh and Hespanha [1, 2] elaborate on this point: as there is no unique way to define higher order moment closure functions for log-normal distribution, both closures are consistent with the assumption that the population is jointly log-normally distributed. We urge the reader to consult the mentioned papers [1, 2] and the references therein for a more complete discussion comparing the two approaches.
+This difference is expected as fourth order moments using log-normal closure are expressed exclusively in terms of first and second order moments, whereas derivative matching additionally incorporates third order moment information. Singh and Hespanha [^1][^2] elaborate on this point: as there is no unique way to define higher order moment closure functions for log-normal distribution, both closures are consistent with the assumption that the population is jointly log-normally distributed. We urge the reader to consult the mentioned papers [^1][^2] and the references therein for a more complete discussion comparing the two approaches.
 
 ## References
 
-[1]: A.  Singh  and  J.  P.  Hespanha,  "Lognormal  Moment  Closures  for  Biochemical  Reactions", in Proceedings of the 45th IEEE Conference on Decision and Control, ISSN:0191-2216 (Dec. 2006), pp. 2063–2068. [https://doi.org/10.1109/CDC.2006.376994](https://doi.org/10.1109/CDC.2006.376994)
+[^1]: A.  Singh  and  J.  P.  Hespanha,  "Lognormal  Moment  Closures  for  Biochemical  Reactions", in Proceedings of the 45th IEEE Conference on Decision and Control, ISSN:0191-2216 (Dec. 2006), pp. 2063–2068. [https://doi.org/10.1109/CDC.2006.376994](https://doi.org/10.1109/CDC.2006.376994)
 
-[2]: A. Singh and J. P. Hespanha, "Approximate Moment Dynamics for Chemically Reacting Systems", IEEE Transactions on Automatic Control 56, 414–418 (2011). [https://doi.org/10.1109/TAC.2010.2088631](https://doi.org/10.1109/TAC.2010.2088631)
+[^2]: A. Singh and J. P. Hespanha, "Approximate Moment Dynamics for Chemically Reacting Systems", IEEE Transactions on Automatic Control 56, 414–418 (2011). [https://doi.org/10.1109/TAC.2010.2088631](https://doi.org/10.1109/TAC.2010.2088631)
