@@ -130,7 +130,9 @@ function define_moments(prefix::Char, iter::AbstractVector, iv::BasicSymbolic; c
         elseif central && sum(idx) == 1
             ms[idx] = 0 # first-order central moment is 0
         else
-            name = Symbol(prefix, map_subscripts(join(idx)))
+            # separate the indices if one has several digits
+            sep = any(>(9), idx) ? "_" : ""
+            name = Symbol(prefix, join((map_subscripts(string(i)) for i in idx), sep))
             ms[idx] = setmetadata(make_moment_var(name, iv), Symbolics.VariableSource, (:momentclosure, name))
         end
     end

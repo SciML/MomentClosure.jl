@@ -11,6 +11,10 @@ using Test
 M = define_M(3, 3)
 @test M[(1, 0, 0)] == 0
 @test string(M[1, 0, 2]) == "M₁₀₂(t)"
+# ensure index separation for higher-order moments
+μ = define_μ(2, 12)
+@test string(μ[(1, 10)]) == "μ₁_₁₀(t)" # μ₁₁₀ would be ambiguous
+@test allunique(string.(values(μ)))
 
 @variables t x(t) y(t)
 @parameters c

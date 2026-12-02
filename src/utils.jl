@@ -207,7 +207,7 @@ function get_moments_FSP(sol::ODESolution, order::Int, moment_type::String)
         for t_pt in 1:no_t_pts
             tslice = sol.u[t_pt]
             for μ_ind in iter_moments
-                moments[μ_ind][t_pt] = sum(prod(n_state .^ μ_ind) * tslice[(n_state .+ 1)...] for n_state in iter_state)
+                moments[μ_ind][t_pt] = sum(prod(float.(n_state) .^ μ_ind) * tslice[(n_state .+ 1)...] for n_state in iter_state)
             end
         end
     else
@@ -217,7 +217,7 @@ function get_moments_FSP(sol::ODESolution, order::Int, moment_type::String)
         for t_pt in 1:no_t_pts
             tslice = sol.u[t_pt]
             for μ_ind in iter_moments
-                μ[μ_ind] = sum(prod(n_state .^ μ_ind) * tslice[(n_state .+ 1)...] for n_state in iter_state)
+                μ[μ_ind] = sum(prod(float.(n_state) .^ μ_ind) * tslice[(n_state .+ 1)...] for n_state in iter_state)
             end
 
             if moment_type == "central"
@@ -258,7 +258,7 @@ return a mapping of each moment to its initial value under deterministic initial
   molecule numbers of certain species to *zeros* will result in NaN errors when solving
   the ODEs (the specifics depend on the system at hand).
 """
-deterministic_IC(u0map::Union{Dict, Tuple}, sys::MomentEquations) = deterministic_IC(collect(u0map), sys)
+deterministic_IC(u0map::Union{AbstractDict, Tuple}, sys::MomentEquations) = deterministic_IC(collect(u0map), sys)
 
 function deterministic_IC(u0map::AbstractArray{<:Pair}, sys::MomentEquations)
     species_u0 = getname.(first.(u0map))

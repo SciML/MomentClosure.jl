@@ -57,11 +57,7 @@ function linear_mapping_approximation(
     )
 
     order = iszero(m_order) ? poly_order : max(poly_order, m_order)
-    try
-        sys = generate_raw_moment_eqs(rn_linear, order; combinatoric_ratelaws, smap = speciesmap(rn_nonlinear))
-    catch e
-        error("LMA cannot handle reactions with non-polynomial rates\n $e")
-    end
+    sys = generate_raw_moment_eqs(rn_linear, order; combinatoric_ratelaws, smap = speciesmap(rn_nonlinear))
     sys = bernoulli_moment_eqs(sys, binary_vars)
 
     which_binary = [binary_vars[findfirst(submat[i, binary_vars] .> 0)] for i in nonlinear_rs_inds]
