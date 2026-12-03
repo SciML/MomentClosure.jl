@@ -52,7 +52,7 @@ Now the question is how can we extract the time evolution of the cumulant $\kapp
 ```
 As we were solving for moments up to second order, we do not have any direct information on the third order moment $\mu_{03}$. Nevertheless, we can manually approximate it using the corresponding closure function given above, i.e., $\mu_{03} = \mu_{01}^{-3} \mu_{02}^{3}$. The time trajectories of $\mu_{01}$ and $\mu_{02}$ can be extracted from `dm2_sol` and their order in the array can be checked with:
 ```@example derivative_matching
-unknowns(dm2_eqs.odes)
+unknowns(dm2_eqs)
 ```
 Finally, we can combine all the steps to obtain the $\kappa_{03}$ estimate:
 ```@example derivative_matching
@@ -71,7 +71,7 @@ latexify(dm3_eqs, :closure, print_all=true; env = :aligned) # hide
 ```
 As expected, the closure functions agree with those given in Table III of [^1]. We again check the order of variables
 ```@example derivative_matching
-unknowns(dm3_eqs.odes)
+unknowns(dm3_eqs)
 ```
 and solve the moment equations, computing the required cumulant:
 ```@example derivative_matching

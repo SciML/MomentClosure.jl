@@ -6,11 +6,11 @@ MomentClosure.jl is a tool to automatically obtain time-evolution equations of m
 - The resulting `System` can be solved using any [DifferentialEquations](https://github.com/SciML/DifferentialEquations.jl/) ODE solvers, enabling further study of the system using [parameter estimation](https://docs.sciml.ai/Overview/stable/highlevels/inverse_problems/), [sensitivity analysis](https://docs.sciml.ai/SciMLSensitivity/stable/) and [bifurcation analysis](https://docs.sciml.ai/Overview/stable/highlevels/parameter_analysis/#BifurcationKit.jl) tools.
 
 ## Features
-* Chemical reaction networks containing any number of molecular species and reactions with any type of *smooth* propensity functions are supported. Models can be defined using [Catalyst](https://github.com/SciML/Catalyst.jl) as [`Catalyst.ReactionSystem`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.ReactionSystem).
-* Added support for reaction networks involving reaction products that are geometrically distributed random variables. An example of such network is an autoregulatory gene network with bursty protein production where the burst size follows a geometric distribution, see [this example](@ref geometric-and-conditional) for more details.
-* Equations describing the time evolution of means and central moments of the number of molecules of each species in the system can be generated up to arbitrary order [^2][^3]. Note that non-polynomial propensity functions are Taylor expanded to a specified order. Raw moment equations can also be generated for mass-action systems (where all propensity functions are polynomials). 
-* SDE systems defined as [`ModelingToolkit.SDESystem`](https://mtk.sciml.ai/stable/systems/SDESystem/#ModelingToolkit.SDESystem) are supported (big thanks to @FHoltorf). Similarly to reaction networks with non-polynomial propensities, non-polynomial drift and diffusion coefficients are Taylor expanded.
-* Currently implemented moment closure approximations include:
+- Chemical reaction networks containing any number of molecular species and reactions with any type of *smooth* propensity functions are supported. Models can be defined using [Catalyst](https://github.com/SciML/Catalyst.jl) as [`Catalyst.ReactionSystem`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.ReactionSystem).
+- Added support for reaction networks involving reaction products that are geometrically distributed random variables. An example of such network is an autoregulatory gene network with bursty protein production where the burst size follows a geometric distribution, see [this example](@ref geometric-and-conditional) for more details.
+- Equations describing the time evolution of means and central moments of the number of molecules of each species in the system can be generated up to arbitrary order [^2][^3]. Note that non-polynomial propensity functions are Taylor expanded to a specified order. Raw moment equations can also be generated for mass-action systems (where all propensity functions are polynomials). 
+- SDE systems defined as a ModelingToolkit [`System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) with noise equations (for example, built with `SDESystem`) are supported (big thanks to @FHoltorf). Similarly to reaction networks with non-polynomial propensities, non-polynomial drift and diffusion coefficients are Taylor expanded.
+- Currently implemented moment closure approximations include:
   - zero (central-moment neglect) closure [^4][^5]
   - normal closure [^4]
   - poisson closure [^4]
@@ -20,7 +20,7 @@ MomentClosure.jl is a tool to automatically obtain time-evolution equations of m
   - conditional gaussian closure [^7]
   - conditional derivative matching [^7]
   - linear mapping approximation [^8]
-* Moment equations are constructed as a [`ModelingToolkit.System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) that can be solved using any [DifferentialEquations](https://github.com/SciML/DifferentialEquations.jl/) ODE solver. Moreover, [parameter estimation](https://docs.sciml.ai/Overview/stable/highlevels/inverse_problems/), [sensitivity analysis](https://docs.sciml.ai/SciMLSensitivity/stable/) and [bifurcation analysis](https://docs.sciml.ai/Overview/stable/highlevels/parameter_analysis/#BifurcationKit.jl) tools can be applied to further study the resulting system of equations.
+- Moment equations are constructed as a [`ModelingToolkit.System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) that can be solved using any [DifferentialEquations](https://github.com/SciML/DifferentialEquations.jl/) ODE solver. Moreover, [parameter estimation](https://docs.sciml.ai/Overview/stable/highlevels/inverse_problems/), [sensitivity analysis](https://docs.sciml.ai/SciMLSensitivity/stable/) and [bifurcation analysis](https://docs.sciml.ai/Overview/stable/highlevels/parameter_analysis/#BifurcationKit.jl) tools can be applied to further study the resulting system of equations.
 - [Latexify](https://github.com/korsbo/Latexify.jl) can be used to generate LaTeX expressions of the corresponding moment equations.
 
 

@@ -17,7 +17,7 @@ where $\epsilon$ is the bifurcation parameter, $\omega_n$ the natural frequency,
     dx_2 &= \left( \epsilon(1-x_1^2) x_2 - \omega_n^2 x_1 \right)dt + A\cos(\omega_g t)dt + A dw_t.
 \end{align*}
 ```
-In Julia, systems of SDEs can be conveniently described using [ModelingToolkit.jl](https://github.com/SciML/ModelingToolkit.jl) that provides an [`SDESystem`](https://mtk.sciml.ai/stable/systems/SDESystem/#ModelingToolkit.SDESystem) type. Defining such models can be done as follows:
+In Julia, systems of SDEs can be conveniently described using [ModelingToolkit.jl](https://github.com/SciML/ModelingToolkit.jl) that provides the `SDESystem` constructor, which returns a [`System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) with noise equations. Defining such models can be done as follows:
 ```@example sde
 using ModelingToolkit
 # using MTK default t as the independent variable and D as its derivative
@@ -47,7 +47,7 @@ latexify(moment_eqs; env = :aligned) # hide
 ```
 The obtained moment equations are equivalent to the published ones (except for a single term in $\mu_{11}$ equation as there is a typo in the paper), giving some confidence that everything works as intended!
 
-Note that the moment equations are not *closed* as there are two fourth order moments involved, $\mu_{31}$ and $\mu_{22}$, and hence we need to resort to MAs. We proceed to apply the [derivative matching approximation](@ref derivative_matching) and solve the system of ODEs as follows:
+Note that the moment equations are not *closed* as they involve the third-order moment $\mu_{21}$ and the fourth-order moments $\mu_{31}$ and $\mu_{22}$, and hence we need to resort to MAs. We proceed to apply the [derivative matching approximation](@ref derivative_matching) and solve the system of ODEs as follows:
 ```@example sde
 using OrdinaryDiffEqTsit5
 
@@ -56,7 +56,7 @@ oprob = ODEProblem(closed_eqs, u0map, tspan, ps)
 sol_MA = solve(oprob, Tsit5(), saveat=0.0001)
 nothing # hide
 ```
-Finally, we can also use [`DifferentialEquations`](https://github.com/SciML/DifferentialEquations.jl) to [solve the SDEs](https://diffeq.sciml.ai/stable/tutorials/sde_example/) for many trajectories and compare the ensemble statistics to the derivative matching approximation (getting a great match):
+Finally, we can also use [`DifferentialEquations`](https://github.com/SciML/DifferentialEquations.jl) to [solve the SDEs](https://docs.sciml.ai/DiffEqDocs/stable/tutorials/sde_example/) for many trajectories and compare the ensemble statistics to the derivative matching approximation (getting a great match):
 ```@example sde
 using StochasticDiffEq
 using SciMLBase.EnsembleAnalysis, Plots

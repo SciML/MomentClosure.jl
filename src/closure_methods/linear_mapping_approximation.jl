@@ -13,9 +13,9 @@ Notes:
   nonlinear reactions contained in `rn_nonlinear` must all be linearised in `rn_linear` with rate coefficients
   updated accordingly. Although this requires a lot of manual input, automating the linearisation further is
   difficult due to arbitrary choices that may be mane in constructing the reaction networks.
-- `binary_vars` *must* be specified for conditional closures as an array of indices of all species
-  (as in [`Catalyst.speciesmap`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.speciesmap)) 
-  which molecule number is a Bernoulli variable. Note that `rn_nonlinear`
+- `binary_vars` *must* be specified as an array of indices of all species
+  (as in [`Catalyst.speciesmap`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.speciesmap))
+  whose molecule number is a Bernoulli variable. Note that `rn_nonlinear`
   and `rn_linear` may internally order the species differently: `binary_vars` must be consistent with
   the ordering in the *nonlinear* network.
 - By default the moment equations will be generated up to the order determined by the degree of nonlinearity

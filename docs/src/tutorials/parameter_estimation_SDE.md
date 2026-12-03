@@ -63,7 +63,8 @@ function obj(p)
     obj = sum(norm(sol_mean.u[i] - means[i])^2 for i in 1:length(t_data))
     obj += 1e4*sum(norm(sol_vars.u[i] - vars[i])^2 for i in 1:length(t_data))
     return obj
-end;
+end
+nothing # hide
 ```
 We can use this loss function with any suitable optimisation routine to identify a reasonable choice of the model parameters. For example, we can use a very simple derivative-free optimizer (Nelder-Mead method) implemented in the [Optim.jl](https://github.com/JuliaNLSolvers/Optim.jl) package. Since a single evaluation of the objective function requires sampling and hence is relatively expensive, we impose the constraint that the optimiser cannot run more than 2 minutes:
 ```@example sde
@@ -169,7 +170,7 @@ plot!(var_comp, t_detail, [m[5] - m[2]^2 for m in opt_sol_approx.u], linewidth =
 plot(mean_comp, var_comp, size = (1200.0, 400.0))
 ```
 
-Finally, note that the parameter estimation is much faster using moment equations (compare to 120 s using the basic approach)
+Finally, note that the parameter estimation is much faster using moment equations:
 ```@example sde
-opt_MA.time_run
+opt_MA.time_run, opt_sampling.time_run
 ```

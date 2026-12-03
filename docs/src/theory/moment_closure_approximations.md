@@ -1,6 +1,6 @@
 # [Moment Closure Approximations](@id moment_closure_approximations)
 
-In the [previous section](moment_expansion_CME.md), we have shown that for a non-linear system an infinite hierarchy of coupled moment equations is obtained that cannot be solved directly and, therefore, needs to be truncated in an approximate way. This can be achieved using moment closure approximations (MAs), in which all moments above a certain order $m$ are expressed in terms of $m^{\text{th}}$ and lower order moments using various (usually distributional) assumptions [^1]. Doing so enables us to effectively *close* the moment hierarchy, leading to a finite set of ODEs which can then be solved numerically. In this section, we present some the commonly used MA methods that are implemented in MomentClosure. Please see the **Tutorials** section for examples showing different MAs applied to a variety of systems.
+In the [previous section](moment_expansion_CME.md), we have shown that for a non-linear system an infinite hierarchy of coupled moment equations is obtained that cannot be solved directly and, therefore, needs to be truncated in an approximate way. This can be achieved using moment closure approximations (MAs), in which all moments above a certain order $m$ are expressed in terms of $m^{\text{th}}$ and lower order moments using various (usually distributional) assumptions [^1]. Doing so enables us to effectively *close* the moment hierarchy, leading to a finite set of ODEs which can then be solved numerically. In this section, we present some of the commonly used MA methods that are implemented in MomentClosure. Please see the **Tutorials** section for examples showing different MAs applied to a variety of systems.
 
 ## [Zero Closure](@id zero_closure)
 
@@ -181,7 +181,7 @@ where $γ_{\mathbf{j}}$ are constants (unique for each vector $\mathbf{i}$) that
     C^{\mathbf{i}}_{\mathbf{j}} = \sum_{|\mathbf{k}|=1}^m \gamma_{\mathbf{k}} C^{\mathbf{k}}_{\mathbf{j}} \;, \quad \text{for each } \mathbf{j} \; \text{where } 1 \leq |\mathbf{j}| \leq m \,,
 \end{align*}
 ```
-were we have introduced multi-index scalars
+where we have introduced multi-index scalars
 ```math
 \begin{align*}
     C^{\mathbf{u}}_{\mathbf{v}} &= C^{u_1}_{v_1}C^{u_2}_{v_2} \dotsm C^{u_N}_{v_N},
@@ -209,7 +209,7 @@ where all elements of $\mathbf{ϵ}(\mathbf{n}_0)$ are zero except the ones corre
 
 ## [Conditional Closures](@id conditional_closures)
 
-As standard MAs often fail to provide sufficiently accurate approximations of chemical reaction networks involving both high- and low-abundance species, some novel approaches suggest using moments conditioned on the low-copy number species, which can lead to a more effective description of the system dynamics [^1][^16]. Here we discuss the conditional moment closure proposed by Soltani et al. (2015) [^16], applicable to networks containing molecular species which copy number can be either zero or one, i.e., a binary/Bernoulli random variable. Such conditional MA can be very useful in the study of gene networks where two-state gene systems are often considered—the gene state itself can be treated as a distinct species which molecule number is a Bernoulli variable.
+As standard MAs often fail to provide sufficiently accurate approximations of chemical reaction networks involving both high- and low-abundance species, some novel approaches suggest using moments conditioned on the low-copy number species, which can lead to a more effective description of the system dynamics [^1][^16]. Here we discuss the conditional moment closure proposed by Soltani et al. (2015) [^16], applicable to networks containing molecular species whose copy number can be either zero or one, i.e., a binary/Bernoulli random variable. Such conditional MA can be very useful in the study of gene networks where two-state gene systems are often considered—the gene state itself can be treated as a distinct species whose molecule number is a Bernoulli variable.
 
 The conditional MA is based on conditioning the higher order moments of high-abundance species on the binary species being in state 1 (instead of 0) and then applying standard MAs on the conditional moments. Closely following Soltani et al. [^16], we use a two-state gene circuit to illustrate the conditional MAs, denoting the binary gene state by $g$ and the protein number (high-abundance species) by $p$. Firstly, note that as $g$ is a Bernoulli variable the following identities hold
 ```math
@@ -301,7 +301,7 @@ Note that the description here is taken from [^16] and we urge the reader to see
 
 [^11]: N. L. Johnson, S. Kotz, and N. Balakrishnan, Discrete Multivariate Distributions (Wiley, Feb. 1997).
 
-[^12]: A. M. Mathal and P. G. Moschopoulos, "A form of multivariate gamma distribution", Annals of the Institute of Statistical Mathematics 44, 97–106 (1992). [https://doi.org/10.1007/BF00048672](https://doi.org/10.1007/BF00048672)
+[^12]: A. M. Mathai and P. G. Moschopoulos, "A form of multivariate gamma distribution", Annals of the Institute of Statistical Mathematics 44, 97–106 (1992). [https://doi.org/10.1007/BF00048672](https://doi.org/10.1007/BF00048672)
 
 [^13]: E. Furman, "On a multivariate gamma distribution", Statistics & Probability Letters 78, 2353–2360 (2008). [https://doi.org/10.1016/j.spl.2008.02.012](https://doi.org/10.1016/j.spl.2008.02.012)
 

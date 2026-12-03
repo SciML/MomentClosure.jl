@@ -31,7 +31,7 @@ sol = solve(oprob, Tsit5(), saveat=0.1)
 plot(sol, idxs=[1,2], lw=2)
 ```
 
-The trajectory of $μ₀₁$ becomes negative and so zero closure fails to provide physically meaningful results for this parameter set. Note that is important to correctly choose the ODE solver depending on the stiffness of the system and the accuracy required. We tried a number of [recommended DifferentialEquations solvers](https://diffeq.sciml.ai/stable/solvers/ode_solve/) here but none seemed to improve the results.
+The trajectory of $μ₀₁$ becomes negative and so zero closure fails to provide physically meaningful results for this parameter set. Note that it is important to correctly choose the ODE solver depending on the stiffness of the system and the accuracy required. We tried a number of [recommended DifferentialEquations solvers](https://docs.sciml.ai/DiffEqDocs/stable/solvers/ode_solve/) here but none seemed to improve the results.
 
 Let's apply log-normal closure next:
 ```@example common_issues
@@ -67,7 +67,7 @@ sol = solve(oprob, Tsit5(), saveat=0.1)
 plot(sol, idxs=[1,2], lw=2, legend=:bottomright)
 ```
 
-Some dampening in the system is now visible. Increasing the expansion order to `4` finally leads to physically sensible results:
+Some damping in the system is now visible. Increasing the expansion order to `4` finally leads to physically sensible results:
 ```@example common_issues
 raw_eqs = generate_raw_moment_eqs(rn, 4, combinatoric_ratelaws=true)
 closed_raw_eqs = moment_closure(raw_eqs, "normal")
@@ -104,7 +104,7 @@ The solver stops at $t \approx 11$ instead of evaluating the trajectories for th
 ```@example common_issues
 sol.retcode
 ```
-The solver aborted the integration because the solution became numerically unstable. This usually implies that the moment ODE system is too stiff to be solved: the time derivatives grow unboundedly and the solver timestep is being constantly reduced, requiring an ever-increasing number of the solver iterations.
+The solver aborted the integration because the solution became numerically unstable. This usually implies that the time derivatives of the moment ODE grow unboundedly and the solver timestep is being constantly reduced, requiring an ever-increasing number of the solver iterations.
 
 ## References
 

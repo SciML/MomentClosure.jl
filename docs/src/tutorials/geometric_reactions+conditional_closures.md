@@ -1,19 +1,19 @@
 # [Geometrically Distributed Reaction Products and Conditional Closures](@id geometric-and-conditional)
 
-In this tutorial, we demonstrate using [Catalyst](https://github.com/SciML/Catalyst.jl) how to define chemical systems involving reactions which products are geometrically distributed random variables. As an example, we consider an autoregulatory (repressive) genetic feedback loop where proteins are expressed in bursts with a geometric burst size distribution, as described by Soltani et al. [^1]. Moreover, the state of the gene is modelled as a binary variable—we demonstrate how conditional derivative matching and conditional gaussian closures can be used to approximate such systems, in turn reproducing a number of results from Ref. [^1].
+In this tutorial, we demonstrate using [Catalyst](https://github.com/SciML/Catalyst.jl) how to define chemical systems involving reactions whose products are geometrically distributed random variables. As an example, we consider an autoregulatory (repressive) genetic feedback loop where proteins are expressed in bursts with a geometric burst size distribution, as described by Soltani et al. [^1]. Moreover, the state of the gene is modelled as a binary variable—we demonstrate how conditional derivative matching and conditional gaussian closures can be used to approximate such systems, in turn reproducing a number of results from Ref. [^1].
 
 We consider a negative feedback loop described by the following reactions:
 ```math
 \begin{align*}
 G^* &\stackrel{k_{on}}{\rightarrow} G, \\
-G + &\stackrel{k_{off}*P^2}{\rightarrow} G^*, \\
+G &\stackrel{k_{off} P^2}{\rightarrow} G^*, \\
 G  &\stackrel{k_p}{\rightarrow} G + mP, \\
 P &\stackrel{\gamma_p}{\rightarrow} ∅.
 \end{align*}
 ```
 A gene in the network switches between ON ($G$) and OFF ($G^{\\*}$) states: proteins are produced in the transcriptionally active ON state but the gene can be turned OFF by two protein molecules binding to the promoter region and thus blocking transcription (proteins decay at a constant rate irrespective of the gene state). Note that the gene state can be interpreted as a distinct species that have either zero or one copy number per cell. In other words, it is a Bernoulli random variable: $0$ in the OFF state and $1$ in the ON state.
 
-The transcription (mRNA) dynamics are not modelled explicitly in this gene circuit. Instead, under the assumption of fast mRNA decay, proteins are taken to be produced in bursts of size $m$, where $m$ is a random variable sampled from the geometric distribution $\phi(m) = b^m/(1+b)^{m+1}$ (with $b$ denoting the mean burst size) [^2]. Chemical reaction networks that include reactions which products are independent geometrically distributed random variables (or other symbolic variables) can be defined using [Catalyst](https://github.com/SciML/Catalyst.jl) as demonstrated [in this tutorial](https://docs.sciml.ai/Catalyst/stable/model_creation/parametric_stoichiometry/#Gene-expression-with-randomly-produced-amounts-of-protein). Note that the referenced tutorial refers back to this tutorial because in the ancient times Catalyst did not provided such functionality and the previous iteration of MomentClosure implemented a `ReactionSystemMod` type that offered limited support for such systems (now deprecated as Catalyst does it better in a unified API).
+The transcription (mRNA) dynamics are not modelled explicitly in this gene circuit. Instead, under the assumption of fast mRNA decay, proteins are taken to be produced in bursts of size $m$, where $m$ is a random variable sampled from the geometric distribution $\phi(m) = b^m/(1+b)^{m+1}$ (with $b$ denoting the mean burst size) [^2]. Chemical reaction networks that include reactions whose products are independent geometrically distributed random variables (or other symbolic variables) can be defined using [Catalyst](https://github.com/SciML/Catalyst.jl) as demonstrated [in this tutorial](https://docs.sciml.ai/Catalyst/stable/model_creation/parametric_stoichiometry/#Gene-expression-with-randomly-produced-amounts-of-protein). Note that the referenced tutorial refers back to this tutorial because in the ancient times Catalyst did not provide such functionality and the previous iteration of MomentClosure implemented a `ReactionSystemMod` type that offered limited support for such systems (since removed, as Catalyst does it better in a unified API).
 
 Using `Catalyst`, our gene network model can be constructed as follows:
 ```@example geometric
@@ -50,7 +50,7 @@ A lot of information in this system of ODEs is redundant as the gene state is a 
 ```
 We can *clean* the moment equations accordingly by specifying which molecule numbers are Bernoulli variables and using the [`bernoulli_moment_eqs`](@ref) function:
 ```@example geometric
-# specify the indices of species which molecule numbers are binary
+# specify the indices of species whose molecule numbers are binary
 binary_vars = [1]
 # simplify the moment equations using properties of Bernoulli variables
 clean_eqs = bernoulli_moment_eqs(eqs, binary_vars)
@@ -137,7 +137,7 @@ for closure in ["normal", "derivative matching",
     sol = solve(oprob, AutoTsit5(Rosenbrock23()), saveat=0.01)
 
     # μ₀₁ is 2nd and μ₀₂ is 4th element in sol
-    # can check the order with `closed_eqs.odes.states`
+    # can check the order with `unknowns(closed_eqs)`
     plot!(plt_m, sol, idxs=[2], label=closure)
     plot!(plt_std, sol.t, sqrt.(sol[4, :] .- sol[2, :].^2), label=closure)
 
@@ -250,7 +250,7 @@ for closure in ["derivative matching", "conditional derivative matching"]
     oprob = ODEProblem(closed_eqs, u0map, tspan, pmap)
     sol = solve(oprob, Tsit5(), saveat=0.1)
 
-    # μ₀₀₀₁ is the 4th and μ₀₀₀₂ is the 12th element in sol (can check with closed_eqs.odes.states)
+    # μ₀₀₀₁ is the 4th and μ₀₀₀₂ is the 12th element in sol (can check with `unknowns(closed_eqs)`)
     plot!(plt_m, sol, idxs=[4], label=closure)
     plot!(plt_std, sol.t, sqrt.(sol[12, :] .- sol[4, :].^2), label=closure)
 end

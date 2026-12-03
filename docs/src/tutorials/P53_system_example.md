@@ -2,7 +2,7 @@
 
 In this example tutorial, we consider the oscillatory p53-Mdm2 system which has been studied by [Lakatos et al. (2015)](https://doi.org/10.1063/1.4929837) using central moment expansion up to 5th order with [zero](@ref zero_closure), [normal](@ref normal_closure), [log-normal](@ref log-normal_closure) and [gamma](@ref gamma_closure) closures. We attempt to reproduce a number of results published in their paper.
 
-In contrast to the Brusselator we considered [before](@ref main_tutorial), the p53-Mdm2 system contains non-polynomial propensities and hence is a good showcase for generating central moment equations using different values of $q$ and comparing their accuracy. Note that this was not considered by Lakatos et al. who set $q = m+1$ throughout their study. We remind the reader that $m$ denotes the moment expansion order and $q$ is the order of Taylor expansion of the propensity functions: the moment equations are generated up to $m^{\text{th}}$ order and may include central moments up $q^{\text{th}}$ order so that all moments of orders $m+1, \dotsc, q$  must be approximated using some moment closure method (see the [Moment Expansion theory section](@ref moment_expansion_CME) for more details).
+In contrast to the Brusselator we considered [before](@ref main_tutorial), the p53-Mdm2 system contains non-polynomial propensities and hence is a good showcase for generating central moment equations using different values of $q$ and comparing their accuracy. Note that this was not considered by Lakatos et al. who set $q = m+1$ throughout their study. We remind the reader that $m$ denotes the moment expansion order and $q$ is the order of Taylor expansion of the propensity functions: the moment equations are generated up to $m^{\text{th}}$ order and may include central moments up to $q^{\text{th}}$ order so that all moments of orders $m+1, \dotsc, q$  must be approximated using some moment closure method (see the [Moment Expansion theory section](@ref moment_expansion_CME) for more details).
 
 The p53-Mdm2 reaction network is described by the stoichiometric matrix
 ```math
@@ -16,7 +16,7 @@ and six reaction propensities
 ```math
 \begin{align*}
 a_1 &= k_1, \\
-a_2 &= k_2 x_, \\
+a_2 &= k_2 x, \\
 a_3 &= k_3 \frac{x y}{x + k_7}, \\
 a_4 &= k_4 x, \\
 a_5 &= k_5 y₀, \\
@@ -71,7 +71,7 @@ Let's first simulate the reaction network using SSA in order to have a reference
 include(joinpath(pkgdir(MomentClosure), "docs", "tutorial_data.jl"))
 ```
 ```@example p53
-# time interval to solve one on
+# time interval to solve on
 tspan = (0., 200.)
 
 # constructing the jump problem using JumpProcesses
@@ -148,7 +148,7 @@ Log-normal closure:
 plot(plts[2], size=(750, 450), leftmargin=2mm)
 ```
 
-Zoomed-in log-normal closure (to better see the initial dampening in trajectories):
+Zoomed-in log-normal closure (to better see the initial damping in trajectories):
 ```@example p53
 plot(plts[2], xlims=(0., 50.), lw=3)
 ```
@@ -158,7 +158,7 @@ Gamma closure:
 plot(plts[3], size=(750, 450), leftmargin=2mm)
 ```
 
-When using normal closure, including central moments all the way up to 6th order ($q=6$) is needed in order to obtain qualitatively correct system behaviour. As the true distribution (as plotted above) is highly asymmetric, one may expect that performing normal closure, i.e., assuming that the system has a (symmetric) Gaussian distribution, is not the most optimal choice. For log-normal and gamma closures, quite accurate predictions are obtained with $q=4$ whereas $q=6$ tends to overestimate the dampening initially but better captures the steady-state behaviour. Note that for odd values of $q$ log-normal and gamma closures introduced numerical instabilities and the moments could not be evaluated for the entire time course.
+When using normal closure, including central moments all the way up to 6th order ($q=6$) is needed in order to obtain qualitatively correct system behaviour. As the true distribution (as plotted above) is highly asymmetric, one may expect that performing normal closure, i.e., assuming that the system has a (symmetric) Gaussian distribution, is not the most optimal choice. For log-normal and gamma closures, quite accurate predictions are obtained with $q=4$ whereas $q=6$ tends to overestimate the damping initially but better captures the steady-state behaviour. Note that for odd values of $q$ log-normal and gamma closures introduced numerical instabilities and the moments could not be evaluated for the entire time course.
 
 We can also plot the variance predictions:
 ```@example p53
@@ -180,7 +180,7 @@ plt = plot!(plt, means_SSA.t, vars_SSA[1,:], lw=2, linestyle=:dash, label = "SSA
 plot(plt, size=(750, 450))
 ```
 
-Log-normal closure with $q=6$ clearly gives the best estimate of the variance. Therefore, including increasingly higher-order moment information in second-order moment expansion tends to leads to an overall more accurate statistical description of the P53-Mdm2 system.
+Log-normal closure with $q=6$ clearly gives the best estimate of the variance. Therefore, including increasingly higher-order moment information in second-order moment expansion tends to lead to an overall more accurate statistical description of the P53-Mdm2 system.
 
 We can extend the analysis further by considering higher order moment expansions (increasing $m$). Let's look at third-order expansion with $q$ values 4 and 6 (odd $q$ leads to heavy numerical instabilities as before):
 ```@example p53
@@ -280,4 +280,4 @@ All closures are highly numerically unstable and fail to provide physically mean
 
 ![P53-Mdm2 5th order expansion MEANS](../assets/p53-Mdm2_5th_order_expansion_MEANS.svg)
 
-Note that normal closure is not included in the plot as it failed to converge using MEANS while log-normal and gamma closures seem to be much more stable in comparison to MomentClosure results (albeit still unphysical). In contrast, normal closure is the only one which succeeded in being evaluated for the entire time course using MomentClosure (full time not shown in the plot) which again is a result of the implementational differences between the two packages.
+Note that normal closure is not included in the plot as it failed to converge using MEANS while log-normal and gamma closures seem to be much more stable in comparison to MomentClosure results (albeit still unphysical). In contrast, normal closure is the only one which succeeded in being evaluated for the entire time course using MomentClosure, which again is a result of the implementational differences between the two packages.

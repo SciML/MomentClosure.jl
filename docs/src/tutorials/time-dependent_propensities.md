@@ -1,6 +1,6 @@
 # [Time-dependent Propensity Functions](@id time-dependent-propensities)
 
-Here we consider an example of using time-dependent propensities in modelling chemical reaction networks using MomentClosure and DifferentialEquations. Following [Schnoerr et al. (2015)](https://doi.org/10.1063/1.4934990), we modify the Brusellator introduced earlier to include entrainment:
+Here we consider an example of using time-dependent propensities in modelling chemical reaction networks using MomentClosure and DifferentialEquations. Following [Schnoerr et al. (2015)](https://doi.org/10.1063/1.4934990), we modify the Brusselator introduced earlier to include entrainment:
 ```math
 \begin{align*}
 2X + Y &\stackrel{c_1}{\rightarrow} 3X, \\
@@ -43,7 +43,7 @@ pmap = [:c₁ => 0.9, :c₂ => 2., :c₃ => 1., :c₄ => 1., :Ω => 5., :ω => 1
 # initial molecule numbers
 u0map = [:X => 1., :Y => 1.]
 
-# time interval to solve one on
+# time interval to solve on
 tspan = (0., 100.)
 
 # convert the closed raw moment equations into a DifferentialEquations ODEProblem
@@ -63,7 +63,7 @@ nothing # hide
 ```
 Note that now we have to provide an ODE solver to `solve` in order to integrate over the time-dependent propensities. 
 
-Finally, we can define a corresponding `EnsembleProblem` to simulate multiple SSA trajectories. However, the `saveat` argument does not work with VariableRateJumps ([a known bug](https://github.com/SciML/DifferentialEquations.jl/issues/733)): without it, the solution is saved at each reaction event, in turn generating large data arrays that can get extremely memory-intensive when many trajectories are considered. Our workaround is to simply [modify the `output_func` in `EnsembleProblem`](https://diffeq.sciml.ai/stable/features/ensemble/#Building-a-Problem) so that each SSA trajectory is saved to the output array only at the specified timepoints (albeit a lot of garbage collection must be done):
+Finally, we can define a corresponding `EnsembleProblem` to simulate multiple SSA trajectories. However, the `saveat` argument does not work with VariableRateJumps ([a known bug](https://github.com/SciML/DifferentialEquations.jl/issues/733)): without it, the solution is saved at each reaction event, in turn generating large data arrays that can get extremely memory-intensive when many trajectories are considered. Our workaround is to simply [modify the `output_func` in `EnsembleProblem`](https://docs.sciml.ai/DiffEqDocs/stable/features/ensemble/#Building-a-Problem) so that each SSA trajectory is saved to the output array only at the specified timepoints (albeit a lot of garbage collection must be done):
 ```@setup time_dependent
 include(joinpath(pkgdir(MomentClosure), "docs", "tutorial_data.jl"))
 ```

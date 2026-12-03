@@ -2,7 +2,7 @@
     get_raw_moments(sol::EnsembleSolution, order::Int; naive::Bool=true, b::Int=2)
 
 Given an `EnsembleSolution` of
-[DifferentialEquations ensemble simulation](https://diffeq.sciml.ai/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
+[DifferentialEquations ensemble simulation](https://docs.sciml.ai/DiffEqDocs/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
 return a Dictionary of raw moments computed up to the specified `order` at each time step.
 
 # Notes
@@ -10,7 +10,7 @@ return a Dictionary of raw moments computed up to the specified `order` at each 
   the raw moment ``μ_{201}`` at each time step.
 - It is assumed that the time steps are all at the same time point for all trajectories
   (i.e., fixed `dt` used by the integrator or values were saved using `saveat`, as discussed
-  [here](https://diffeq.sciml.ai/stable/features/ensemble/#Time-steps-vs-time-points)).
+  [here](https://docs.sciml.ai/DiffEqDocs/stable/features/ensemble/#Time-steps-vs-time-points)).
 - Moments are computed using [Cumulants.jl](https://github.com/iitis/Cumulants.jl) internally.
   The naive algorithm of moment tensor calculations (`naive=true`) is usually faster for small
   systems but the [proposed novel algorithm](https://arxiv.org/pdf/1701.05420.pdf) (`naive=false`)
@@ -20,7 +20,7 @@ return a Dictionary of raw moments computed up to the specified `order` at each 
 - Only useful if higher order moments are needed: DifferentialEquations
   has a number of far more efficient and flexible ensemble statistics functions for
   means, variances and correlations, see
-  [this tutorial](https://diffeq.sciml.ai/stable/features/ensemble/#Analyzing-an-Ensemble-Experiment)
+  [this tutorial](https://docs.sciml.ai/DiffEqDocs/stable/features/ensemble/#Analyzing-an-Ensemble-Experiment)
   for more details.
 """
 function get_raw_moments(sol::EnsembleSolution, order::Int; naive::Bool = true, b::Int = 2)
@@ -67,7 +67,7 @@ end
     get_central_moments(sol::EnsembleSolution, order::Int; naive::Bool=true, b::Int=2)
 
 Given an `EnsembleSolution` of
-[DifferentialEquations ensemble simulation](https://diffeq.sciml.ai/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
+[DifferentialEquations ensemble simulation](https://docs.sciml.ai/DiffEqDocs/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
 return a Dictionary of central moment estimates computed up to the specified `order`
 at each time step. See the notes of [`get_raw_moments`](@ref) function for more information.
 """
@@ -117,7 +117,7 @@ end
     get_cumulants(sol::EnsembleSolution, order::Int; naive::Bool=true, b::Int=2)
 
 Given an `EnsembleSolution` of
-[DifferentialEquations ensemble simulation](https://diffeq.sciml.ai/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
+[DifferentialEquations ensemble simulation](https://docs.sciml.ai/DiffEqDocs/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
 return a Dictionary of cumulant estimates computed up to the specified `order`
 at each time step. See the notes of [`get_raw_moments`](@ref) function for more information.
 """
@@ -316,7 +316,7 @@ end
 Given `MomentEquations`, return an array of formatted strings representing
 each ODE that can be visualised using [Latexify](https://github.com/korsbo/Latexify.jl).
 Although Latexify can be applied directly on
-[`ModelingToolkit.System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) (accessed by `eqs.odes`),
+[`ModelingToolkit.System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) (accessed by `get_odes(eqs)`),
 `format_moment_eqs` makes it visually more appealing: simplifies the symbolic
 expressions further (expanding all terms), makes the time-dependence of moment
 variables implicit (`μ₁₀(t)` → `μ₁₀`) and drops the .0 part of whole
@@ -341,7 +341,7 @@ function format_moment_eqs(eqs::MomentEquations)
 end
 
 """
-    format_closure(eqs::ClosedMomentEquations)
+    format_closure(eqs::ClosedMomentEquations; format_all = false)
 
 Given [`ClosedMomentEquations`](@ref), return an array of formatted strings
 representing closure functions for each higher order moment. The symbolic
@@ -349,8 +349,8 @@ expressions are formatted similarly to [`format_moment_eqs`](@ref) and can
 be visualised using [Latexify](https://github.com/korsbo/Latexify.jl).
 
 # Notes
-- `include_all` argument specifies whether all higher-order moments (`include_all=true`)
-  or only those encountered in the moment ODEs specifically (`include_all=false`,
+- `format_all` specifies whether all higher-order moments (`format_all = true`)
+  or only those encountered in the moment ODEs specifically (`format_all = false`,
   the default option) will be returned.
 """
 function format_closure(eqs::ClosedMomentEquations; format_all::Bool = false)

@@ -43,7 +43,7 @@ using MomentClosure
 raw_eqs = generate_raw_moment_eqs(rn, 2)
 nothing # hide
 ```
-The function [`generate_raw_moment_eqs`](@ref) returns an instance of [`RawMomentEquations`](@ref MomentClosure.RawMomentEquations) that contains a [`ModelingToolkit.System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) composed of all the moment equations (accessed by `raw_eqs.odes`).
+The function [`generate_raw_moment_eqs`](@ref) returns an instance of [`RawMomentEquations`](@ref MomentClosure.RawMomentEquations) that contains a [`ModelingToolkit.System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) composed of all the moment equations (accessed by `get_odes(raw_eqs)`).
 
 We can use [Latexify](https://github.com/korsbo/Latexify.jl) to look at the generated moment equations:
 ```@example main
@@ -132,7 +132,7 @@ u0map = [:X => 1, :Y => 1]
 oprob = ODEProblem(closed_raw_eqs, u0map, tspan, pmap)
 nothing # hide
 ```
-Finally, we have everything we need to solve the raw moment equations which can be done using any ODE solver [implemented within DifferentialEquations.jl](https://docs.sciml.ai/Catalyst/stable/model_simulation/simulation_introduction/#simulation_intro_solver_options). We choose the commonly used `Tsit5()` solver and then [plot](https://diffeq.sciml.ai/stable/basics/plot/#plot) the obtained mean molecule numbers:
+Finally, we have everything we need to solve the raw moment equations which can be done using any ODE solver [implemented within DifferentialEquations.jl](https://docs.sciml.ai/Catalyst/stable/model_simulation/simulation_introduction/#simulation_intro_solver_options). We choose the commonly used `Tsit5()` solver and then [plot](https://docs.sciml.ai/DiffEqDocs/stable/basics/plot/#plot) the obtained mean molecule numbers:
 ```@example main
 # loading only the solver-specific library (faster)
 using OrdinaryDiffEqTsit5
@@ -142,11 +142,11 @@ using Plots
 plot(sol, idxs=[1,2], lw=2)
 ```
 
-The obtained moment dynamics show damped oscillations which is the expected averaged behaviour of the Brusselator in a vast swathe of parameter space [1]. However, to establish more clearly how well a second order moment expansion with normal moment closure performs for this system and this specific set of parameters, we can compare the resulting moment trajectories to the true moment estimates obtained using [Gillespie's Stochastic Simulation Algorithm (SSA)](https://en.wikipedia.org/wiki/Gillespie_algorithm).
+The obtained moment dynamics show damped oscillations which is the expected averaged behaviour of the Brusselator in a vast swathe of parameter space [^1]. However, to establish more clearly how well a second order moment expansion with normal moment closure performs for this system and this specific set of parameters, we can compare the resulting moment trajectories to the true moment estimates obtained using [Gillespie's Stochastic Simulation Algorithm (SSA)](https://en.wikipedia.org/wiki/Gillespie_algorithm).
 
 ## Stochastic Simulation
 
-To run the SSA for a given reaction network, we build a [JumpProcesses](https://github.com/SciML/JumpProcesses.jl)  [`JumpProblem`](https://docs.sciml.ai/JumpProcesses/stable/jump_types/#defining_jump_problem) using Gillespie's `Direct` method. Note that other SSA variants are also available, see the [documentation](https://diffeq.sciml.ai/dev/types/jump_types/#Constant-Rate-Jump-Aggregators). Moreover, in order to run many realisations of the jump process, we define a corresponding [`EnsembleProblem`](https://diffeq.sciml.ai/stable/features/ensemble/#ensemble). All of this can be done as follows:
+To run the SSA for a given reaction network, we build a [JumpProcesses](https://github.com/SciML/JumpProcesses.jl)  [`JumpProblem`](https://docs.sciml.ai/JumpProcesses/stable/jump_types/#defining_jump_problem) using Gillespie's `Direct` method. Note that other SSA variants are also available, see the [documentation](https://docs.sciml.ai/JumpProcesses/stable/jump_types/#Jump-Aggregators-for-Exact-Simulation). Moreover, in order to run many realisations of the jump process, we define a corresponding [`EnsembleProblem`](https://docs.sciml.ai/DiffEqDocs/stable/features/ensemble/#ensemble). All of this can be done as follows:
 ```@setup main
 include(joinpath(pkgdir(MomentClosure), "docs", "tutorial_data.jl"))
 ```
@@ -168,7 +168,7 @@ ntraj = DOCS_FULL ? ntraj : 10 # hide
 sol_SSA = solve(ensembleprob, SSAStepper(), saveat=0.1, trajectories=ntraj)
 nothing # hide
 ```
-Now we use the DifferentialEquations [ensemble statistics tools](https://diffeq.sciml.ai/stable/features/ensemble/#Analyzing-an-Ensemble-Experiment) to calculate the SSA mean values and plot them:
+Now we use the DifferentialEquations [ensemble statistics tools](https://docs.sciml.ai/DiffEqDocs/stable/features/ensemble/#Analyzing-an-Ensemble-Experiment) to calculate the SSA mean values and plot them:
 ```@example main
 using SciMLBase.EnsembleAnalysis
 
@@ -179,3 +179,7 @@ plot!(means_SSA, lw=2, labels=["SSA μ₁₀" "SSA μ₀₁"], linestyle=:dash,
 ```
 
 The comparison to the SSA reveals that the second-order moment expansion using normal closure captures the correct qualitative behaviour of the Brusselator and provides reasonably accurate moment estimates given this particular parameter set. Note, however, that moment closure approximations can lead to unphysical results and suffer from numerical instabilities, please see the [Common Issues tutorial](common_issues.md) for more details.
+
+## References
+
+[^1]: D. Schnoerr, G. Sanguinetti, and R. Grima, "Comparison of different moment-closure approximations for stochastic chemical kinetics", The Journal of Chemical Physics 143, 185101 (2015). [https://doi.org/10.1063/1.4934990](https://doi.org/10.1063/1.4934990)
