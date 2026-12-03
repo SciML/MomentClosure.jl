@@ -29,7 +29,8 @@ function cumulants_to_raw_moments(N::Int, max_order::Int; μ = nothing, iv = def
     if isnothing(μ)
         μ = define_μ(iter_all, iv)
     else
-        @assert (μ isa Dict) && length(μ) == length(iter_all) "passed arguments are inconsistent (μ vs N & order)"
+        (μ isa Dict) && length(μ) == length(iter_all) ||
+            throw(ArgumentError("passed arguments are inconsistent (μ vs N & order)"))
     end
 
     K = Dict()
@@ -82,14 +83,14 @@ end
     cumulants_to_central_moments(N::Int, max_order::Int; iv=default_t())
 
 Express all `N`-variate cumulants ``κ`` up to order given by `max_order`
-in terms of raw moments ``M``. Return a Dictionary mapping from
+in terms of central moments ``M``. Return a Dictionary mapping from
 vector ``\\mathbf{i}`` (that indicates the cumulant ``κ_{\\mathbf{i}}``)
 to the corresponding central moment expressions.
 """
 function cumulants_to_central_moments(N::Int, max_order::Int; iv = default_t())
 
     # obtain cumulants up to (m_order)^th order in terms of
-    # central moments using formula from Balakrishan et al. (1998)
+    # central moments using formula from Balakrishnan et al. (1998)
 
     K = Dict()
     M_star = Dict()
@@ -115,7 +116,7 @@ function cumulants_to_central_moments(N::Int, max_order::Int; iv = default_t())
             ind = findall(x -> x != 0, r)[end]
             r_sub = r .- iter_1[ind]
             iter_i = filter(x -> all(x .<= r_sub), iter_all)
-            # find the cumulant \kappa_{\bm{r}}}
+            # find the cumulant \kappa_{\bm{r}}
             suma = 0.0
             for i in iter_i
                 factor = 1.0
@@ -126,7 +127,7 @@ function cumulants_to_central_moments(N::Int, max_order::Int; iv = default_t())
             end
             K[r] = simplify(suma)
 
-            # Find the central moment \M^*_{\bm{r}}
+            # Find the central moment M^*_{\bm{r}}
             suma = 0.0
             for i in iter_i
                 factor = 1.0
@@ -158,7 +159,6 @@ function raw_to_central_moments(N::Int, order::Int; μ = nothing, bernoulli = fa
 
     iter_all = construct_iter_all(N, order)
     iter_μ = filter(x -> sum(x) == 1, iter_all)
-    M = define_M(iter_all, iv)
     if isnothing(μ)
         μ = define_μ(iter_all, iv)
     elseif !(μ isa Dict) || length(μ) != length(iter_all)

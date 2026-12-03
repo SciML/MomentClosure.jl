@@ -20,7 +20,7 @@ function conditional_derivative_matching(
     # the form we use in the end when solving the ODEs
     closure_μ_exp = OrderedDict()
 
-    ### perform conditional gaussian closure on raw moments μ ###
+    ### perform conditional derivative matching on raw moments μ ###
 
     # by nonbernoulli we denote moments which cannot be written in the conditional form
     nonbernoulli_iters = filter(x -> sum(x[binary_vars]) == 0, sys.iter_all)
@@ -36,18 +36,18 @@ function conditional_derivative_matching(
 
         for iter in iters_to_close(iter_order, binary_vars)
 
-            # Two cases: (i) conditional (⟨gp^j⟩=⟨p^j|g=1⟩⟨g⟩) or (ii) basic non bernoulli (⟨p^j⟩)"
+            # Two cases: (i) conditional (⟨gp^j⟩=⟨p^j|g=1⟩⟨g⟩) or (ii) basic non bernoulli (⟨p^j⟩)
             # Here g is a bernoulli variable (e.g gene state), p is any other stochastic variable (e.g no. of proteins)
             if sum(iter[binary_vars]) > 0
                 # Case (i): ⟨gp^j⟩=⟨p^j|g=1⟩⟨g⟩
                 # boils down to manipulation on indices:
                 # 1. ignore the bernoulli variable state and write ⟨gp^j⟩ as μ₀ⱼ
-                # 2. perform derivative matching on μ₀ⱼ (assuming cumulant κ₀ⱼ = 0) and multiply by ⟨g⟩ = μ₁₀
+                # 2. perform derivative matching on μ₀ⱼ and multiply by ⟨g⟩ = μ₁₀
                 # 3. add back bernoulli variable indices, for example:
                 #   moment ⟨gp^3⟩ = ⟨p^3|g=1⟩⟨g⟩
                 # i)  ⟨gp^3⟩ = μ₁₃ -> μ₀₃
-                # ii) μ₀₃ = 3μ₀₂²*μ₀₁-2μ₀₁^3
-                # iii) 3μ₀₂²*μ₀₁-2μ₀₁^3 -> 3μ₁₂²*μ₁₁-2μ₁₁^3
+                # ii) μ₀₃ = μ₀₂^3/μ₀₁^3
+                # iii) μ₁₃ = μ₁₀*(μ₁₂/μ₁₀)^3/(μ₁₁/μ₁₀)^3 = μ₁₀*μ₁₂^3/μ₁₁^3
 
                 # step 1
                 bernoulli_iter = fill(0, N)
@@ -79,8 +79,6 @@ function conditional_derivative_matching(
 
                 # step 3
                 iter_conditional = filter(x -> 0 < sum(x) <= sum(r), nonbernoulli_iters)
-                #conditional_sub = Dict([Pair(μ[iter], μ[iter.+bernoulli_iter]/μ[bernoulli_iter])
-                #                       for iter in iter_conditional])
                 conditional_sub = Dict(
                     [
                         Pair(μ[iter], μ[iter .+ bernoulli_iter] * μ[bernoulli_iter]^-1)

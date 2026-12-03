@@ -38,7 +38,7 @@ function conditional_gaussian_closure(
 
         for iter in iters_to_close(iter_order, binary_vars)
 
-            # Two cases: (i) conditional (⟨gp^j⟩=⟨p^j|g=1⟩⟨g⟩) or (ii) basic non bernoulli (⟨p^j⟩)"
+            # Two cases: (i) conditional (⟨gp^j⟩=⟨p^j|g=1⟩⟨g⟩) or (ii) basic non bernoulli (⟨p^j⟩)
             # Here g is a bernoulli variable (e.g gene state), p is any other stochastic variable (e.g no. of proteins)
             if sum(iter[binary_vars]) > 0
                 # Case (i): ⟨gp^j⟩=⟨p^j|g=1⟩⟨g⟩
@@ -48,8 +48,8 @@ function conditional_gaussian_closure(
                 # 3. add back bernoulli variable indices, for example:
                 #   moment ⟨gp^3⟩ = ⟨p^3|g=1⟩⟨g⟩
                 # i)  ⟨gp^3⟩ = μ₁₃ -> μ₀₃
-                # ii) μ₀₃ = 3μ₀₂²*μ₀₁-2μ₀₁^3
-                # iii) 3μ₀₂²*μ₀₁-2μ₀₁^3 -> 3μ₁₂²*μ₁₁-2μ₁₁^3
+                # ii) μ₀₃ = 3μ₀₂*μ₀₁-2μ₀₁^3
+                # iii) μ₁₃ = μ₁₀*(3(μ₁₂/μ₁₀)*(μ₁₁/μ₁₀)-2(μ₁₁/μ₁₀)^3) = 3μ₁₂*μ₁₁/μ₁₀ - 2μ₁₁^3/μ₁₀^2
 
                 # step 1
                 bernoulli_iter = fill(0, N)
@@ -67,12 +67,6 @@ function conditional_gaussian_closure(
 
                 # step 3
                 iter_conditional = filter(x -> 0 < sum(x) <= sum(r), nonbernoulli_iters)
-                conditional_sub = Dict(
-                    [
-                        Pair(μ[iter], μ[iter .+ bernoulli_iter] / μ[bernoulli_iter])
-                            for iter in iter_conditional
-                    ]
-                )
                 conditional_sub = Dict(
                     [
                         Pair(μ[iter], μ[iter .+ bernoulli_iter] * μ[bernoulli_iter]^-1)

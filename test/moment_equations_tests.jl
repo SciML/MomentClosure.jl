@@ -1,7 +1,7 @@
 using MomentClosure
 using MomentClosure: expected_coeff, expand_mod
 using Symbolics: value, simplify, expand
-import Distributions: Geometric
+import Distributions: Bernoulli, Geometric
 using Catalyst
 using Test
 using ModelingToolkit: t_nounits as t, D_nounits as D
@@ -24,8 +24,10 @@ end
 m = rand(Geometric(p))
 @test isequal(expand_mod(expected_coeff(m, 1)), p^-1 - 1)
 @test isequal(expand_mod(expected_coeff(m, 3)), expand(-1 + 7 / p - 12 / p^2 + 6 / p^3))
-@register_symbolic Bernoulli(p)
-@test_throws AssertionError expected_coeff(rand(Bernoulli(p)), 1)
+if parentmodule(which(Bernoulli, Tuple{Num})) === parentmodule(Bernoulli)
+    @register_symbolic Bernoulli(p)
+end
+@test_throws ArgumentError expected_coeff(rand(Bernoulli(p)), 1)
 @test isequal(expected_coeff(m - 1, 0), 1)
 
 # --- check random stoichiometry ---

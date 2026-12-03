@@ -192,7 +192,8 @@ Here, `moment_type` specifies the type of moments to be computed: available opti
 """
 function get_moments_FSP(sol::ODESolution, order::Int, moment_type::String)
 
-    @assert any(moment_type .== ["raw", "central", "cumulant"]) "Moment type " * moment_type * " does not exist"
+    moment_type in ("raw", "central", "cumulant") ||
+        throw(ArgumentError("Moment type " * moment_type * " does not exist"))
 
     state_space = size(sol)[1:(end - 1)]
     N = length(state_space)
@@ -270,7 +271,8 @@ function deterministic_IC(u0map::AbstractArray{<:Pair}, sys::MomentEquations)
     inds_sys = sortperm(species_sys)
     species_sys = species_sys[inds_sys]
 
-    @assert isequal(species_u0, species_sys) error("The passed IC vector is inconsistent with the species in the system")
+    isequal(species_u0, species_sys) ||
+        throw(ArgumentError("The passed IC vector is inconsistent with the species in the system"))
 
     vals_u0 = last.(u0map)[inds_u0]
     idx_sys = last.(smap)[inds_sys]
@@ -283,7 +285,8 @@ function deterministic_IC(u0::AbstractVector{<:Real}, eqs::MomentEquations)
 
     sys = eqs isa ClosedMomentEquations ? eqs.open_eqs : eqs
     N = sys.N
-    @assert N == length(u0) error("The passed IC vector is inconsistent with the species in the system")
+    N == length(u0) ||
+        throw(ArgumentError("The passed IC vector is inconsistent with the species in the system"))
 
     μ_map = [sys.μ[iter] => u0[i] for (i, iter) in enumerate(sys.iter_1)]
 

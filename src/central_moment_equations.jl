@@ -2,18 +2,8 @@
    equations for any chemical reaction network with any type of
    (infinitely differentiable) propensities up to arbitrary order =#
 
-function fact(i)
-
-    #= Calculate a multi-variate factorial of moment vector i,
-       i.e., if i=(a, b, c), then fact(i) = a!b!c! =#
-
-    fact = 1
-    for j in i
-        fact *= factorial(j)
-    end
-    return fact
-
-end
+# Multivariate factorial of a moment index i, e.g. i = (a, b, c) gives a!b!c!
+multi_factorial(i) = prod(factorial, i; init = 1)
 
 """
     generate_central_moment_eqs(rn::ReactionSystem, m_order::Int, q_order::Int=0;
@@ -132,7 +122,7 @@ function generate_central_moment_eqs(
     for r in 1:R
         suma = 0
         for j in iter_all
-            suma = suma + Da[r][j] * M[j] * 1 // fact(j)
+            suma = suma + Da[r][j] * M[j] * 1 // multi_factorial(j)
             # here // gives fractions (otherwise it's a float number)
         end
 
@@ -164,7 +154,7 @@ function generate_central_moment_eqs(
                 iter_k = filter(x -> sum(x) <= q_order - sum(j), iter_all)
                 suma = 0.0
                 for k in iter_k
-                    suma += Da[r][k] * M[j .+ k] * 1 // fact(k)
+                    suma += Da[r][k] * M[j .+ k] * 1 // multi_factorial(k)
                 end
                 dM[i] += factor_j * suma
             end

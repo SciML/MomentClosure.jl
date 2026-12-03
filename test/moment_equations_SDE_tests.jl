@@ -85,13 +85,12 @@ for order in 2:10
             (j >= 2 ? j * (j - 1) * (c1 * (μ[(i + 2, j - 1)] - μ[(i + 1, j - 1)]) + c2 * μ[(i + 1, j - 2)]) : 0)
     )
     analytic_moment_eqs = [D(μ[iter]) ~ expand(rhs(iter...)) for iter in vcat(rn_moments.iter_1, rn_moments.iter_m)]
-    isequal(analytic_moment_eqs[1], get_eqs(rn_moments)[1])
     @test isequal(analytic_moment_eqs, get_eqs(rn_moments))
 end
 
 raw_eqs = generate_raw_moment_eqs(rn, 2, langevin = true, combinatoric_ratelaws = false)
 central_eqs = generate_central_moment_eqs(rn, 2, langevin = true, combinatoric_ratelaws = false)
-μ = define_μ(2, 4); M = define_μ(2, 4)
+μ = define_μ(2, 4)
 central_to_raw = central_to_raw_moments(2, 4)
 subdict = Dict(μ[iter] => central_to_raw[iter] for iter in filter(x -> sum(x) > 1, raw_eqs.iter_all))
 

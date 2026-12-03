@@ -1,12 +1,3 @@
-function multi_factorial(a)
-
-    # function to compute multivariate factorials of the form
-    # \bm{i!} = i_1!i_2!...i_N!
-
-    return prod([factorial(b) for b in a])
-
-end
-
 function gamma_factorial(a, i)
 
     # function to compute gamma factors of the form
@@ -46,15 +37,6 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
     # starting with symbolic α initially and substituting the respective
     # central/raw moments after the expressions are simplified
 
-    #iter = Iterators.product(fill(1:N, 2)...)
-    #α = define_temp_vars(:α, vcat(iter...))
-    #x = define_temp_vars(:x, 1:N)
-
-    #αs = Matrix{typeof(α[1])}(undef, N, N)
-    #for (ind, (i,j)) in enumerate(iter)
-    #    αs[i, j] = α[ind]
-    #end
-
     @variables αs[1:N, 1:N]
     @variables x[1:N]
 
@@ -84,12 +66,9 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
         eᵢ = sys.iter_1[i]
         for j in (i + 1):N
             eⱼ = sys.iter_1[j]
-            #symbolic_sub[αs[i, j]] = M[eᵢ .+ eⱼ] * μ[eᵢ] * μ[eⱼ] / M[2 .* eᵢ] / M[2 .* eⱼ]
             symbolic_sub[αs[i, j]] = M[eᵢ .+ eⱼ] * μ[eᵢ] * μ[eⱼ] * M[2 .* eᵢ]^-1 * M[2 .* eⱼ]^-1
         end
-        #symbolic_sub[x[i]] = μ[eᵢ]^2 / M[2 .* eᵢ]
         symbolic_sub[x[i]] = μ[eᵢ]^2 * M[2 .* eᵢ]^-1
-        #β[i] = M[2 .* eᵢ] / μ[eᵢ]
         β[i] = M[2 .* eᵢ] * μ[eᵢ]^-1
 
     end
@@ -117,7 +96,6 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
 
         multif_iter = multi_factorial(iter)
         for k in iter_k
-            #factor1 = multif_iter / prod([multi_factorial(k_i) for k_i in k])
             factor1 = multif_iter * prod([multi_factorial(k_i) for k_i in k])^-1
             factor2 = 1.0
             for a in 1:N
@@ -178,12 +156,6 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
     else
         raw_to_central = raw_to_central_moments(N, 2; iv)
         M_to_μ = [M[i] => raw_to_central[i] for i in filter(x -> sum(x) == 2, sys.iter_all)]
-
-        # variance of bernoulli variable is expressed in terms of its mean
-        #for ind in binary_vars
-        #        eᵢ = sys.iter_1[ind]
-        #        push!(M_to_μ, M[2 .* eᵢ] => μ[eᵢ] - μ[eᵢ]^2)
-        #    end
 
         for i in sys.iter_q
             closure_exp[sys.μ[i]] = substitute(μ[i], M_to_μ)

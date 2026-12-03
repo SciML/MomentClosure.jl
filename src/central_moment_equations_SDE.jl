@@ -63,7 +63,7 @@ function generate_central_moment_eqs(
 
     eqs = Equation[]
     for i in 1:N
-        poly = sum(Df[i][j] * M[j] * (1 // fact(j)) for j in iter_all)
+        poly = sum(Df[i][j] * M[j] * (1 // multi_factorial(j)) for j in iter_all)
         push!(eqs, Differential(iv)(μ[iter_1[i]]) ~ expand(poly))
     end
 
@@ -77,8 +77,8 @@ function generate_central_moment_eqs(
             iszero(iter[i]) ? continue :
                 gradf = iter[i]
             gradh = iter .- iter_1[i]
-            term1 += sum(gradf * Df[i][j] * M[gradh .+ j] * (1 // fact(j)) for j in iterq1)
-            term1 -= sum(gradf * Df[i][j] * M[gradh] * M[j] * (1 // fact(j)) for j in iter_all)
+            term1 += sum(gradf * Df[i][j] * M[gradh .+ j] * (1 // multi_factorial(j)) for j in iterq1)
+            term1 -= sum(gradf * Df[i][j] * M[gradh] * M[j] * (1 // multi_factorial(j)) for j in iter_all)
         end
 
         term2 = 0
@@ -88,7 +88,7 @@ function generate_central_moment_eqs(
                     hji = iter .- (iter_1[i] .+ iter_1[j])
                 hji_factor = i == j ? iter[i] * (iter[i] - 1) : iter[i] * iter[j]
 
-                term2 += hji_factor * sum(Dg[i, j][k] * M[hji .+ k] * (1 // fact(k)) for k in iterq2)
+                term2 += hji_factor * sum(Dg[i, j][k] * M[hji .+ k] * (1 // multi_factorial(k)) for k in iterq2)
             end
         end
 

@@ -12,7 +12,7 @@ Notes:
 - `rn_nonlinear` and `rn_linear` must be *identical* in layout in order to be interpreted correctly, and the
   nonlinear reactions contained in `rn_nonlinear` must all be linearised in `rn_linear` with rate coefficients
   updated accordingly. Although this requires a lot of manual input, automating the linearisation further is
-  difficult due to arbitrary choices that may be mane in constructing the reaction networks.
+  difficult due to arbitrary choices that may be made in constructing the reaction networks.
 - `binary_vars` *must* be specified as an array of indices of all species
   (as in [`Catalyst.speciesmap`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.speciesmap))
   whose molecule number is a Bernoulli variable. Note that `rn_nonlinear`
@@ -35,17 +35,21 @@ function linear_mapping_approximation(
     # check that all necessary information is provided and that LMA is applicable on the given nonlinear system
 
     # TODO: add further checks that both rn_nonlinear and rn_linear have reactions ordered identically
-    @assert !isempty(binary_vars) "LMA does not work if there are no binary species"
+    isempty(binary_vars) && throw(ArgumentError("LMA does not work if there are no binary species"))
     submat = substoichmat(rn_nonlinear)'
     no_substrates = vcat(sum(submat, dims = 2)...)
     no_binary = vcat(sum(submat[:, binary_vars], dims = 2)...)
     nonlinear_rs_inds = findall(no_substrates .> 1)
-    @assert all(x == 1 for x in no_binary[nonlinear_rs_inds]) "non-linear reactions must involve one type of binary species"
-    @assert all(submat[nonlinear_rs_inds, binary_vars] .< 2) "cannot have more than 1 molecules of each binary species"
-    @assert all(sum(substoichmat(rn_linear), dims = 1) .<= 1) "the linear network cannot contain nonlinear reactions"
+    all(x == 1 for x in no_binary[nonlinear_rs_inds]) ||
+        throw(ArgumentError("non-linear reactions must involve one type of binary species"))
+    all(submat[nonlinear_rs_inds, binary_vars] .< 2) ||
+        throw(ArgumentError("cannot have more than 1 molecules of each binary species"))
+    all(sum(substoichmat(rn_linear), dims = 1) .<= 1) ||
+        throw(ArgumentError("the linear network cannot contain nonlinear reactions"))
 
     linearised_rs = reactions(rn_linear)[nonlinear_rs_inds]
-    @assert all(!reaction.only_use_rate for reaction in linearised_rs) "linearised nonlinear reactions must follow the law of mass action (defining reactions using Catalyst's →)"
+    all(!reaction.only_use_rate for reaction in linearised_rs) ||
+        throw(ArgumentError("linearised nonlinear reactions must follow the law of mass action (defining reactions using Catalyst's →)"))
     coeffs = (reaction.rate for reaction in linearised_rs)
 
     # apply LMA: substitute reaction parameters in the linear network moment equations to reflect

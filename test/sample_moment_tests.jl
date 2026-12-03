@@ -1,8 +1,10 @@
 using MomentClosure
 using MomentClosure: gen_iter
-using SciMLBase: DiscreteProblem, EnsembleProblem
-using SciMLBase.EnsembleAnalysis, JumpProcesses
-using Test
+using SciMLBase: DiscreteProblem, EnsembleProblem, ODEProblem
+using SciMLBase.EnsembleAnalysis, JumpProcesses, OrdinaryDiffEqTsit5
+using Random, Test
+
+# --- Moments from SSA trajectories ---
 
 # default SIR model example from JumpProcesses
 substoich = [
@@ -19,6 +21,7 @@ maj = MassActionJump(substoich, netstoich; param_idxs = pidxs)
 u₀ = [9, 1, 0]
 tspan = (0.0, 50.0)
 dprob = DiscreteProblem(u₀, tspan, p)
+Random.seed!(1)
 jprob = JumpProblem(dprob, Direct(), maj, save_positions = (false, false))
 sol = solve(EnsembleProblem(jprob), saveat = 25.0, SSAStepper(), trajectories = 200)
 
@@ -47,3 +50,42 @@ inds = [ind .* 2 for ind in inds]
 
 @test all(isapprox(μ[i], κ[i]) for i in gen_iter(3, 1))
 @test all(isapprox(M[i], κ[i]) for i in gen_iter(3, 2))
+
+μ_3 = get_raw_moments(sol, 3)
+M_3 = get_central_moments(sol, 3)
+κ_3 = get_cumulants(sol, 3)
+for j in 1:3
+    states = [traj.u[j] for traj in sol.u]
+    @test μ_3[(2, 1, 0)][j] ≈ sum(u[1]^2 * u[2] for u in states) / length(states)
+    @test μ_3[(0, 1, 2)][j] ≈ sum(u[2] * u[3]^2 for u in states) / length(states)
+end
+@test all(isapprox(κ_3[i], M_3[i], atol = 1.0e-8) for i in gen_iter(3, 3))
+
+# --- Moments from the Finite State Projection (FSP) ---
+
+fsp_solution(P) = solve(ODEProblem((du, u, p, t) -> du .= 0, P, (0.0, 1.0)), Tsit5())
+
+# get the empirical distribution from the SSA
+P = zeros(11, 11, 11)  # S, I, R ∈ 0:10
+for traj in sol.u
+    P[(traj.u[end] .+ 1)...] += 1 / length(sol.u)
+end
+sol_FSP = fsp_solution(P)
+for (type, sample) in (("raw", μ_3), ("central", M_3), ("cumulant", κ_3))
+    fsp = get_moments_FSP(sol_FSP, 3, type)
+    @test all(isapprox(fsp[i][end], sample[i][end], atol = 1.0e-8) for i in union(gen_iter(3, 2), gen_iter(3, 3)))
+end
+
+# initial distribution with mass 1/2 at 0 and 2:
+# M₁ = 0, M₂ = 1, M₃ = 0, M₄ = 1,
+# κ₁ = mean = 1, κ₂ = 1, κ₃ = 0, κ₄ = M₄ - 3M₂² = -2
+sol_FSP = fsp_solution([0.5, 0.0, 0.5])
+central = get_moments_FSP(sol_FSP, 4, "central")
+cumulants = get_moments_FSP(sol_FSP, 4, "cumulant")
+@test [central[(i,)][end] for i in 1:4] ≈ [0, 1, 0, 1] atol = 1.0e-12
+@test [cumulants[(i,)][end] for i in 1:4] ≈ [1, 1, 0, -2] atol = 1.0e-12
+@test_throws ArgumentError get_moments_FSP(sol_FSP, 2, "mixed")
+
+# check for overflow
+P = zeros(2000); P[end] = 1.0
+@test get_moments_FSP(fsp_solution(P), 6, "raw")[(6,)][end] ≈ 1999.0^6

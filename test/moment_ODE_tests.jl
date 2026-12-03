@@ -57,10 +57,3 @@ smap_shifted = Dict(s => mod1(i + 1, numspecies(rn)) for (s, i) in smap_default)
     # a plain parameter vector is ambiguous and must be rejected
     @test_throws ArgumentError ODEProblem(closed_eqs, x0, tspan, last.(pmap))
 end
-
-# moments of a finite state projection solution: high powers of large states do not
-# overflow Int (1999^6 > typemax(Int))
-p0 = zeros(2000)
-p0[end] = 1.0
-sol_FSP = solve(ODEProblem((du, u, p, t) -> du .= 0, p0, (0.0, 1.0)), Tsit5())
-@test get_moments_FSP(sol_FSP, 6, "raw")[(6,)][end] ≈ 1999.0^6

@@ -62,7 +62,7 @@ function derivative_matching(sys::MomentEquations, binary_vars::Array{Int, 1} = 
             # of k equations (k - no. of all lower order moments):
             # C^(m)_(mᵤ) = ∑ᵣ₌₁ᵏ γᵣ * C^(mᵣ)_(mᵤ), s = 1, ..., k
             # where C^(a)_(b) is a product of binomials, so that
-            # C^(a)_(b) = binomial(a₁, b₁)*binomial(a₂, b₂)*...*binomial(a_n, b_n)
+            # C^(a)_(b) = binomial(a₁, b₁)*binomial(a₂, b₂)*...*binomial(aₙ, bₙ)
             # hence for each higher order moment we set up a linear system A*γ=b and solve it
 
             b = [multi_binomial(m, iter_k[i]) for i in 1:length_k]
