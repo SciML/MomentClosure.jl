@@ -175,3 +175,15 @@ by_hand = SDESystem(equations(cle), ν .* permutedims(props .^ (1 // 2)), t, unk
 for gen in (generate_raw_moment_eqs, generate_central_moment_eqs)
     @test isequal(get_eqs(gen(cle, 3)), get_eqs(gen(by_hand, 3)))
 end
+
+# check that numeric coefficients stay exact
+function numbers(x)
+    x = Symbolics.value(x)
+    x isa Number && return Any[x]
+    Symbolics.iscall(x) || return Any[]
+    return reduce(vcat, map(numbers, Symbolics.arguments(x)); init = Any[])
+end
+exact(c) = c isa Integer || (c isa Rational && !isone(denominator(c)))
+for eqs in (generate_raw_moment_eqs(cle, 3), generate_central_moment_eqs(cle, 3), generate_raw_moment_eqs(rn, 3; langevin = true))
+    @test all(exact, reduce(vcat, [numbers(eq.rhs) for eq in get_eqs(eqs)]))
+end

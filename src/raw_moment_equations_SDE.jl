@@ -22,7 +22,7 @@ function generate_raw_moment_eqs(
 
     for i in 1:N
         poly = sum(drift_factors[i][j] * μ[Tuple(drift_powers[i][j])] for j in 1:length(drift_factors[i]))
-        push!(eqs, Differential(iv)(μ[iter_1[i]]) ~ expand(poly))
+        push!(eqs, Differential(iv)(μ[iter_1[i]]) ~ tidy_numbers(expand(poly)))
     end
 
     for iter in iter_m
@@ -51,7 +51,7 @@ function generate_raw_moment_eqs(
             end
         end
 
-        push!(eqs, Differential(iv)(μ[iter]) ~ expand(term1 + term2 / 2))
+        push!(eqs, Differential(iv)(μ[iter]) ~ tidy_numbers(expand(term1 + term2 / 2)))
     end
 
     odename = Symbol(name, "_raw_moment_eqs_m", m_order)

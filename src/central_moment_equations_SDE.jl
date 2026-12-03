@@ -64,7 +64,7 @@ function generate_central_moment_eqs(
     eqs = Equation[]
     for i in 1:N
         poly = sum(Df[i][j] * M[j] * (1 // multi_factorial(j)) for j in iter_all)
-        push!(eqs, Differential(iv)(μ[iter_1[i]]) ~ expand(poly))
+        push!(eqs, Differential(iv)(μ[iter_1[i]]) ~ tidy_numbers(expand(poly)))
     end
 
     for iter in iter_m
@@ -92,7 +92,7 @@ function generate_central_moment_eqs(
             end
         end
 
-        push!(eqs, Differential(iv)(M[iter]) ~ expand(term1 + term2 / 2))
+        push!(eqs, Differential(iv)(M[iter]) ~ tidy_numbers(expand(term1 + term2 / 2)))
 
     end
 

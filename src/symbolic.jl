@@ -57,7 +57,7 @@ function split_numeric_factor(d)
         c1 = first(split_numeric_factor(first(sorted_arguments(d))))
         g = c1 < 0 ? -reduce(gcd, cs) : reduce(gcd, cs)
         isone(g) && return 1, d
-        return g, tidy_rationals(value(sum(exact_div(t, g) for t in arguments(d))))
+        return g, tidy_numbers(value(sum(exact_div(t, g) for t in arguments(d))))
     end
     ismul(d) || return 1, d
     c, rest = 1, 1
@@ -75,9 +75,14 @@ function exact_div(a, b)
     return b isa Union{Integer, Rational} ? a * (1 // b) : a / b
 end
 
-# Replace whole-number rationals by integers (2//1 → 2)
-int_rational(x) = (v = value(x); v isa Rational && isone(denominator(v)) ? numerator(v) : nothing)
-const tidy_rationals = Prewalk(PassThrough(int_rational))
+# Replace whole-number rationals and floats by integers (2//1 → 2, 2.0 → 2)
+function int_number(x)
+    v = value(x)
+    v isa Rational && isone(denominator(v)) && return numerator(v)
+    v isa AbstractFloat && isinteger(v) && abs(v) <= maxintfloat(Float64) && return Int(v)
+    return nothing
+end
+const tidy_numbers = Prewalk(PassThrough(int_number))
 
 """
     collect_moments(expr, moments)
@@ -101,11 +106,12 @@ function collect_moments(expr, moments)
     out = 0
     for ((m, d), c) in groups
         _iszero(c) && continue
-        c = c isa BasicSymbolic ? tidy_rationals(c) : something(int_rational(c), c)
-        # take an integer common factor out of a coefficient sum: (2a + 2b) → 2(a + b)
-        k, c_sym = isadd(c) ? split_numeric_factor(c) : (1, c)
-        k isa Integer || ((k, c_sym) = (1, c))
-        out += k * exact_div(c_sym * m, d)
+        c = c isa BasicSymbolic ? tidy_numbers(c) : something(int_number(c), c)
+        # take a numeric factor k out of the coefficient, c = k * c_sym, and move its denominator
+        # under d: (2a + 2b) → 2(a + b), ((-1//2)*a*m) / Ω² → (-a*m) / (2Ω²)
+        k, c_sym = split_numeric_factor(c)
+        k isa Union{Integer, Rational} || ((k, c_sym) = (1, c))
+        out += exact_div(numerator(k) * c_sym * m, denominator(k) * d)
     end
     return value(out)
 end
