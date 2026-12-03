@@ -158,3 +158,20 @@ reordered = SDESystem([D(y) ~ -b * y, D(x) ~ a - b * x], [0, 0], t, [x, y], [a, 
 μ = generate_raw_moment_eqs(reordered, 1).μ
 @test isequal(get_eqs(generate_raw_moment_eqs(reordered, 1)), [D(μ[1, 0]) ~ a - b * μ[1, 0], D(μ[0, 1]) ~ -b * μ[0, 1]])
 @test isequal(get_eqs(generate_central_moment_eqs(reordered, 1)), [D(μ[1, 0]) ~ a - b * μ[1, 0], D(μ[0, 1]) ~ -b * μ[0, 1]])
+
+# Catalyst's chemical Langevin equation writes the noise as ν⋅sqrt(|a|):
+# an SDE with noise manually written as ν⋅a^(1//2) should give the same moment equations
+rn = @reaction_network begin
+    @combinatoric_ratelaws false
+    (α, β), X + X <--> Y
+    (γ, δ), 0 <--> Y
+    (ε, ζ), 0 <--> X
+end
+@unpack X, Y, α, β, γ, δ, ε, ζ = rn
+cle = sde_model(rn)
+props = [α * X^2, β * Y, γ, δ * Y, ε, ζ * X]
+ν = [-2 2 0 0 1 -1; 1 -1 1 -1 0 0]
+by_hand = SDESystem(equations(cle), ν .* permutedims(props .^ (1 // 2)), t, unknowns(cle), parameters(cle); name = :manual)
+for gen in (generate_raw_moment_eqs, generate_central_moment_eqs)
+    @test isequal(get_eqs(gen(cle, 3)), get_eqs(gen(by_hand, 3)))
+end

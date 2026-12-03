@@ -65,11 +65,22 @@ end
 
 Given an SDE [`System`](https://docs.sciml.ai/ModelingToolkit/stable/systems/System/),
 return the [`RawMomentEquations`](@ref) of the system generated up to `m_order`.
+
+# Notes
+- Noise terms of the form ``ν\\sqrt{|a|}``, which `Catalyst.sde_model` adds for the
+  chemical Langevin equation by default, are supported by replacing ``|a|`` with ``a``,
+  which assumes that the propensities ``a`` are non-negative.
 """
 function generate_raw_moment_eqs(sys::System, m_order::Int)
     eqs, noise, vars, iv = sde_parts(sys)
     return generate_raw_moment_eqs(eqs, noise, m_order, vars, nameof(sys), parameters(sys), iv)
 end
+
+# Rewrite sqrt(|a|) and sqrt(a) as a^(1//2) so that (a^(1//2))^2 = a.
+# Dropping |·| assumes a ≥ 0, as for the propensities of a chemical Langevin equation.
+const polynomial_sqrt = Prewalk(
+    PassThrough(Chain([@rule(sqrt(abs(~a)) => (~a)^(1 // 2)), @rule(sqrt(~a) => (~a)^(1 // 2))]))
+)
 
 # Drift equations, noise matrix, state variables and time variable of an SDE System
 function sde_parts(sys::System)
@@ -81,6 +92,8 @@ function sde_parts(sys::System)
     if noise isa AbstractVector
         noise = Num[i == j ? noise[i] : 0 for i in eachindex(noise), j in eachindex(noise)]
     end
+    # Ensure ν⋅sqrt(|a|) becomes ν⋅sqrt(a), so that GGᵀ = ν²⋅a is polynomial
+    noise = Num.(polynomial_sqrt.(value.(noise)))
     # order the equations and noise rows as the unknowns, which then index the moments
     vars = unknowns(sys)
     lhs = [derivative_variable(eq.lhs) for eq in equations(sys)]

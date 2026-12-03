@@ -107,6 +107,11 @@ end
 
 Given an SDE [`System`](https://docs.sciml.ai/ModelingToolkit/stable/systems/System/),
 return the [`CentralMomentEquations`](@ref) of the system generated up to `m_order`.
+
+# Notes
+- Noise terms of the form ``ν\\sqrt{|a|}``, which `Catalyst.sde_model` adds for the
+  chemical Langevin equation by default, are supported by replacing ``|a|`` with ``a``,
+  which assumes that the propensities ``a`` are non-negative.
 """
 function generate_central_moment_eqs(sys::System, m_order::Int, q_order::Int = 0)
     eqs, noise, vars, iv = sde_parts(sys)
