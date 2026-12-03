@@ -91,6 +91,12 @@ expr2 = simplify(value.(expr2))
 @test unknowns(sys) isa Vector{<:Symbolics.BasicSymbolic}
 @test get_ps(sys) isa Vector{<:Symbolics.BasicSymbolic}
 
+# the unknowns of open moment equations are the moments up to m_order
+@test sys.q_order > sys.m_order
+@test isequal(unknowns(sys), [sys.μ[i] for i in vcat(sys.iter_1, sys.iter_m)])
+sys_central = generate_central_moment_eqs(rn, 2)
+@test isequal(unknowns(sys_central), vcat([sys_central.μ[i] for i in sys_central.iter_1], [sys_central.M[i] for i in sys_central.iter_m]))
+
 # corner case - a linear propensity with rate coefficient 1
 rn = @reaction_network begin
     1, X → 0

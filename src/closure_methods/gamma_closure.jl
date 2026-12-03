@@ -199,11 +199,7 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
             delete!(closure, moments[i])
         end
 
-        if sys isa RawMomentEquations
-            vars = extract_variables(closed_eqs, sys.μ)
-        else
-            vars = extract_variables(closed_eqs, sys.μ, sys.M)
-        end
+        vars = lhs_variables(closed_eqs)
 
         odename = Symbol(nameof(sys), "_gamma_closure")
         odes = System(closed_eqs, get_iv(sys), vars, get_ps(sys); name = odename)

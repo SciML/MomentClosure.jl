@@ -21,6 +21,9 @@ Notes:
   be specified if non-polynomial propensities are included. Note that the expansion
   order ``q`` denotes the highest order of central moments which will be included
   in the ODEs [(due to the Taylor expansion of propensity functions)](@ref central_moment_eqs).
+- The unknowns of the returned system of ODEs are the moments up to order `m_order`. The
+  equations can also contain moments of order up to `q_order`, which can be closed using
+  [`moment_closure`](@ref).
 - if `langevin=true`, instead of the Chemical Master Equation the Chemical Langevin
   Equation (diffusion approximation) is considered, and the moment equations are 
   constructed from the corresponding SDE formulation.
@@ -177,7 +180,7 @@ function generate_central_moment_eqs(
         push!(eqs, D(M[i]) ~ dM[i])
     end
 
-    vars = extract_variables(eqs, μ, M)
+    vars = lhs_variables(eqs)
     odename = Symbol(nameof(rn), "_central_moment_eqs_m", m_order, "_q", q_order)
     odes = System(eqs, iv, vars, get_ps(rn); name = odename)
 

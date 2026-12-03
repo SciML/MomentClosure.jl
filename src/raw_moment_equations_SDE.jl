@@ -55,7 +55,7 @@ function generate_raw_moment_eqs(
     end
 
     odename = Symbol(name, "_raw_moment_eqs_m", m_order)
-    odes = System(eqs, iv, extract_variables(eqs, μ), ps; name = odename)
+    odes = System(eqs, iv, lhs_variables(eqs), ps; name = odename)
 
     return RawMomentEquations(odes, smap, μ, N, m_order, q_order, iter_all, iter_m, iter_q, iter_1)
 end

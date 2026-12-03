@@ -12,6 +12,9 @@ Notes:
   determined from the given polynomial form of the propensity functions, see the
   [tutorial](@ref main_tutorial) and the [theory section](@ref raw_moment_eqs) for
   more details on how `q_order` is obtained.
+- The unknowns of the returned system of ODEs are the moments up to order `m_order`. The
+  equations can also contain moments of order up to `q_order`, which can be closed using
+  [`moment_closure`](@ref).
 - if `langevin=true`, instead of the Chemical Master Equation the Chemical Langevin
   Equation (diffusion approximation) is considered, and the moment equations are
   constructed from the corresponding SDE formulation.
@@ -100,7 +103,7 @@ function generate_raw_moment_eqs(
         push!(eqs, D(μ[i]) ~ dμ[i])
     end
 
-    vars = extract_variables(eqs, μ)
+    vars = lhs_variables(eqs)
     odename = Symbol(nameof(rn), "_raw_moment_eqs_m", m_order)
     odes = System(eqs, iv, vars, get_ps(rn); name = odename)
 

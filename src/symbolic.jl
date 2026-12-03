@@ -153,20 +153,8 @@ define_M(iter::AbstractVector, iv::BasicSymbolic) = define_moments('M', iter, iv
 define_M(iter::AbstractVector, iv::Num = default_t()) = define_M(iter, value(iv))
 define_M(N::Int, order::Int, iv = default_t()) = define_M(construct_iter_all(N, order), iv)
 
-function extract_variables(eqs::Array{Equation, 1}, μ, M = [])
-
-    vars = vcat(values(μ)..., values(M)...)
-    # extract variables from rhs of each equation
-    eq_vars = unique(vcat(get_variables.(eqs)...))
-    # get_variables changes the metadata so have to be careful here...
-    intersect!(vars, eq_vars)
-    # need this as get_variables does not extract var from `Differential(t)(var(t))`
-    diff_vars = derivative_variable.(getproperty.(eqs, :lhs))
-    # filter out the unique ones
-    return unique(vcat(diff_vars, vars))
-    # the correct ordering *should* be preserved
-
-end
+# The unknowns in the system of moment equations (open higher-order moments are not unknowns).
+lhs_variables(eqs::AbstractVector{Equation}) = [derivative_variable(eq.lhs) for eq in eqs]
 
 
 ## Decomposition of polynomial propensities ##

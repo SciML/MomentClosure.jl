@@ -111,11 +111,7 @@ function bernoulli_moment_eqs(sys::MomentEquations, binary_vars::Array{Int, 1})
     iv = get_iv(get_odes(sys))
     ps = get_ps(get_odes(sys))
 
-    if sys isa RawMomentEquations
-        vars = extract_variables(clean_eqs, sys.μ)
-    else
-        vars = extract_variables(clean_eqs, sys.μ, sys.M)
-    end
+    vars = lhs_variables(clean_eqs)
 
     odename = Symbol(nameof(sys), "_bernoulli")
     odes = System(clean_eqs, iv, vars, ps; name = odename)
