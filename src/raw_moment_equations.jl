@@ -48,7 +48,8 @@ function generate_raw_moment_eqs(
 
     if langevin
         drift = S * a
-        diff = Num[S[i, k] * a[k]^(1 // 2) for i in 1:N, k in eachindex(a)]
+        η = noise_scalings(rn)
+        diff = Num[S[i, k] * η[k] * a[k]^(1 // 2) for i in 1:N, k in eachindex(a)]
         n = first.(sort(collect(smap), by = last)) # species in the order set by smap
 
         return generate_raw_moment_eqs(

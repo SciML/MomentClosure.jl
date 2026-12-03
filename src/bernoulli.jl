@@ -44,14 +44,15 @@ function bernoulli_reduce(sys::MomentEquations, binary_vars::Array{Int, 1})
         μ = copy(sys.μ)
         iter_sub = [μ[key] => μ[val] for (key, val) in redundant_iter_sub]
     else
-        μ = define_μ(N, sys.q_order)
+        iv = get_iv(sys)
+        μ = define_μ(N, sys.q_order, iv)
         μ_redundant_sub = [μ[key] => μ[val] for (key, val) in redundant_iter_sub]
 
         clean_iter = setdiff(sys.iter_all[(N + 2):end], redundant_iter)
-        central_to_raw = central_to_raw_moments(N, sys.q_order)
+        central_to_raw = central_to_raw_moments(N, sys.q_order; iv)
         μ_clean_sub = Dict([μ[iter] => central_to_raw[iter] for iter in clean_iter])
 
-        raw_to_central = raw_to_central_moments(N, sys.q_order)
+        raw_to_central = raw_to_central_moments(N, sys.q_order; iv)
         iter_sub = Dict()
         for iter in redundant_iter
             M_temp = raw_to_central[iter]

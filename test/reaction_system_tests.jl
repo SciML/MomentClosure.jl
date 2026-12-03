@@ -50,3 +50,16 @@ for generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
         get_eqs(generate(rn, 2))
     )
 end
+
+# constant species are treated as parameters
+rn_const = @reaction_network begin
+    @parameters C [isconstantspecies = true]
+    k, C --> X
+    d, X --> 0
+end
+@unpack C, k, d = rn_const
+@test isequal(get_stoichiometry(rn_const, speciesmap(rn_const)), [1 -1])
+for generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
+    eqs = generate(rn_const, 2)
+    @test isequal(get_eqs(eqs)[1].rhs, C * k - d * eqs.μ[(1,)])
+end

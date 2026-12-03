@@ -187,3 +187,16 @@ exact(c) = c isa Integer || (c isa Rational && !isone(denominator(c)))
 for eqs in (generate_raw_moment_eqs(cle, 3), generate_central_moment_eqs(cle, 3), generate_raw_moment_eqs(rn, 3; langevin = true))
     @test all(exact, reduce(vcat, [numbers(eq.rhs) for eq in get_eqs(eqs)]))
 end
+
+# noise scaling for SDEs
+rn_scaled = @reaction_network begin
+    @parameters η
+    @default_noise_scaling η
+    (b, d), 0 <--> X
+end
+@unpack η = rn_scaled
+for gen in (generate_raw_moment_eqs, generate_central_moment_eqs)
+    eqs = gen(rn_scaled, 2; langevin = true)
+    @test any(eq -> any(isequal(η), Symbolics.get_variables(eq.rhs)), get_eqs(eqs))
+    @test isequal(get_eqs(eqs), get_eqs(gen(sde_model(rn_scaled), 2)))
+end

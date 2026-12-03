@@ -16,6 +16,10 @@ function propensities(
     return simplify.(jumpratelaw.(reactions(rn); combinatoric_ratelaw = combinatoric_ratelaws))
 end
 
+# Noise scaling for the Chemical Langevin Equation
+noise_scalings(rn::ReactionSystem) =
+    [Catalyst.hasnoisescaling(rx) ? Catalyst.getnoisescaling(rx) : 1 for rx in reactions(rn)]
+
 """
     get_stoichiometry(rn::ReactionSystem, smap::AbstractDict)
 Return the net stoichiometry matrix using the specified mapping of species to their indices.
@@ -33,6 +37,7 @@ function get_stoichiometry(rn::ReactionSystem, smap::AbstractDict)
     fill!(nmat, 0)
     for (k, rx) in pairs(reactions(rn))
         for (spec, coef) in rx.netstoich
+            Catalyst.isconstant(spec) && continue  # constant species are parameters
             nmat[smap[spec], k] = coef
         end
     end
