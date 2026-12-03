@@ -70,7 +70,7 @@ function geometric_raw_moment(p, n::Int)
     # variable following a geometric distribution P(x) = (1-p)ˣp
     # ⟨Xⁿ⟩ = p*Li_{-n}(1-p) (polylogarithm of negative integer simplifies into a nicer sum)
     iszero(n) && return 1
-    suma = 0.0
+    suma = 0
     for i in 0:n
         suma += eulerian_number(n, i) * (1 - p)^(n - i)
         suma = expand(suma)

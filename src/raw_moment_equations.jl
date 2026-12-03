@@ -79,11 +79,11 @@ function generate_raw_moment_eqs(
         for r in 1:numreactions(rn)
             iter_j = filter(x -> all(x .<= i) && sum(x) <= sum(i) - 1, iter_all)
             for j in iter_j
-                factor_j = 1.0
+                factor_j = 1
                 for k in 1:N
                     factor_j *= expected_coeff(S[k, r], i[k] - j[k]) * binomial(i[k], j[k])
                 end
-                suma = 0.0
+                suma = 0
                 for k in 1:length(term_factors[r])
                     suma += term_factors[r][k] * μ[j .+ Tuple(term_powers[r][k])]
                 end

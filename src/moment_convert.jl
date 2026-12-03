@@ -36,7 +36,7 @@ function cumulants_to_raw_moments(N::Int, max_order::Int; μ = nothing, iv = def
     K = Dict()
     μ_star = Dict()
 
-    μ_star[Tuple(fill(0, N))] = 1.0
+    μ_star[Tuple(fill(0, N))] = 1
     for i in 1:N
         eᵢ = iter_1[i]
         K[eᵢ] = μ[eᵢ]
@@ -52,9 +52,9 @@ function cumulants_to_raw_moments(N::Int, max_order::Int; μ = nothing, iv = def
             r_sub = r .- iter_1[ind]
             iter_i = filter(x -> all(x .<= r_sub), iter_all)
 
-            suma = 0.0
+            suma = 0
             for i in iter_i
-                factor = 1.0
+                factor = 1
                 for j in 1:N
                     factor *= binomial(r_sub[j], i[j])
                 end
@@ -62,9 +62,9 @@ function cumulants_to_raw_moments(N::Int, max_order::Int; μ = nothing, iv = def
             end
             K[r] = simplify(suma)
 
-            suma = 0.0
+            suma = 0
             for i in iter_i
-                factor = 1.0
+                factor = 1
                 for j in 1:N
                     factor *= binomial(r_sub[j], i[j])
                 end
@@ -100,11 +100,11 @@ function cumulants_to_central_moments(N::Int, max_order::Int; iv = default_t())
     μ = define_μ(iter_1, iv)
     M = define_M(iter_all, iv)
 
-    M_star[Tuple(zeros(N))] = 1.0
+    M_star[Tuple(zeros(N))] = 1
     for i in 1:N
         eᵢ = iter_1[i]
         K[eᵢ] = μ[eᵢ]
-        M_star[eᵢ] = 0.0
+        M_star[eᵢ] = 0
     end
 
     for order in 2:max_order
@@ -117,9 +117,9 @@ function cumulants_to_central_moments(N::Int, max_order::Int; iv = default_t())
             r_sub = r .- iter_1[ind]
             iter_i = filter(x -> all(x .<= r_sub), iter_all)
             # find the cumulant \kappa_{\bm{r}}
-            suma = 0.0
+            suma = 0
             for i in iter_i
-                factor = 1.0
+                factor = 1
                 for j in 1:N
                     factor *= binomial(r_sub[j], i[j])
                 end
@@ -128,9 +128,9 @@ function cumulants_to_central_moments(N::Int, max_order::Int; iv = default_t())
             K[r] = simplify(suma)
 
             # Find the central moment M^*_{\bm{r}}
-            suma = 0.0
+            suma = 0
             for i in iter_i
-                factor = 1.0
+                factor = 1
                 for j in 1:N
                     factor *= binomial(r_sub[j], i[j])
                 end
@@ -175,7 +175,7 @@ function raw_to_central_moments(N::Int, order::Int; μ = nothing, bernoulli = fa
     for i in iter_all
 
         iter_j = Iterators.filter(x -> all(x .<= i), iter_all)
-        suma = 0.0
+        suma = 0
         for j in iter_j
             term = μ[i .- j]
             for (k, e_k) in zip(1:N, iter_μ)
@@ -205,11 +205,11 @@ function central_to_raw_moments(N::Int, order::Int; iv = default_t())
 
     central_to_raw = Dict()
 
-    central_to_raw[iter_all[1]] = 1.0
+    central_to_raw[iter_all[1]] = 1
     for i in iter_all[2:end]
 
         iter_j = Iterators.filter(x -> all(x .<= i), iter_all)
-        suma = 0.0
+        suma = 0
         for j in iter_j
             term = M[i .- j]
             for (k, e_k) in zip(1:N, iter_μ)

@@ -101,7 +101,7 @@ function collect_moments(expr, moments)
     out = 0
     for ((m, d), c) in groups
         _iszero(c) && continue
-        c = c isa BasicSymbolic ? tidy_rationals(c) : c
+        c = c isa BasicSymbolic ? tidy_rationals(c) : something(int_rational(c), c)
         # take an integer common factor out of a coefficient sum: (2a + 2b) → 2(a + b)
         k, c_sym = isadd(c) ? split_numeric_factor(c) : (1, c)
         k isa Integer || ((k, c_sym) = (1, c))

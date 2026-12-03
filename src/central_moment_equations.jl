@@ -146,13 +146,13 @@ function generate_central_moment_eqs(
         for r in 1:R
             iter_j = filter(x -> all(x .<= i) && sum(x) <= sum(i) - 1, iter_all)
             for j in iter_j
-                factor_j = 1.0
+                factor_j = 1
                 for k in 1:N
                     factor_j *= expected_coeff(S[k, r], i[k] - j[k]) * binomial(i[k], j[k])
                 end
                 # m+1 -> MA_order
                 iter_k = filter(x -> sum(x) <= q_order - sum(j), iter_all)
-                suma = 0.0
+                suma = 0
                 for k in iter_k
                     suma += Da[r][k] * M[j .+ k] * 1 // multi_factorial(k)
                 end

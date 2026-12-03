@@ -3,7 +3,7 @@ function gamma_factorial(a, i)
     # function to compute gamma factors of the form
     # (α)_i = α(α+1)...(α+i-1)
 
-    product = 1.0
+    product = 1
     for j in 1:i
         product *= a + i - j
     end
@@ -92,12 +92,13 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
         end
 
         iter_k = Iterators.product(iters...)
-        suma = 0.0
+        suma = 0
 
         multif_iter = multi_factorial(iter)
         for k in iter_k
-            factor1 = multif_iter * prod([multi_factorial(k_i) for k_i in k])^-1
-            factor2 = 1.0
+            # multinomial coefficient, so the integer division is exact
+            factor1 = multif_iter ÷ prod(multi_factorial(k_i) for k_i in k)
+            factor2 = 1
             for a in 1:N
                 factor2 *= gamma_factorial(α[a, a], k[a][a])
                 for b in (a + 1):N
