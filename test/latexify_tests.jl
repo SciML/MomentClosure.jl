@@ -81,3 +81,18 @@ dμ₁ = MomentClosure.format_moment_eqs(eqs_decimals)[1]
 @test MomentClosure.format_moment_eqs(eqs_decimals)[2] == "dμ₀₁/dt = -μ₀₁"
 closure_decimals = MomentClosure.format_closure(moment_closure(eqs_decimals, "normal"))
 @test !any(occursin(r"μ[₀-₉]+\(t\)", c) for c in closure_decimals)
+
+# a non-default time variable τ
+rn_τ = @reaction_network begin
+    @ivs τ
+    k_on * (1 - g), 0 --> g
+    k_off * P^2, g --> 0
+    k_p * g, 0 --> P
+    γ_p, P --> 0
+end
+closed_τ = moment_closure(generate_raw_moment_eqs(rn_τ, 2), "normal")
+eqs_τ = MomentClosure.format_moment_eqs(closed_τ)
+@test startswith(eqs_τ[1], "dμ₁₀/dτ = ")
+@test !any(occursin("(τ)", s) for s in vcat(eqs_τ, MomentClosure.format_closure(closed_τ)))
+latex_τ = string(latexify(closed_τ))
+@test occursin("d\\tau", latex_τ) && !occursin("\\left( \\tau \\right)", latex_τ)

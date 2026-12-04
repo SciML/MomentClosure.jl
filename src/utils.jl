@@ -303,12 +303,13 @@ function deterministic_IC(u0::AbstractVector{<:Real}, eqs::MomentEquations)
 
 end
 
-# Make the time dependence of the variables in `terms` implicit (`μ₁₀(t)` → `μ₁₀`) and
-# drop the .0 of whole numbers (`2.0` → `2`).
-function format_expr(expr::String, terms...)
+# Make the variable dependence on the time variable `iv` implicit
+# (`μ₁₀(t)` → `μ₁₀`) and drop the .0 of whole numbers (`2.0` → `2`).
+function format_expr(expr::String, iv, terms...)
+    suffix = "(" * string(iv) * ")"
     for term in terms, v in get_variables(term)
         s = string(v)
-        endswith(s, "(t)") && (expr = replace(expr, s => chop(s, tail = 3)))
+        endswith(s, suffix) && (expr = replace(expr, s => chop(s, tail = length(suffix))))
     end
     return replace(expr, r"(?<=\d)\.0(?!\d)" => "")
 end
@@ -330,14 +331,15 @@ function format_moment_eqs(eqs::MomentEquations)
     odes = get_eqs(eqs)
     vars = unknowns(eqs)
     moments = moment_vars(eqs)
+    iv = get_iv(eqs)
     exprs = []
 
     for i in 1:size(odes)[1]
         key = vars[i]
         eq = odes[i].rhs
         eq = collect_moments(eq, moments)
-        expr = "d" * string(key) * "/dt = " * string(eq)
-        push!(exprs, format_expr(expr, key, eq))
+        expr = "d" * string(key) * "/d" * string(iv) * " = " * string(eq)
+        push!(exprs, format_expr(expr, iv, key, eq))
     end
     return exprs
 
@@ -379,7 +381,7 @@ function format_closure(eqs::ClosedMomentEquations; format_all::Bool = false)
         eq = closure[i]
         eq = collect_moments(eq, moments)
         expr = string(i) * " = " * string(eq)
-        push!(exprs, format_expr(expr, i, eq))
+        push!(exprs, format_expr(expr, get_iv(eqs), i, eq))
     end
     return exprs
 end
