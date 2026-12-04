@@ -119,7 +119,7 @@ function derivative_matching(sys::MomentEquations, binary_vars::Array{Int, 1} = 
         for i in sys.iter_q
             closure_exp[sys.M[i]] = raw_to_central[i]
             expr = simplify(central_to_raw[i] - sys.M[i])
-            closure_M[sys.M[i]] = simplify(closure[μ_symbolic[i]] - expr)
+            closure_M[sys.M[i]] = simplify(closure[μ_symbolic[i]] - expr; simplify_fractions = false)
         end
         closure = closure_M
     else

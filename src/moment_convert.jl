@@ -60,7 +60,7 @@ function cumulants_to_raw_moments(N::Int, max_order::Int; μ = nothing, iv = def
                 end
                 suma += factor * μ[r .- i] * μ_star[i]
             end
-            K[r] = simplify(suma)
+            K[r] = expand(suma)
 
             suma = 0
             for i in iter_i
@@ -70,7 +70,7 @@ function cumulants_to_raw_moments(N::Int, max_order::Int; μ = nothing, iv = def
                 end
                 suma += factor * (-K[r .- i]) * μ_star[i]
             end
-            μ_star[r] = simplify(suma)
+            μ_star[r] = expand(suma)
         end
 
     end
@@ -125,7 +125,7 @@ function cumulants_to_central_moments(N::Int, max_order::Int; iv = default_t())
                 end
                 suma += factor * M[r .- i] * M_star[i]
             end
-            K[r] = simplify(suma)
+            K[r] = expand(suma)
 
             # Find the central moment M^*_{\bm{r}}
             suma = 0
@@ -137,7 +137,7 @@ function cumulants_to_central_moments(N::Int, max_order::Int; iv = default_t())
                 suma += factor * (-K[r .- i]) * M_star[i]
             end
             suma -= -μ[iter_1[ind]] * M_star[r_sub]
-            M_star[r] = simplify(suma)
+            M_star[r] = expand(suma)
 
         end
 
@@ -159,6 +159,9 @@ function raw_to_central_moments(N::Int, order::Int; μ = nothing, bernoulli = fa
 
     iter_all = construct_iter_all(N, order)
     iter_μ = filter(x -> sum(x) == 1, iter_all)
+
+    # a passed μ may contain rational expressions whose compact form should be simplified carefully
+    tidy = isnothing(μ) ? expand : x -> simplify(x; simplify_fractions = false)
     if isnothing(μ)
         μ = define_μ(iter_all, iv)
     elseif !(μ isa Dict) || length(μ) != length(iter_all)
@@ -183,7 +186,7 @@ function raw_to_central_moments(N::Int, order::Int; μ = nothing, bernoulli = fa
             end
             suma += term
         end
-        raw_to_central[i] = simplify(suma, simplify_fractions = false)
+        raw_to_central[i] = tidy(suma)
     end
 
     return raw_to_central
@@ -217,7 +220,7 @@ function central_to_raw_moments(N::Int, order::Int; iv = default_t())
             end
             suma += term
         end
-        central_to_raw[i] = simplify(suma, simplify_fractions = false)
+        central_to_raw[i] = expand(suma)
     end
 
     return central_to_raw
