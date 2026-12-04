@@ -125,24 +125,6 @@ for generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
     end
 end
 
-#=
-using OrdinaryDiffEq
-using ModelingToolkit: modelingtoolkitize
-f(du,u,p,t) = du .= 1.01u
-function g(du,u,p,t)
-  du[1,1] = 0.3u[1]
-  du[1,2] = 0.6u[1]
-  du[1,3] = 0.9u[1]
-  du[1,4] = 0.12u[1]
-  du[2,1] = 1.2u[2]
-  du[2,2] = 0.2u[2]
-  du[2,3] = 0.3u[2]
-  du[2,4] = 1.8u[2]
-end
-prob = SDEProblem(f,g,ones(2),(0.0,1.0),noise_rate_prototype=zeros(2,4)) 
-sys = modelingtoolkitize(prob)
-eqs = generate_raw_moment_eqs(sys, 2)
-=#
 
 # diagonal noise (a noise vector): each equation has its own Wiener process
 @variables y(t)
@@ -200,3 +182,21 @@ for gen in (generate_raw_moment_eqs, generate_central_moment_eqs)
     @test any(eq -> any(isequal(η), Symbolics.get_variables(eq.rhs)), get_eqs(eqs))
     @test isequal(get_eqs(eqs), get_eqs(gen(sde_model(rn_scaled), 2)))
 end
+
+# SDEs with brownians should match the same SDEs with a noise matrix
+@variables V(t) W(t)
+@parameters a c
+@brownians B1 B2
+brownian_eqs = [D(V) ~ a - c * V + sqrt(a) * B1, D(W) ~ c * V - W - sqrt(a) * B1 + V * B2]
+with_brownians = System(brownian_eqs, t, [V, W], [a, c], [B1, B2]; name = :with_brownians)
+with_noise = SDESystem(
+    [D(V) ~ a - c * V, D(W) ~ c * V - W], [sqrt(a) 0; -sqrt(a) V], t, [V, W], [a, c]; name = :with_noise
+)
+for gen in (generate_raw_moment_eqs, generate_central_moment_eqs)
+    @test isequal(get_eqs(gen(with_brownians, 2)), get_eqs(gen(with_noise, 2)))
+end
+μ_VW = generate_raw_moment_eqs(with_brownians, 2).μ
+@test isequal(
+    get_eqs(generate_raw_moment_eqs(with_brownians, 2))[4].rhs,
+    expand(a * μ_VW[(0, 1)] - c * μ_VW[(1, 1)] + c * μ_VW[(2, 0)] - μ_VW[(1, 1)] - a)
+)

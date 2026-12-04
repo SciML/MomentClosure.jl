@@ -17,7 +17,7 @@ where $\epsilon$ is the bifurcation parameter, $\omega_n$ the natural frequency,
     dx_2 &= \left( \epsilon(1-x_1^2) x_2 - \omega_n^2 x_1 \right)dt + A\cos(\omega_g t)dt + A dw_t.
 \end{align*}
 ```
-In Julia, systems of SDEs can be conveniently described using [ModelingToolkit.jl](https://github.com/SciML/ModelingToolkit.jl) that provides the `SDESystem` constructor, which returns a [`System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) with noise equations. Defining such models can be done as follows:
+In Julia, systems of SDEs can be conveniently described using [ModelingToolkit.jl](https://github.com/SciML/ModelingToolkit.jl) that provides the `SDESystem` constructor, which returns a [`System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) with noise equations (systems with `@brownians` are also supported). Defining such models can be done as follows:
 ```@example sde
 using ModelingToolkit
 # using MTK default t as the independent variable and D as its derivative

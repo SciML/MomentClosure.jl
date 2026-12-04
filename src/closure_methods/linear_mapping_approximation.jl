@@ -89,7 +89,7 @@ function linear_mapping_approximation(
     ps = parameters(rn_nonlinear)
     vars = unknowns(sys)
     odename = Symbol(nameof(sys), "_LMA")
-    odes = System(LMA_eqs, iv, vars, ps; name = odename, forwarded_kwargs(rn_nonlinear)...)
+    odes = complete(System(LMA_eqs, iv, vars, ps; name = odename, forwarded_kwargs(rn_nonlinear)...))
     new_system = typeof(sys)(odes, field_values[2:end]...)
 
     return new_system, sub_params

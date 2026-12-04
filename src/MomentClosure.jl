@@ -2,13 +2,13 @@ module MomentClosure
 
 import ModelingToolkitBase
 using PrecompileTools: @compile_workload, @setup_workload
-using ModelingToolkitBase: System, brownians, complete, continuous_events, discrete_events,
+using ModelingToolkitBase: System, bound_parameters, brownians, complete, continuous_events, discrete_events,
     equations, get_bindings, get_eqs, get_iv, get_metadata, get_noise_eqs, get_ps, get_tstops,
-    initial_conditions, jumps, parameters, poissonians, unknowns
+    initial_conditions, iscomplete, jumps, mtkcompile, parameters, poissonians, unknowns
 using SymbolicIndexingInterface: getname
 import Catalyst
-using Catalyst: ReactionSystem, default_t, get_combinatoric_ratelaws, jumpratelaw, nonreactions,
-    numreactions, numspecies, reactions, speciesmap, substoichmat
+using Catalyst: ReactionSystem, default_t, get_combinatoric_ratelaws, isspatial, jumpratelaw,
+    nonreactions, numreactions, numspecies, reactions, speciesmap, substoichmat
 import SciMLBase
 using SciMLBase: EnsembleSolution, NullParameters, ODEProblem, ODESolution
 using SciMLBase.EnsembleAnalysis: componentwise_vectors_timestep

@@ -14,12 +14,12 @@ function close_eqs(
     end
 
     iv = get_iv(sys)
-    ps = get_ps(sys)
+    ps = all_parameters(get_odes(sys))
 
     vars = unknowns(sys)[1:(length(sys.iter_1) + length(sys.iter_m))]
 
     odename = Symbol(nameof(sys), "_closed")
-    odes = System(closed_eqs, iv, vars, ps; name = odename, forwarded_kwargs(get_odes(sys))...)
+    odes = complete(System(closed_eqs, iv, vars, ps; name = odename, forwarded_kwargs(get_odes(sys))...))
 
     return ClosedMomentEquations(odes, closure, sys)
 

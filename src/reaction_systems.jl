@@ -22,7 +22,14 @@ noise_scalings(rn::ReactionSystem) =
 
 # Check for any non-supported features in the reaction system
 function check_supported(sys)
+    # network must be complete to flatten its subsystems
+    sys isa ReactionSystem && !iscomplete(sys) && throw(
+        ArgumentError(
+            "the ReactionSystem `$(nameof(sys))` must be `complete` before generating moment equations"
+        )
+    )
     unsupported = String[]
+    sys isa ReactionSystem && isspatial(sys) && push!(unsupported, "spatial networks")
     sys isa ReactionSystem && !isempty(nonreactions(sys)) &&
         push!(unsupported, "non-reaction equations (e.g. `@equations`)")
     isempty(continuous_events(sys)) && isempty(discrete_events(sys)) || push!(unsupported, "events")
@@ -33,9 +40,14 @@ function check_supported(sys)
     throw(ArgumentError("moment equations do not support $(join(unsupported, ", ", " or ")), found in `$(nameof(sys))`"))
 end
 
+# Collect brownians into noise equations
+noise_form(sys) = isempty(brownians(sys)) ? sys : mtkcompile(sys)
+
+all_parameters(sys) = sys isa System && iscomplete(sys) ? [parameters(sys); collect(bound_parameters(sys))] : parameters(sys)
+
 # Forwarded parameter information from the reaction system
 function forwarded_kwargs(sys)
-    ps = parameters(sys)
+    ps = all_parameters(sys)
     of_parameters(d) = Dict(k => v for (k, v) in d if any(isequal(k), ps))
     return (;
         tstops = get_tstops(sys), metadata = get_metadata(sys),

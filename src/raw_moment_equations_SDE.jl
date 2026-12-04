@@ -55,7 +55,7 @@ function generate_raw_moment_eqs(
     end
 
     odename = Symbol(name, "_raw_moment_eqs_m", m_order)
-    odes = System(eqs, iv, lhs_variables(eqs), ps; name = odename, system_kwargs...)
+    odes = complete(System(eqs, iv, lhs_variables(eqs), ps; name = odename, system_kwargs...))
 
     return RawMomentEquations(odes, smap, μ, N, m_order, q_order, iter_all, iter_m, iter_q, iter_1)
 end
@@ -70,12 +70,15 @@ return the [`RawMomentEquations`](@ref) of the system generated up to `m_order`.
 - Noise terms of the form ``ν\\sqrt{|a|}``, which `Catalyst.sde_model` adds for the
   chemical Langevin equation by default, are supported by replacing ``|a|`` with ``a``,
   which assumes that the propensities ``a`` are non-negative.
+- Systems with brownians are first converted using `mtkcompile`.
 """
 function generate_raw_moment_eqs(sys::System, m_order::Int)
+    order = unknowns(sys)
+    sys = noise_form(sys)
     check_supported(sys)
-    eqs, noise, vars, iv = sde_parts(sys)
+    eqs, noise, vars, iv = sde_parts(sys, order)
     return generate_raw_moment_eqs(
-        eqs, noise, m_order, vars, nameof(sys), parameters(sys), iv;
+        eqs, noise, m_order, vars, nameof(sys), all_parameters(sys), iv;
         system_kwargs = forwarded_kwargs(sys)
     )
 end
@@ -87,7 +90,8 @@ const polynomial_sqrt = Prewalk(
 )
 
 # Drift equations, noise matrix, state variables and time variable of an SDE System
-function sde_parts(sys::System)
+# NOTE: state variables follow `order` (`mtkcompile` may reorder them)
+function sde_parts(sys::System, order = unknowns(sys))
     iv = get_iv(sys)
     iv === nothing && error("the system has no independent variable")
     noise = get_noise_eqs(sys)
@@ -99,7 +103,7 @@ function sde_parts(sys::System)
     # Ensure ν⋅sqrt(|a|) becomes ν⋅sqrt(a), so that GGᵀ = ν²⋅a is polynomial
     noise = Num.(polynomial_sqrt.(value.(noise)))
     # order the equations and noise rows as the unknowns, which then index the moments
-    vars = unknowns(sys)
+    vars = sort(unknowns(sys); by = v -> something(findfirst(isequal(v), order), length(order) + 1))
     lhs = [derivative_variable(eq.lhs) for eq in equations(sys)]
     perm = [findfirst(isequal(v), lhs) for v in vars]
     any(isnothing, perm) && error("expected one differential equation per unknown")

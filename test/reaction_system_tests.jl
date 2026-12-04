@@ -2,7 +2,7 @@ using Test
 using MomentClosure
 using Catalyst
 using ModelingToolkit: t_nounits as t
-using ModelingToolkitBase: get_eqs, get_tstops, initial_conditions
+using ModelingToolkitBase: get_eqs, get_tstops, initial_conditions, iscomplete
 using SciMLBase: ODEProblem
 
 @parameters c₁, c₂, c₃, c₄, Ω
@@ -118,3 +118,26 @@ end
 
 oprob = ODEProblem(moment_closure(open_eqs, "zero"), [X => 10], (0.0, 1.0), [k => 1.5, d => 0.1])
 @test oprob.ps[q] == 3.0 && oprob.ps[k2] == 3.0
+
+# returned systems are complete
+@test iscomplete(get_odes(open_eqs)) && iscomplete(get_odes(moment_closure(open_eqs, "zero")))
+@test isequal(get_odes(open_eqs).k, k)
+odes = get_odes(moment_closure(open_eqs, "zero"))
+@test ODEProblem(odes, [unknowns(odes) .=> 0.0; [k => 1.5, d => 0.1]], (0.0, 1.0)) isa ODEProblem
+
+# networks must be complete (and flattened)
+@species Y(t)
+@named inner = ReactionSystem([Reaction(k, nothing, [Y]), Reaction(d, [Y], nothing)], t)
+@named outer = ReactionSystem([Reaction(k, [X], nothing)], t, [X], [k]; systems = [inner])
+@test_throws ArgumentError generate_raw_moment_eqs(outer, 2)
+outer = complete(outer)
+oprob = ODEProblem(
+    moment_closure(generate_raw_moment_eqs(outer, 2), "zero"), [outer.X => 1, outer.inner.Y => 0], (0.0, 1.0),
+    [outer.k => 1.0, outer.inner.k => 2.0, outer.inner.d => 0.5]
+)
+@test oprob.ps[outer.inner.k] == 2.0
+
+# spatial networks are not supported
+@parameters x
+@named rn_spatial = ReactionSystem([Reaction(k, nothing, [X])], t, [X], [k]; spatial_ivs = [x])
+@test_throws ArgumentError generate_raw_moment_eqs(complete(rn_spatial), 2)

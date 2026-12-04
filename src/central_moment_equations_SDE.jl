@@ -97,7 +97,7 @@ function generate_central_moment_eqs(
     end
 
     odename = Symbol(name, "_central_moment_eqs_m", m_order, "_q", q_order)
-    odes = System(eqs, iv, lhs_variables(eqs), ps; name = odename, system_kwargs...)
+    odes = complete(System(eqs, iv, lhs_variables(eqs), ps; name = odename, system_kwargs...))
 
     return CentralMomentEquations(odes, smap, μ, M, N, m_order, q_order, iter_all, iter_m, iter_q, iter_1)
 end
@@ -112,12 +112,15 @@ return the [`CentralMomentEquations`](@ref) of the system generated up to `m_ord
 - Noise terms of the form ``ν\\sqrt{|a|}``, which `Catalyst.sde_model` adds for the
   chemical Langevin equation by default, are supported by replacing ``|a|`` with ``a``,
   which assumes that the propensities ``a`` are non-negative.
+- Systems with brownians are first converted using `mtkcompile`.
 """
 function generate_central_moment_eqs(sys::System, m_order::Int, q_order::Int = 0)
+    order = unknowns(sys)
+    sys = noise_form(sys)
     check_supported(sys)
-    eqs, noise, vars, iv = sde_parts(sys)
+    eqs, noise, vars, iv = sde_parts(sys, order)
     return generate_central_moment_eqs(
-        eqs, noise, m_order, q_order, vars, nameof(sys), parameters(sys), iv;
+        eqs, noise, m_order, q_order, vars, nameof(sys), all_parameters(sys), iv;
         system_kwargs = forwarded_kwargs(sys)
     )
 end

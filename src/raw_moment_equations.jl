@@ -8,6 +8,8 @@ Given a [`ReactionSystem`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#C
 return the [`RawMomentEquations`](@ref) of the system generated up to `m_order`.
 
 Notes:
+- `rn` must be complete, as returned by `@reaction_network` or `complete(rn)`. Non-reaction
+  equations, events and spatial networks are not supported.
 - The expansion order ``q``, denoted by `q_order` throughout the docs, is automatically
   determined from the given polynomial form of the propensity functions, see the
   [tutorial](@ref main_tutorial) and the [theory section](@ref raw_moment_eqs) for
@@ -107,7 +109,7 @@ function generate_raw_moment_eqs(
 
     vars = lhs_variables(eqs)
     odename = Symbol(nameof(rn), "_raw_moment_eqs_m", m_order)
-    odes = System(eqs, iv, vars, get_ps(rn); name = odename, forwarded_kwargs(rn)...)
+    odes = complete(System(eqs, iv, vars, get_ps(rn); name = odename, forwarded_kwargs(rn)...))
 
     return RawMomentEquations(
         odes,

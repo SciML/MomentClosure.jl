@@ -15,6 +15,8 @@ Given a [`ReactionSystem`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#C
 return the [`CentralMomentEquations`](@ref) of the system generated up to `m_order`.
 
 Notes:
+- `rn` must be complete, as returned by `@reaction_network` or `complete(rn)`. Non-reaction
+  equations, events and spatial networks are not supported.
 - if `q_order` is not specified by the user, it is assumed that the reaction network
   contains *only* polynomial propensity functions and hence `q_order` is determined
   automatically as in [`generate_raw_moment_eqs`](@ref). However, `q_order` must
@@ -184,7 +186,7 @@ function generate_central_moment_eqs(
 
     vars = lhs_variables(eqs)
     odename = Symbol(nameof(rn), "_central_moment_eqs_m", m_order, "_q", q_order)
-    odes = System(eqs, iv, vars, get_ps(rn); name = odename, forwarded_kwargs(rn)...)
+    odes = complete(System(eqs, iv, vars, get_ps(rn); name = odename, forwarded_kwargs(rn)...))
 
     return CentralMomentEquations(
         odes,

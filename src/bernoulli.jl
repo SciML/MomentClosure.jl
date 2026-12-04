@@ -109,12 +109,12 @@ function bernoulli_moment_eqs(sys::MomentEquations, binary_vars::Array{Int, 1})
 
     ## fixing ODE system to preserve consistent ordering of parameters
     iv = get_iv(get_odes(sys))
-    ps = get_ps(get_odes(sys))
+    ps = all_parameters(get_odes(sys))
 
     vars = lhs_variables(clean_eqs)
 
     odename = Symbol(nameof(sys), "_bernoulli")
-    odes = System(clean_eqs, iv, vars, ps; name = odename, forwarded_kwargs(get_odes(sys))...)
+    odes = complete(System(clean_eqs, iv, vars, ps; name = odename, forwarded_kwargs(get_odes(sys))...))
 
     new_system = typeof(sys)(odes, field_values[2:end]...)
 

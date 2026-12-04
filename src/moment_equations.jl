@@ -111,7 +111,7 @@ function SciMLBase.ODEProblem(
         sys::MomentEquations, u0, tspan, p = NullParameters();
         use_deterministic_IC::Bool = true, kwargs...
     )
-    odes = complete(get_odes(sys))
+    odes = get_odes(sys)
     u0map = use_deterministic_IC ? _deterministic_u0(u0, sys) : u0
     op = merge(_u0_opmap(u0map, unknowns(odes)), _p_opmap(p))
     return ODEProblem(odes, op, tspan; kwargs...)
