@@ -49,6 +49,11 @@ smap_shifted = Dict(s => mod1(i + 1, numspecies(rn)) for (s, i) in smap_default)
     # the mean of x is the unknown at index smap[x]
     @test isapprox(solve_tight(oprobs[1])[smap[x], :], res, atol = 1.0e-6)
 
+    # u0 may also contain the parameters when p is omitted
+    oprob = ODEProblem(closed_eqs, vcat(collect(x0), pmap), tspan)
+    @test oprob.u0 == oprobs[1].u0
+    @test isapprox(solve_tight(oprob)[smap[x], :], res, atol = 1.0e-6)
+
     # moment-level initial conditions: a plain vector relies on the order of the unknowns
     @test isequal(unknowns(complete(get_odes(closed_eqs))), unknowns(closed_eqs))
     oprob = ODEProblem(closed_eqs, oprobs[1].u0, tspan, pmap, use_deterministic_IC = false)
