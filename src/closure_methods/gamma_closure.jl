@@ -202,7 +202,7 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
         vars = lhs_variables(closed_eqs)
 
         odename = Symbol(nameof(sys), "_gamma_closure")
-        odes = System(closed_eqs, get_iv(sys), vars, get_ps(sys); name = odename)
+        odes = System(closed_eqs, get_iv(sys), vars, get_ps(sys); name = odename, forwarded_kwargs(get_odes(sys))...)
 
         return ClosedMomentEquations(odes, closure, sys)
 

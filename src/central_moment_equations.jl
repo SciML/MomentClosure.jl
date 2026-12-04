@@ -53,6 +53,7 @@ function generate_central_moment_eqs(
         smap = speciesmap(rn)
     )
 
+    check_supported(rn)
     N = numspecies(rn)   # no. of molecular species in the network
     R = numreactions(rn) # no. of reactions in the network
     iv = get_iv(rn)      # independent variable (usually time)
@@ -69,7 +70,8 @@ function generate_central_moment_eqs(
 
         return generate_central_moment_eqs(
             Equation[Differential(iv)(s) ~ d for (s, d) in zip(n, drift)],
-            diff, m_order, q_order, n, nameof(rn), parameters(rn), iv
+            diff, m_order, q_order, n, nameof(rn), parameters(rn), iv;
+            system_kwargs = forwarded_kwargs(rn)
         )
 
     end
@@ -182,7 +184,7 @@ function generate_central_moment_eqs(
 
     vars = lhs_variables(eqs)
     odename = Symbol(nameof(rn), "_central_moment_eqs_m", m_order, "_q", q_order)
-    odes = System(eqs, iv, vars, get_ps(rn); name = odename)
+    odes = System(eqs, iv, vars, get_ps(rn); name = odename, forwarded_kwargs(rn)...)
 
     return CentralMomentEquations(
         odes,

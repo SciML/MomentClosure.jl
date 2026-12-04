@@ -1,6 +1,6 @@
 function generate_raw_moment_eqs(
         drift_eqs::AbstractVector{Equation}, diff::AbstractArray,
-        m_order::Int, vars, name, ps, iv
+        m_order::Int, vars, name, ps, iv; system_kwargs = (;)
     )
 
     N = length(drift_eqs)
@@ -55,7 +55,7 @@ function generate_raw_moment_eqs(
     end
 
     odename = Symbol(name, "_raw_moment_eqs_m", m_order)
-    odes = System(eqs, iv, lhs_variables(eqs), ps; name = odename)
+    odes = System(eqs, iv, lhs_variables(eqs), ps; name = odename, system_kwargs...)
 
     return RawMomentEquations(odes, smap, μ, N, m_order, q_order, iter_all, iter_m, iter_q, iter_1)
 end
@@ -72,8 +72,12 @@ return the [`RawMomentEquations`](@ref) of the system generated up to `m_order`.
   which assumes that the propensities ``a`` are non-negative.
 """
 function generate_raw_moment_eqs(sys::System, m_order::Int)
+    check_supported(sys)
     eqs, noise, vars, iv = sde_parts(sys)
-    return generate_raw_moment_eqs(eqs, noise, m_order, vars, nameof(sys), parameters(sys), iv)
+    return generate_raw_moment_eqs(
+        eqs, noise, m_order, vars, nameof(sys), parameters(sys), iv;
+        system_kwargs = forwarded_kwargs(sys)
+    )
 end
 
 # Rewrite sqrt(|a|) and sqrt(a) as a^(1//2) so that (a^(1//2))^2 = a.

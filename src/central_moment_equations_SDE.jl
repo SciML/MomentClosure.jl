@@ -1,6 +1,6 @@
 function generate_central_moment_eqs(
         drift_eqs::AbstractVector{Equation}, diff::AbstractArray,
-        m_order::Int, q_order::Int, vars, name, ps, iv
+        m_order::Int, q_order::Int, vars, name, ps, iv; system_kwargs = (;)
     )
 
     N = length(drift_eqs)
@@ -97,7 +97,7 @@ function generate_central_moment_eqs(
     end
 
     odename = Symbol(name, "_central_moment_eqs_m", m_order, "_q", q_order)
-    odes = System(eqs, iv, lhs_variables(eqs), ps; name = odename)
+    odes = System(eqs, iv, lhs_variables(eqs), ps; name = odename, system_kwargs...)
 
     return CentralMomentEquations(odes, smap, μ, M, N, m_order, q_order, iter_all, iter_m, iter_q, iter_1)
 end
@@ -114,6 +114,10 @@ return the [`CentralMomentEquations`](@ref) of the system generated up to `m_ord
   which assumes that the propensities ``a`` are non-negative.
 """
 function generate_central_moment_eqs(sys::System, m_order::Int, q_order::Int = 0)
+    check_supported(sys)
     eqs, noise, vars, iv = sde_parts(sys)
-    return generate_central_moment_eqs(eqs, noise, m_order, q_order, vars, nameof(sys), parameters(sys), iv)
+    return generate_central_moment_eqs(
+        eqs, noise, m_order, q_order, vars, nameof(sys), parameters(sys), iv;
+        system_kwargs = forwarded_kwargs(sys)
+    )
 end

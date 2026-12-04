@@ -44,6 +44,7 @@ function generate_raw_moment_eqs(
         smap = speciesmap(rn)
     )
 
+    check_supported(rn)
     iv = get_iv(rn)
     N = numspecies(rn)
     S = get_stoichiometry(rn, smap)
@@ -57,7 +58,8 @@ function generate_raw_moment_eqs(
 
         return generate_raw_moment_eqs(
             Equation[Differential(iv)(s) ~ d for (s, d) in zip(n, drift)],
-            diff, m_order, n, nameof(rn), parameters(rn), iv
+            diff, m_order, n, nameof(rn), parameters(rn), iv;
+            system_kwargs = forwarded_kwargs(rn)
         )
 
     end
@@ -105,7 +107,7 @@ function generate_raw_moment_eqs(
 
     vars = lhs_variables(eqs)
     odename = Symbol(nameof(rn), "_raw_moment_eqs_m", m_order)
-    odes = System(eqs, iv, vars, get_ps(rn); name = odename)
+    odes = System(eqs, iv, vars, get_ps(rn); name = odename, forwarded_kwargs(rn)...)
 
     return RawMomentEquations(
         odes,

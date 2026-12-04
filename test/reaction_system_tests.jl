@@ -2,7 +2,8 @@ using Test
 using MomentClosure
 using Catalyst
 using ModelingToolkit: t_nounits as t
-using ModelingToolkitBase: get_eqs
+using ModelingToolkitBase: get_eqs, get_tstops, initial_conditions
+using SciMLBase: ODEProblem
 
 @parameters c₁, c₂, c₃, c₄, Ω
 @species X(t), Y(t)
@@ -63,3 +64,57 @@ for generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
     eqs = generate(rn_const, 2)
     @test isequal(get_eqs(eqs)[1].rhs, C * k - d * eqs.μ[(1,)])
 end
+
+# features that moment equations do not support raise an error
+rn_equations = @reaction_network begin
+    @equations D(V) ~ -V
+    k * V, 0 --> X
+end
+
+rn_events = @reaction_network begin
+    @discrete_events [5.0] => [p => 2p]
+    p, 0 --> X
+end
+
+rn_brownians = @reaction_network begin
+    @brownians B
+    @equations D(V) ~ -V + B
+    k, 0 --> X
+end
+
+for rn_unsupported in (rn_equations, rn_events, rn_brownians), generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
+    @test_throws ArgumentError generate(rn_unsupported, 2)
+    @test_throws ArgumentError generate(rn_unsupported, 2; langevin = true)
+end
+
+# observables are dropped
+rn_observables = @reaction_network begin
+    @observables Xtot ~ 2X
+    (b, d), 0 <--> X
+end
+
+rn_plain = @reaction_network begin
+    (b, d), 0 <--> X
+end
+
+@test isequal(get_eqs(generate_raw_moment_eqs(rn_observables, 2)), get_eqs(generate_raw_moment_eqs(rn_plain, 2)))
+
+# extra parameter information is carried over
+@parameters k q d
+@parameters k2 = 2k
+
+rxs = [Reaction(k2 * q, nothing, [X]), Reaction(d, [X], nothing)]
+rn_forward = complete(
+    ReactionSystem(rxs, t, [X], [k, k2, q, d]; name = :forward, initial_conditions = [q => 3.0, X => 10], tstops = [2.5])
+)
+
+open_eqs = generate_raw_moment_eqs(rn_forward, 2)
+for eqs in (open_eqs, moment_closure(open_eqs, "zero"), generate_central_moment_eqs(rn_forward, 2; langevin = true))
+    odes = get_odes(eqs)
+    @test get_tstops(odes) == [2.5]
+    @test isequal(initial_conditions(odes)[q], initial_conditions(rn_forward)[q])
+    @test haskey(initial_conditions(rn_forward), X) && !haskey(initial_conditions(odes), X)
+end
+
+oprob = ODEProblem(moment_closure(open_eqs, "zero"), [X => 10], (0.0, 1.0), [k => 1.5, d => 0.1])
+@test oprob.ps[q] == 3.0 && oprob.ps[k2] == 3.0

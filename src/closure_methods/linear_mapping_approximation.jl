@@ -35,6 +35,8 @@ function linear_mapping_approximation(
     # check that all necessary information is provided and that LMA is applicable on the given nonlinear system
 
     # TODO: add further checks that both rn_nonlinear and rn_linear have reactions ordered identically
+    check_supported(rn_nonlinear)
+    check_supported(rn_linear)
     isempty(binary_vars) && throw(ArgumentError("LMA does not work if there are no binary species"))
     submat = substoichmat(rn_nonlinear)'
     no_substrates = vcat(sum(submat, dims = 2)...)
@@ -87,7 +89,7 @@ function linear_mapping_approximation(
     ps = parameters(rn_nonlinear)
     vars = unknowns(sys)
     odename = Symbol(nameof(sys), "_LMA")
-    odes = System(LMA_eqs, iv, vars, ps; name = odename)
+    odes = System(LMA_eqs, iv, vars, ps; name = odename, forwarded_kwargs(rn_nonlinear)...)
     new_system = typeof(sys)(odes, field_values[2:end]...)
 
     return new_system, sub_params

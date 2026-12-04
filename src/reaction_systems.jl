@@ -20,6 +20,30 @@ end
 noise_scalings(rn::ReactionSystem) =
     [Catalyst.hasnoisescaling(rx) ? Catalyst.getnoisescaling(rx) : 1 for rx in reactions(rn)]
 
+# Check for any non-supported features in the reaction system
+function check_supported(sys)
+    unsupported = String[]
+    sys isa ReactionSystem && !isempty(nonreactions(sys)) &&
+        push!(unsupported, "non-reaction equations (e.g. `@equations`)")
+    isempty(continuous_events(sys)) && isempty(discrete_events(sys)) || push!(unsupported, "events")
+    isempty(brownians(sys)) || push!(unsupported, "brownians")
+    isempty(jumps(sys)) || push!(unsupported, "jumps")
+    isempty(poissonians(sys)) || push!(unsupported, "poissonians")
+    isempty(unsupported) && return nothing
+    throw(ArgumentError("moment equations do not support $(join(unsupported, ", ", " or ")), found in `$(nameof(sys))`"))
+end
+
+# Forwarded parameter information from the reaction system
+function forwarded_kwargs(sys)
+    ps = parameters(sys)
+    of_parameters(d) = Dict(k => v for (k, v) in d if any(isequal(k), ps))
+    return (;
+        tstops = get_tstops(sys), metadata = get_metadata(sys),
+        bindings = of_parameters(get_bindings(sys)),
+        initial_conditions = of_parameters(initial_conditions(sys)),
+    )
+end
+
 """
     get_stoichiometry(rn::ReactionSystem, smap::AbstractDict)
 Return the net stoichiometry matrix using the specified mapping of species to their indices.

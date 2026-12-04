@@ -114,7 +114,7 @@ function bernoulli_moment_eqs(sys::MomentEquations, binary_vars::Array{Int, 1})
     vars = lhs_variables(clean_eqs)
 
     odename = Symbol(nameof(sys), "_bernoulli")
-    odes = System(clean_eqs, iv, vars, ps; name = odename)
+    odes = System(clean_eqs, iv, vars, ps; name = odename, forwarded_kwargs(get_odes(sys))...)
 
     new_system = typeof(sys)(odes, field_values[2:end]...)
 
