@@ -28,9 +28,9 @@ function log_normal_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = I
             eⱼ = sys.iter_1[j]
             eₖ = sys.iter_1[k]
             if sys isa CentralMomentEquations
-                Σ[(j, k)] = 1 + M[eⱼ .+ eₖ] * μ[eⱼ]^-1 * μ[eₖ]^-1
+                Σ[(j, k)] = 1 + M[eⱼ .+ eₖ] / (μ[eⱼ] * μ[eₖ])
             else
-                Σ[(j, k)] = μ[eⱼ .+ eₖ] * μ[eⱼ]^-1 * μ[eₖ]^-1
+                Σ[(j, k)] = μ[eⱼ .+ eₖ] / (μ[eⱼ] * μ[eₖ])
             end
         end
     end

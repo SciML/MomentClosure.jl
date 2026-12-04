@@ -1,7 +1,7 @@
 # Plot with GR in headless mode
 ENV["GKSwstype"] = "100"
 
-using MomentClosure, ModelingToolkit
+using MomentClosure
 using Documenter
 
 makedocs(;

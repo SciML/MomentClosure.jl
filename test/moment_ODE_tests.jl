@@ -2,7 +2,7 @@ using MomentClosure
 using Test
 using Catalyst
 using OrdinaryDiffEqTsit5
-using ModelingToolkit: t_nounits as t
+using ModelingToolkitBase: t_nounits as t
 using SciMLBase: ODEProblem
 using ModelingToolkitBase: complete, unknowns
 

@@ -71,8 +71,7 @@ function linear_mapping_approximation(
     μ = sys.μ
     for (coeff, factors, powers, binary_ind) in zip(coeffs, term_factors, term_powers, which_binary)
         sub_params[coeff] = sum(factor * μ[Tuple(power)] for (factor, power) in zip(factors, powers))
-        #sub_params[coeff] /= μ[sys.iter_1[binary_ind]]
-        sub_params[coeff] *= μ[sys.iter_1[binary_ind]]^-1
+        sub_params[coeff] /= μ[sys.iter_1[binary_ind]]
         sub_params[coeff] = simplify(sub_params[coeff])
     end
 

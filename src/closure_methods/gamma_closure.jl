@@ -37,11 +37,9 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
     # starting with symbolic α initially and substituting the respective
     # central/raw moments after the expressions are simplified
 
-    @variables αs[1:N, 1:N]
-    @variables x[1:N]
-
-    αs = scalarize(αs)
-    x = scalarize(x)
+    @variables αs[1:N, 1:N] x[1:N]
+    αs = collect(αs)
+    x = collect(x)
     for i in 1:N
         for j in (i + 1):N
             αs[j, i] = αs[i, j]
@@ -66,10 +64,10 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
         eᵢ = sys.iter_1[i]
         for j in (i + 1):N
             eⱼ = sys.iter_1[j]
-            symbolic_sub[αs[i, j]] = M[eᵢ .+ eⱼ] * μ[eᵢ] * μ[eⱼ] * M[2 .* eᵢ]^-1 * M[2 .* eⱼ]^-1
+            symbolic_sub[αs[i, j]] = M[eᵢ .+ eⱼ] * μ[eᵢ] * μ[eⱼ] / (M[2 .* eᵢ] * M[2 .* eⱼ])
         end
-        symbolic_sub[x[i]] = μ[eᵢ]^2 * M[2 .* eᵢ]^-1
-        β[i] = M[2 .* eᵢ] * μ[eᵢ]^-1
+        symbolic_sub[x[i]] = μ[eᵢ]^2 / M[2 .* eᵢ]
+        β[i] = M[2 .* eᵢ] / μ[eᵢ]
 
     end
 

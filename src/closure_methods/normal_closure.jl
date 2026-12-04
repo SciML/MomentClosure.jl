@@ -18,7 +18,6 @@ function normal_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[]
         K = cumulants_to_raw_moments(N, sys.q_order; iv)
     end
 
-    #unique_iter_q = unique(sort(i) for i in sys.iter_q)
     iter_qs = sys.iter_m
     sub = Dict()
 

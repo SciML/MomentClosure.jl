@@ -29,7 +29,7 @@ function cumulants_to_raw_moments(N::Int, max_order::Int; μ = nothing, iv = def
     if isnothing(μ)
         μ = define_μ(iter_all, iv)
     else
-        (μ isa Dict) && length(μ) == length(iter_all) ||
+        (μ isa AbstractDict) && length(μ) == length(iter_all) ||
             throw(ArgumentError("passed arguments are inconsistent (μ vs N & order)"))
     end
 
@@ -100,7 +100,7 @@ function cumulants_to_central_moments(N::Int, max_order::Int; iv = default_t())
     μ = define_μ(iter_1, iv)
     M = define_M(iter_all, iv)
 
-    M_star[Tuple(zeros(N))] = 1
+    M_star[ntuple(_ -> 0, N)] = 1
     for i in 1:N
         eᵢ = iter_1[i]
         K[eᵢ] = μ[eᵢ]
@@ -164,7 +164,7 @@ function raw_to_central_moments(N::Int, order::Int; μ = nothing, bernoulli = fa
     tidy = isnothing(μ) ? expand : x -> simplify(x; simplify_fractions = false)
     if isnothing(μ)
         μ = define_μ(iter_all, iv)
-    elseif !(μ isa Dict) || length(μ) != length(iter_all)
+    elseif !(μ isa AbstractDict) || length(μ) != length(iter_all)
         if bernoulli
             iter_all = keys(μ)
         else

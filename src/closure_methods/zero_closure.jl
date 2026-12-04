@@ -14,7 +14,6 @@ function zero_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
         end
     else
         μ = copy(sys.μ)
-        #μ_symbolic = copy(get_μ(sys))
         raw_to_central = raw_to_central_moments(sys.N, sys.q_order; iv = get_iv(sys))
 
         unique_iter_q = iters_to_close(sys.iter_q, binary_vars)

@@ -72,8 +72,8 @@ function conditional_derivative_matching(
                     end
                 end
 
-                γ = A \ b
-                conditional_μ = prod([μ[iter_k[i]]^Int(γ[i]) for i in 1:length_k])
+                γ = integer_exponents(A \ b)
+                conditional_μ = prod([μ[iter_k[i]]^γ[i] for i in 1:length_k])
                 conditional_μ = μ[bernoulli_iter] * conditional_μ
                 conditional_μ = simplify(conditional_μ, expand = true)
 
@@ -81,7 +81,7 @@ function conditional_derivative_matching(
                 iter_conditional = filter(x -> 0 < sum(x) <= sum(r), nonbernoulli_iters)
                 conditional_sub = Dict(
                     [
-                        Pair(μ[iter], μ[iter .+ bernoulli_iter] * μ[bernoulli_iter]^-1)
+                        Pair(μ[iter], μ[iter .+ bernoulli_iter] / μ[bernoulli_iter])
                             for iter in iter_conditional
                     ]
                 )
@@ -108,8 +108,8 @@ function conditional_derivative_matching(
                         A[i, j] = multi_binomial(iter_k[j], iter_k[i])
                     end
                 end
-                γ = A \ b
-                moment = prod([μ[iter_k[i]]^Int(γ[i]) for i in 1:length_k])
+                γ = integer_exponents(A \ b)
+                moment = prod([μ[iter_k[i]]^γ[i] for i in 1:length_k])
                 moment = simplify(moment)
 
                 closure_μ[μ[iter]] = moment

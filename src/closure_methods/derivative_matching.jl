@@ -10,6 +10,16 @@ function multi_binomial(a, b)
     end
 end
 
+# The exponents γ solving Aγ = b appear to always be integer-valued (as mentioned in the paper).
+# While there is no proof that it holds generally, we assume integer powers for simpler symbolic
+# manipulation.
+function integer_exponents(γ)
+    γ_int = round.(Int, γ)
+    maximum(abs, γ .- γ_int; init = 0.0) < 1.0e-8 ||
+        error("derivative matching gave non-integer exponents $γ")
+    return γ_int
+end
+
 function derivative_matching(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
 
     closure_exp = OrderedDict()
@@ -72,16 +82,11 @@ function derivative_matching(sys::MomentEquations, binary_vars::Array{Int, 1} = 
                 end
             end
 
-            # The solution γ appears to always be integer-valued (also mentioned in the paper).
-            # While there is no proof that it holds generally, we assume so in order
-            # to use integer powers instead of float ones for simpler symbolic manipulations.
-            # The code will break otherwise, throwing an InexactError attempting to convert Float to Int.
-            # If this ever happens we know what to fix. TODO: add exception handling?
-            γ = A \ b
+            γ = integer_exponents(A \ b)
 
-            closed_μ[m] = prod([closed_μ[iter_k[i]]^Int(γ[i]) for i in 1:length_k])
+            closed_μ[m] = prod([closed_μ[iter_k[i]]^γ[i] for i in 1:length_k])
             closed_μ[m] = simplify(closed_μ[m])
-            closure[μ_symbolic[m]] = prod([μ[iter_k[i]]^Int(γ[i]) for i in 1:length_k])
+            closure[μ_symbolic[m]] = prod([μ[iter_k[i]]^γ[i] for i in 1:length_k])
             closure[μ_symbolic[m]] = simplify(closure[μ_symbolic[m]])
 
             perms = closure_perms(m, binary_vars)

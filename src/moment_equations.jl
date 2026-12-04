@@ -52,7 +52,7 @@ struct CentralMomentEquations <: MomentEquations
     """Symbolic variables defining the means."""
     μ::OrderedDict
     """Symbolic variables defining the central moments."""
-    M::Dict
+    M::OrderedDict
     """Number of species within the system."""
     N::Int
     """Order of moment equations."""

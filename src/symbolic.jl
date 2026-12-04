@@ -139,7 +139,7 @@ function define_moments(prefix::Char, iter::AbstractVector, iv::BasicSymbolic; c
             # separate the indices if one has several digits
             sep = any(>(9), idx) ? "_" : ""
             name = Symbol(prefix, join((map_subscripts(string(i)) for i in idx), sep))
-            ms[idx] = setmetadata(make_moment_var(name, iv), Symbolics.VariableSource, (:momentclosure, name))
+            ms[idx] = make_moment_var(name, iv)
         end
     end
     return ms

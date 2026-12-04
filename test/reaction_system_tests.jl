@@ -1,7 +1,7 @@
 using Test
 using MomentClosure
 using Catalyst
-using ModelingToolkit: t_nounits as t
+using ModelingToolkitBase: t_nounits as t
 using ModelingToolkitBase: get_eqs, get_tstops, initial_conditions, iscomplete
 using SciMLBase: ODEProblem
 
