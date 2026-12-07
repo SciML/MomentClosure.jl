@@ -1,0 +1,6 @@
+/* LMA tutorial diagrams */
+img[src$="genetic_feedback_loop_scheme.png"] {
+    display: block;
+    width: 70%;
+    margin: 1.5em auto;
+}
