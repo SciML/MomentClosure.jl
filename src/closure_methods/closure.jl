@@ -21,8 +21,17 @@ function close_eqs(
     odename = Symbol(nameof(sys), "_closed")
     odes = complete(System(closed_eqs, iv, vars, ps; name = odename, forwarded_kwargs(get_odes(sys))...))
 
-    return ClosedMomentEquations(odes, closure, sys)
+    return ClosedMomentEquations(odes, closure, sys, compose_resolved(sys.resolved, closure_exp))
 
+end
+
+# Apply `sub` after `resolved`, keeping the existing keys of `resolved`
+function compose_resolved(resolved::AbstractDict, sub::AbstractDict)
+    composed = Dict{Any, Any}(k => value(substitute(v, sub)) for (k, v) in resolved)
+    for (k, v) in sub
+        get!(composed, value(k), value(v))
+    end
+    return composed
 end
 
 # Closures are symmetric in the indices: the closure of a moment also gives the closures of

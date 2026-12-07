@@ -202,7 +202,10 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
         odename = Symbol(nameof(sys), "_gamma_closure")
         odes = complete(System(closed_eqs, get_iv(sys), vars, all_parameters(get_odes(sys)); name = odename, forwarded_kwargs(get_odes(sys))...))
 
-        return ClosedMomentEquations(odes, closure, sys)
+        # closure followed by Bernoulli simplification
+        resolved = compose_resolved(compose_resolved(sys.resolved, closure_exp), iter_sub)
+
+        return ClosedMomentEquations(odes, closure, sys, resolved)
 
     end
 

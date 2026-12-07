@@ -122,6 +122,7 @@ function generate_raw_moment_eqs(
         iter_m,
         iter_q,
         iter_1,
+        Dict(),
     )
 
 end

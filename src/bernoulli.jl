@@ -41,8 +41,7 @@ function bernoulli_reduce(sys::MomentEquations, binary_vars::Array{Int, 1})
     end
 
     if sys isa RawMomentEquations
-        μ = copy(sys.μ)
-        iter_sub = [μ[key] => μ[val] for (key, val) in redundant_iter_sub]
+        iter_sub = Dict(value(sys.μ[key]) => value(sys.μ[val]) for (key, val) in redundant_iter_sub)
     else
         iv = get_iv(sys)
         μ = define_μ(N, sys.q_order, iv)
@@ -59,7 +58,7 @@ function bernoulli_reduce(sys::MomentEquations, binary_vars::Array{Int, 1})
             M_temp = simplify(substitute(M_temp, μ_redundant_sub))
             M_temp = substitute(M_temp, μ_clean_sub)
             M_temp = simplify(M_temp)
-            iter_sub[sys.M[iter]] = M_temp
+            iter_sub[value(sys.M[iter])] = value(M_temp)
         end
 
     end
@@ -106,6 +105,8 @@ function bernoulli_moment_eqs(sys::MomentEquations, binary_vars::Array{Int, 1})
     field_values[ind_iter_m] = iter_m       #sys.iter_m
     field_values[ind_iter_q] = iter_q       #sys.iter_q
     field_values[ind_iter_all] = clean_iter #sys.iter_all
+    ind_resolved = findfirst(==(:resolved), fieldnames(typeof(sys)))
+    field_values[ind_resolved] = compose_resolved(sys.resolved, iter_sub)
 
     ## fixing ODE system to preserve consistent ordering of parameters
     iv = get_iv(get_odes(sys))

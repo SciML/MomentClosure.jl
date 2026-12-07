@@ -199,6 +199,7 @@ function generate_central_moment_eqs(
         iter_all,
         iter_m,
         iter_q,
-        iter_1
+        iter_1,
+        Dict()
     )
 end

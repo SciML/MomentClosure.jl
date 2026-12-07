@@ -32,6 +32,8 @@ struct RawMomentEquations <: MomentEquations
     iter_q::Vector
     """Vector of index combinations of order 1."""
     iter_1::Vector
+    """Moments mapped to their reductions (for internal use)."""
+    resolved::Dict
 end
 
 """
@@ -68,6 +70,8 @@ struct CentralMomentEquations <: MomentEquations
     iter_q::Vector
     """Vector of index combinations of order 1."""
     iter_1::Vector
+    """Moments mapped to their reductions (for internal use)."""
+    resolved::Dict
 end
 
 """
@@ -86,6 +90,8 @@ struct ClosedMomentEquations <: MomentEquations
     closure::OrderedDict
     """Original raw or central moment equations (before closure was applied)."""
     open_eqs::MomentEquations
+    """Moments mapped to their reductions (for internal use)."""
+    resolved::Dict
 end
 
 """
