@@ -14,12 +14,12 @@ MomentClosure.jl is a tool to automatically obtain time-evolution equations of m
 Please [see the documentation](https://sciml.github.io/MomentClosure.jl/dev/) for information on using the package, theory behind it and in-depth examples.
 
 ## Features
-- Chemical reaction networks containing any number of molecular species and reactions with any type of *smooth* propensity functions are supported. Models can be defined using [Catalyst](https://github.com/SciML/Catalyst.jl/issues/22) as [`Catalyst.ReactionSystem`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.ReactionSystem). Alternatively, built-in functionality (heavily based on Catalyst) can be used for model initialisation.
+- Chemical reaction networks containing any number of molecular species and reactions with any type of *smooth* propensity functions are supported. Models can be defined using [Catalyst](https://github.com/SciML/Catalyst.jl) as [`Catalyst.ReactionSystem`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.ReactionSystem).
 - Added support for reaction networks involving reaction products that are geometrically distributed random variables. An example of such network is an autoregulatory gene network with bursty protein production where the burst size follows a geometric distribution.
 - Equations describing the time evolution of means and central moments of the number of molecules of each species in the system can be generated up to arbitrary order [[2, 3]](#2). Note that non-polynomial propensity functions are Taylor expanded to a specified order. Raw moment equations can also be generated for mass-action systems (where all propensity functions are polynomials).
-* SDE systems defined as [`ModelingToolkit.SDESystem`](https://mtk.sciml.ai/stable/systems/SDESystem/#ModelingToolkit.SDESystem) are supported (big thanks to @FHoltorf). Similarly to reaction networks with non-polynomial propensities, non-polynomial drift and diffusion coefficients are Taylor expanded.
+- SDE systems defined as a ModelingToolkit [`System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) with noise equations or brownians are supported (big thanks to @FHoltorf). Similarly to reaction networks with non-polynomial propensities, non-polynomial drift and diffusion coefficients are Taylor expanded.
 - Currently implemented moment closure approximations include:
-	- zero (central-moment neglect) closure [[2, 4]](#2)
+	- zero (central-moment neglect) closure [[4, 5]](#4)
 	- normal closure [[4]](#4)
 	- poisson closure [[4]](#4)
 	- log-normal closure [[5]](#5)

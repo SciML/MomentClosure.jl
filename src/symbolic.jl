@@ -1,14 +1,5 @@
-function gen_iter(n::Int, d::Int)
-    # based on https://twitter.com/evalparse/status/1107964924024635392
-    iter = NTuple{n, Int}[]
-    for x in partitions(d + n, n)
-        x = x .- 1
-        if all(x .<= d)
-            append!(iter, Tuple.(multiset_permutations(x, n)))
-        end
-    end
-    return iter
-end
+# All index tuples of n species with total order d
+gen_iter(n::Int, d::Int) = Tuple.(multiexponents(n, d))
 
 function construct_iter_all(N::Int, order::Int)
     return mapreduce(vcat, 0:order) do d
@@ -16,23 +7,117 @@ function construct_iter_all(N::Int, order::Int)
     end
 end
 
-# Trim a string of form "(a, b, c, d, ...)" to "abcd..."
-trim_key(expr) = filter(x -> !(isspace(x) || x == ')' || x == '(' || x == ','), string(expr))
-
 # Symbolic rules to expand expressions avoiding binomial expansion and fraction simplification
-expansion_rule_mod = @acrule ~x * +(~~ys) => sum(map(y -> ~x * y, ~~ys))
-expand_expr = Fixpoint(Prewalk(PassThrough(expansion_rule_mod)))
-expand_div = Fixpoint(Prewalk(PassThrough(@rule(+(~~xs) / ~a => sum(map(x -> x / ~a, ~~xs))))))
-expand_mod = Fixpoint(Chain([expand_div, expand_expr]))
+const expansion_rule_mul = @acrule ~x * +(~~ys) => sum(map(y -> ~x * y, ~~ys))
+const expansion_rule_div = @rule +(~~xs) / ~a => sum(map(x -> x / ~a, ~~xs))
+const expand_mod = Fixpoint(Prewalk(Chain((expansion_rule_div, expansion_rule_mul))))
+
+# Moment variables of a system (including numbers such as the zeroth-order moment)
+function moment_vars(sys::MomentEquations)
+    sys isa ClosedMomentEquations && return moment_vars(sys.open_eqs)
+    ms = collect(values(sys.μ))
+    sys isa CentralMomentEquations && append!(ms, values(sys.M))
+    return ms
+end
+
+# Split a term in moment expression c * m / d into a product of moment-dependent factors m
+# (e.g. μ₁₀^2 * μ₀₁ or exp(μ₁₀)), coefficient c, and denominator d (which can depend on moments).
+function split_moment_term(term, moments)
+    term = unwrap(term)
+    if isdiv(term)
+        num, den = arguments(term)
+        m, c, d = split_moment_term(num, moments)
+        return m, c, d * den
+    elseif ismul(term)
+        m, c, d = 1, 1, 1
+        for arg in arguments(term)
+            m_arg, c_arg, d_arg = split_moment_term(arg, moments)
+            m *= m_arg
+            c *= c_arg
+            d *= d_arg
+        end
+        return m, c, d
+    elseif query(x -> x in moments, term)  # term depends on the moments
+        return term, 1, 1
+    else
+        return 1, term, 1
+    end
+end
+
+# Split an expression into its numeric factor and symbolics (-2Ω² → (-2, Ω²)).
+# For a sum, take out the gcd of the numeric factors of its terms (2Ω + 2 → (2, Ω + 1))
+function split_numeric_factor(d)
+    d = value(d)
+    d isa Number && return d, 1
+    if isadd(d)
+        cs = [first(split_numeric_factor(t)) for t in arguments(d)]
+        cs = [c isa AbstractFloat && isinteger(c) ? Int(c) : c for c in cs] # integer-valued float case
+        all(c -> c isa Union{Integer, Rational}, cs) || return 1, d
+        # ensure -Ω - 1 and Ω + 1 share a key
+        c1 = first(split_numeric_factor(first(sorted_arguments(d))))
+        g = c1 < 0 ? -reduce(gcd, cs) : reduce(gcd, cs)
+        isone(g) && return 1, d
+        return g, tidy_numbers(value(sum(exact_div(t, g) for t in arguments(d))))
+    end
+    ismul(d) || return 1, d
+    c, rest = 1, 1
+    for arg in arguments(d)
+        v = value(arg)
+        v isa Number ? (c *= v) : (rest *= v)
+    end
+    return c, rest
+end
+
+# Divide keeping integer and rational arithmetic exact (a / 2 → a * 1//2)
+function exact_div(a, b)
+    b = value(b)
+    b isa Number && isone(b) && return a
+    return b isa Union{Integer, Rational} ? a * (1 // b) : a / b
+end
+
+# Replace whole-number rationals and floats by integers (2//1 → 2, 2.0 → 2)
+function int_number(x)
+    v = value(x)
+    v isa Rational && isone(denominator(v)) && return numerator(v)
+    v isa AbstractFloat && isinteger(v) && abs(v) <= maxintfloat(Float64) && return Int(v)
+    return nothing
+end
+const tidy_numbers = Prewalk(PassThrough(int_number))
+
+"""
+    collect_moments(expr, moments)
+
+Expand `expr` and collect like terms with respect to `moments`: terms with the same
+moment-dependent factor and the same denominator are combined and tidied up.
+"""
+function collect_moments(expr, moments)
+    expr = value(expr)
+    expr isa Number && return expr
+    moments = Set(unwrap(m) for m in moments if !(value(m) isa Number))
+    expr = expand_mod(expr)
+    terms = isadd(expr) ? arguments(expr) : (expr,) # term of form c * m / d
+    groups = Dict{Any, Any}()  # (m, d) => c
+    for term in terms
+        m, c, d = split_moment_term(term, moments)
+        k, d_sym = split_numeric_factor(d)
+        key = (m, d_sym)
+        groups[key] = get(groups, key, 0) + exact_div(c, k)
+    end
+    out = 0
+    for ((m, d), c) in groups
+        _iszero(c) && continue
+        c = c isa BasicSymbolic ? tidy_numbers(c) : something(int_number(c), c)
+        # take a numeric factor k out of the coefficient, c = k * c_sym, and move its denominator
+        # under d: (2a + 2b) → 2(a + b), ((-1//2)*a*m) / Ω² → (-a*m) / (2Ω²)
+        k, c_sym = split_numeric_factor(c)
+        k isa Union{Integer, Rational} || ((k, c_sym) = (1, c))
+        out += exact_div(numerator(k) * c_sym * m, denominator(k) * d)
+    end
+    return value(out)
+end
 
 # Build a moment variable `name(iv)` equivalent to `@variables name(iv)`.
 make_moment_var(name::Symbol, iv) = only(@variables $name(iv))
-
-const SUBSCRIPT_DIGITS = Dict(
-    '0' => '₀', '1' => '₁', '2' => '₂', '3' => '₃', '4' => '₄',
-    '5' => '₅', '6' => '₆', '7' => '₇', '8' => '₈', '9' => '₉',
-)
-subscript_indices(indices) = join(SUBSCRIPT_DIGITS[c] for c in string(indices))
 
 function derivative_variable(expr)
     expr = value(expr)
@@ -42,192 +127,75 @@ function derivative_variable(expr)
     return expr
 end
 
-function define_μ(iter::AbstractVector, iv::BasicSymbolic)
 
-    indices = map(trim_key, iter)
-
-    μs = OrderedDict{eltype(iter), Any}()
-    for (i, idx) in enumerate(iter)
+function define_moments(prefix::Char, iter::AbstractVector, iv::BasicSymbolic; central::Bool = false)
+    ms = OrderedDict{eltype(iter), Any}()
+    for idx in iter
         if sum(idx) == 0
-            μs[idx] = 1
+            ms[idx] = 1 # zeroth-order raw moment is 1
+        elseif central && sum(idx) == 1
+            ms[idx] = 0 # first-order central moment is 0
         else
-            sym_name = Symbol('μ', subscript_indices(indices[i]))
-            term_raw = make_moment_var(sym_name, iv)
-            μs[idx] = setmetadata(
-                term_raw, Symbolics.VariableSource,
-                (:momentclosure, sym_name)
-            )
+            # separate the indices if one has several digits
+            sep = any(>(9), idx) ? "_" : ""
+            name = Symbol(prefix, join((map_subscripts(string(i)) for i in idx), sep))
+            ms[idx] = make_moment_var(name, iv)
         end
     end
-
-    return μs
-
+    return ms
 end
 
+define_μ(iter::AbstractVector, iv::BasicSymbolic) = define_moments('μ', iter, iv)
 define_μ(iter::AbstractVector, iv::Num = default_t()) = define_μ(iter, value(iv))
 define_μ(N::Int, order::Int, iv = default_t()) = define_μ(construct_iter_all(N, order), iv)
 
-function define_M(iter::AbstractVector, iv::BasicSymbolic)
-
-    indices = map(trim_key, iter)
-
-    Ms = OrderedDict{eltype(iter), Any}()
-    for (i, idx) in enumerate(iter)
-        if sum(idx) == 0
-            Ms[idx] = 1
-        elseif sum(idx) == 1
-            Ms[idx] = 0
-        else
-            sym_name = Symbol('M', subscript_indices(indices[i]))
-            term_raw = make_moment_var(sym_name, iv)
-            Ms[idx] = setmetadata(
-                term_raw, Symbolics.VariableSource,
-                (:momentclosure, sym_name)
-            )
-        end
-    end
-
-    return Ms
-
-end
-
+define_M(iter::AbstractVector, iv::BasicSymbolic) = define_moments('M', iter, iv; central = true)
 define_M(iter::AbstractVector, iv::Num = default_t()) = define_M(iter, value(iv))
 define_M(N::Int, order::Int, iv = default_t()) = define_M(construct_iter_all(N, order), iv)
 
-function extract_variables(eqs::Array{Equation, 1}, μ, M = [])
-
-    vars = vcat(values(μ)..., values(M)...)
-    # extract variables from rhs of each equation
-    eq_vars = unique(vcat(get_variables.(eqs)...))
-    # get_variables changes the metadata so have to be careful here...
-    intersect!(vars, eq_vars)
-    # need this as get_variables does not extract var from `Differential(t)(var(t))`
-    diff_vars = derivative_variable.(getproperty.(eqs, :lhs))
-    # filter out the unique ones
-    return unique(vcat(diff_vars, vars))
-    # the correct ordering *should* be preserved
-
-end
+# The unknowns in the system of moment equations (open higher-order moments are not unknowns).
+lhs_variables(eqs::AbstractVector{Equation}) = [derivative_variable(eq.lhs) for eq in eqs]
 
 
-## Set of functions to deconstruct polynomial propensities ##
+## Decomposition of polynomial propensities ##
 
 #=
-    Consider a polynomial propensity function: a₁ = x^2 + c₁*y²*x,
-    where x(t) and y(t) are the molecule numbers variables and c₁ is reaction parameter
-    First we need to split a₁ into separate terms, i.e. x^2 and c₁*y²*x. Then we
-    determine the independent multiplication factor in each term (1 and c₁). Finally,
-    we obtain the power each variable is raised to in each term (x to power 2 in term 1;
-    x to power 1 and y to power 2 in term 2). Having this information we can proceed
-    in constructing raw moment equations. IF any propensity function is non-polynomial
-    then the function `polynomial_propensities` will throw an error.
+    A polynomial propensity such as a = x^2 + c₁*y^2*x, where x(t) and y(t) are molecule
+    numbers and c₁ is a parameter, is split into separate terms (x^2 and c₁*y^2*x), with the
+    factor of each term (1 and c₁) and the power of each species in it ([2, 0] and [1, 2]).
+    These are used to construct the moment equations. A propensity that is not polynomial
+    in the species raises an error.
 =#
 
-isvar(x, vars) = any(isequal(x), vars)
-is_power(expr) = isterm(expr) && operation(expr) === (^)
-
-"""
-    Check that the given expression does NOT depend on the given variables `vars` (expr is constant wrt. vars)
-    A variable here is defined as a function of the independent variable `iv`, e.g,  X(t) is variable, where t
-    is the independent variable
-"""
-
-isconstant(expr, vars, iv) = !iscall(expr) || (!isvar(expr, vars) && all(arg -> isconstant(arg, vars, iv), arguments(expr)))
-
-function split_factor_pow(expr, iv, vars)
-    base, exp = arguments(expr)
-    # SymbolicUtils wraps integer exponents as symbolic constants, so unwrap before checking.
-    exp = value(exp)
-    exp isa Integer || error("Unexpected exponent: $expr")
-
-    factor, powers = split_factor(base, iv, vars)
-    return factor^exp, powers .* exp
-end
-
-function split_factor_mul(expr, iv, vars)
+# Powers of the species vars in a monomial (x^2*y → [2, 1])
+function monomial_powers(mono, vars)
     powers = zeros(Int, length(vars))
-    factor = 1
-
-    for arg in arguments(expr)
-        factor_arg, power_arg = split_factor(arg, iv, vars)
-        factor *= factor_arg
-        powers .+= power_arg
+    mono = value(mono)
+    mono isa Number && return powers
+    for f in (ismul(mono) ? arguments(mono) : (mono,))
+        base, e = ispow(f) ? (first(arguments(f)), value(last(arguments(f)))) : (f, 1)
+        i = findfirst(isequal(base), vars)
+        (isnothing(i) || !(e isa Integer) || e < 0) && error("Unexpected monomial $mono")
+        powers[i] += e
     end
-
-    return factor, powers
+    return powers
 end
 
-function split_factor_div(expr, iv, vars)
-    num, denom = arguments(expr)
-    isconstant(denom, vars, iv) || error("The denominator $denom in propensity $expr is not constant.")
-
-    factor, powers = split_factor(num, iv, vars)
-
-    return factor / denom, powers
-end
-
-function split_factor(expr, iv, vars)
-
-    return if is_power(expr)
-        split_factor_pow(expr, iv, vars)
-    elseif ismul(expr)
-        split_factor_mul(expr, iv, vars)
-    elseif isdiv(expr)
-        split_factor_div(expr, iv, vars)
-    elseif isconstant(expr, vars, iv)
-        expr, zeros(length(vars))
-    elseif isvar(expr, vars)
-        1, map(isequal(expr), vars)
-    else
-        error("Expression $expr could not be parsed correctly!")
-    end
-end
-
-
-function polynomial_propensity_div(expr, iv, vars)
-    num, denom = arguments(expr)
-    isconstant(denom, vars, iv) || error("The denominator $denom in propensity $expr is not constant.")
-    factors, powers = polynomial_propensity(num, iv, vars)
-    return factors ./ denom, powers
-end
-
-function polynomial_propensity_add(expr, iv, vars)
-    factors = []
-    powers = Vector{Int}[]
-
-    for term in arguments(expr)
-        factor_term, power_term = try
-            split_factor(term, iv, vars)
-        catch e
-            error("Propensity function $term is non-polynomial? \n" * string(e))
-        end
-        push!(factors, factor_term)
-        push!(powers, power_term)
-    end
-
-    return factors, powers
-end
-
-function polynomial_propensity(expr, iv, vars)
-    return if isdiv(expr)
-        polynomial_propensity_div(expr, iv, vars)
-    elseif isadd(expr)
-        polynomial_propensity_add(expr, iv, vars)
-    else
-        factor, powers = split_factor(expr, iv, vars)
-        [factor], [powers]
-    end
-end
-
-function polynomial_propensities(arr::AbstractArray, iv::BasicSymbolic, smap::AbstractDict)
-    vars = [ x for (x, _) in Base.sort(collect(smap), by = x -> x[2]) ]
+function polynomial_propensities(arr::AbstractArray, smap::AbstractDict)
+    vars = [unwrap(x) for (x, _) in Base.sort(collect(smap), by = x -> x[2])]
 
     all_factors = Array{Vector}(undef, size(arr))
     all_powers = Array{Vector{Vector{Int}}}(undef, size(arr))
 
     for (rind, expr) in enumerate(arr)
-        expr = expand(expr)
-        all_factors[rind], all_powers[rind] = polynomial_propensity(expr, iv, vars)
+        coeffs, residual = polynomial_coeffs(expr, vars)
+        _iszero(residual) || error("Propensity function $expr is non-polynomial")
+        if isempty(coeffs)  # zero propensity
+            all_factors[rind], all_powers[rind] = [0], [zeros(Int, length(vars))]
+        else
+            all_factors[rind] = [value(c) for c in values(coeffs)]
+            all_powers[rind] = [monomial_powers(m, vars) for m in keys(coeffs)]
+        end
     end
 
     max_power = maximum(sum.(vcat(all_powers...)))

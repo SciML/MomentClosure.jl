@@ -1,26 +1,26 @@
 """
     get_raw_moments(sol::EnsembleSolution, order::Int; naive::Bool=true, b::Int=2)
 
-Given an `EnsembleSolution` of [DifferentialEquations ensemble simulation]
-(https://diffeq.sciml.ai/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
+Given an `EnsembleSolution` of
+[DifferentialEquations ensemble simulation](https://docs.sciml.ai/DiffEqDocs/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
 return a Dictionary of raw moments computed up to the specified `order` at each time step.
 
 # Notes
 - For example, the dictionary key `(2,0,1)` maps to an array containing the values of
   the raw moment ``μ_{201}`` at each time step.
 - It is assumed that the time steps are all at the same time point for all trajectories
-  (i.e., fixed `dt` used by the integrator or values were saved using `saveat`, as discussed [here]
-  (https://diffeq.sciml.ai/stable/features/ensemble/#Time-steps-vs-time-points)).
+  (i.e., fixed `dt` used by the integrator or values were saved using `saveat`, as discussed
+  [here](https://docs.sciml.ai/DiffEqDocs/stable/features/ensemble/#Time-steps-vs-time-points)).
 - Moments are computed using [Cumulants.jl](https://github.com/iitis/Cumulants.jl) internally.
   The naive algorithm of moment tensor calculations (`naive=true`) is usually faster for small
   systems but the [proposed novel algorithm](https://arxiv.org/pdf/1701.05420.pdf) (`naive=false`)
-  *should* be more efficient in case of many marginal variables. The [block size]
-  (https://github.com/iitis/Cumulants.jl#block-size) `b` can also be specified for the
+  *should* be more efficient in case of many marginal variables. The
+  [block size](https://github.com/iitis/Cumulants.jl#block-size) `b` can also be specified for the
   novel algorithm and may have a significant effect on its performance.
 - Only useful if higher order moments are needed: DifferentialEquations
   has a number of far more efficient and flexible ensemble statistics functions for
-  means, variances and correlations, see [this tutorial]
-  (https://diffeq.sciml.ai/stable/features/ensemble/#Analyzing-an-Ensemble-Experiment)
+  means, variances and correlations, see
+  [this tutorial](https://docs.sciml.ai/DiffEqDocs/stable/features/ensemble/#Analyzing-an-Ensemble-Experiment)
   for more details.
 """
 function get_raw_moments(sol::EnsembleSolution, order::Int; naive::Bool = true, b::Int = 2)
@@ -66,8 +66,8 @@ end
 """
     get_central_moments(sol::EnsembleSolution, order::Int; naive::Bool=true, b::Int=2)
 
-Given an `EnsembleSolution` of [DifferentialEquations ensemble simulation]
-(https://diffeq.sciml.ai/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
+Given an `EnsembleSolution` of
+[DifferentialEquations ensemble simulation](https://docs.sciml.ai/DiffEqDocs/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
 return a Dictionary of central moment estimates computed up to the specified `order`
 at each time step. See the notes of [`get_raw_moments`](@ref) function for more information.
 """
@@ -116,8 +116,8 @@ end
 """
     get_cumulants(sol::EnsembleSolution, order::Int; naive::Bool=true, b::Int=2)
 
-Given an `EnsembleSolution` of [DifferentialEquations ensemble simulation]
-(https://diffeq.sciml.ai/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
+Given an `EnsembleSolution` of
+[DifferentialEquations ensemble simulation](https://docs.sciml.ai/DiffEqDocs/stable/features/ensemble/#Performing-an-Ensemble-Simulation),
 return a Dictionary of cumulant estimates computed up to the specified `order`
 at each time step. See the notes of [`get_raw_moments`](@ref) function for more information.
 """
@@ -192,7 +192,8 @@ Here, `moment_type` specifies the type of moments to be computed: available opti
 """
 function get_moments_FSP(sol::ODESolution, order::Int, moment_type::String)
 
-    @assert any(moment_type .== ["raw", "central", "cumulant"]) "Moment type " * moment_type * " does not exist"
+    moment_type in ("raw", "central", "cumulant") ||
+        throw(ArgumentError("Moment type " * moment_type * " does not exist"))
 
     state_space = size(sol)[1:(end - 1)]
     N = length(state_space)
@@ -207,7 +208,7 @@ function get_moments_FSP(sol::ODESolution, order::Int, moment_type::String)
         for t_pt in 1:no_t_pts
             tslice = sol.u[t_pt]
             for μ_ind in iter_moments
-                moments[μ_ind][t_pt] = sum(prod(n_state .^ μ_ind) * tslice[(n_state .+ 1)...] for n_state in iter_state)
+                moments[μ_ind][t_pt] = sum(prod(float.(n_state) .^ μ_ind) * tslice[(n_state .+ 1)...] for n_state in iter_state)
             end
         end
     else
@@ -217,7 +218,7 @@ function get_moments_FSP(sol::ODESolution, order::Int, moment_type::String)
         for t_pt in 1:no_t_pts
             tslice = sol.u[t_pt]
             for μ_ind in iter_moments
-                μ[μ_ind] = sum(prod(n_state .^ μ_ind) * tslice[(n_state .+ 1)...] for n_state in iter_state)
+                μ[μ_ind] = sum(prod(float.(n_state) .^ μ_ind) * tslice[(n_state .+ 1)...] for n_state in iter_state)
             end
 
             if moment_type == "central"
@@ -258,7 +259,7 @@ return a mapping of each moment to its initial value under deterministic initial
   molecule numbers of certain species to *zeros* will result in NaN errors when solving
   the ODEs (the specifics depend on the system at hand).
 """
-deterministic_IC(u0map::Union{Dict, Tuple}, sys::MomentEquations) = deterministic_IC(collect(u0map), sys)
+deterministic_IC(u0map::Union{AbstractDict, Tuple}, sys::MomentEquations) = deterministic_IC(collect(u0map), sys)
 
 function deterministic_IC(u0map::AbstractArray{<:Pair}, sys::MomentEquations)
     species_u0 = getname.(first.(u0map))
@@ -270,7 +271,8 @@ function deterministic_IC(u0map::AbstractArray{<:Pair}, sys::MomentEquations)
     inds_sys = sortperm(species_sys)
     species_sys = species_sys[inds_sys]
 
-    @assert isequal(species_u0, species_sys) error("The passed IC vector is inconsistent with the species in the system")
+    isequal(species_u0, species_sys) ||
+        throw(ArgumentError("The passed IC vector is inconsistent with the species in the system"))
 
     vals_u0 = last.(u0map)[inds_u0]
     idx_sys = last.(smap)[inds_sys]
@@ -283,7 +285,8 @@ function deterministic_IC(u0::AbstractVector{<:Real}, eqs::MomentEquations)
 
     sys = eqs isa ClosedMomentEquations ? eqs.open_eqs : eqs
     N = sys.N
-    @assert N == length(u0) error("The passed IC vector is inconsistent with the species in the system")
+    N == length(u0) ||
+        throw(ArgumentError("The passed IC vector is inconsistent with the species in the system"))
 
     μ_map = [sys.μ[iter] => u0[i] for (i, iter) in enumerate(sys.iter_1)]
 
@@ -300,38 +303,50 @@ function deterministic_IC(u0::AbstractVector{<:Real}, eqs::MomentEquations)
 
 end
 
+# Make the variable dependence on the time variable `iv` implicit
+# (`μ₁₀(t)` → `μ₁₀`) and drop the .0 of whole numbers (`2.0` → `2`).
+function format_expr(expr::String, iv, terms...)
+    suffix = "(" * string(iv) * ")"
+    for term in terms, v in get_variables(term)
+        s = string(v)
+        endswith(s, suffix) && (expr = replace(expr, s => chop(s, tail = length(suffix))))
+    end
+    return replace(expr, r"(?<=\d)\.0(?!\d)" => "")
+end
+
 """
     format_moment_eqs(eqs::MomentEquations)
 
 Given `MomentEquations`, return an array of formatted strings representing
 each ODE that can be visualised using [Latexify](https://github.com/korsbo/Latexify.jl).
-Although Latexify can be applied directly on [`ModelingToolkit.System`]
-(https://docs.sciml.ai/ModelingToolkit/stable/API/System/) (accessed by `eqs.odes`),
+Although Latexify can be applied directly on
+[`ModelingToolkit.System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) (accessed by `get_odes(eqs)`),
 `format_moment_eqs` makes it visually more appealing: simplifies the symbolic
 expressions further (expanding all terms), makes the time-dependence of moment
-variables implicit (removes all `(t)`) and removes all trailing zeros (`2.0` → `2`).
+variables implicit (`μ₁₀(t)` → `μ₁₀`) and drops the .0 part of whole
+numbers (`2.0` → `2`).
 """
 function format_moment_eqs(eqs::MomentEquations)
 
     odes = get_eqs(eqs)
     vars = unknowns(eqs)
+    moments = moment_vars(eqs)
+    iv = get_iv(eqs)
     exprs = []
 
     for i in 1:size(odes)[1]
         key = vars[i]
         eq = odes[i].rhs
-        eq = expand_mod(eq)
-        expr = "d" * string(key) * "/dt = " * string(eq)
-        expr = replace(expr, "(t)" => "")
-        expr = replace(expr, ".0" => "")
-        push!(exprs, expr)
+        eq = collect_moments(eq, moments)
+        expr = "d" * string(key) * "/d" * string(iv) * " = " * string(eq)
+        push!(exprs, format_expr(expr, iv, key, eq))
     end
     return exprs
 
 end
 
 """
-    format_closure(eqs::ClosedMomentEquations)
+    format_closure(eqs::ClosedMomentEquations; format_all = false)
 
 Given [`ClosedMomentEquations`](@ref), return an array of formatted strings
 representing closure functions for each higher order moment. The symbolic
@@ -339,8 +354,8 @@ expressions are formatted similarly to [`format_moment_eqs`](@ref) and can
 be visualised using [Latexify](https://github.com/korsbo/Latexify.jl).
 
 # Notes
-- `include_all` argument specifies whether all higher-order moments (`include_all=true`)
-  or only those encountered in the moment ODEs specifically (`include_all=false`,
+- `format_all` specifies whether all higher-order moments (`format_all = true`)
+  or only those encountered in the moment ODEs specifically (`format_all = false`,
   the default option) will be returned.
 """
 function format_closure(eqs::ClosedMomentEquations; format_all::Bool = false)
@@ -361,17 +376,112 @@ function format_closure(eqs::ClosedMomentEquations; format_all::Bool = false)
         iter = filter(m -> any(isequal(m), open_vars), collect(keys(closure)))
     end
 
+    moments = moment_vars(eqs)
     for i in iter
         eq = closure[i]
-        eq = expand_mod(eq)
+        eq = collect_moments(eq, moments)
         expr = string(i) * " = " * string(eq)
-        expr = replace(expr, "(t)" => "")
-        expr = replace(expr, ".0" => "")
-        push!(exprs, expr)
+        push!(exprs, format_expr(expr, get_iv(eqs), i, eq))
     end
     return exprs
 end
 
+# Helpers that rewrite the parsed formatted equations for display, e.g.
+# `a + (-b)/c` → `a - b/c`, `a + b*(-c)` → `a - b*c` and `a + (-b - c)*x` → `a - (b + c)*x`.
+# NOTE: SymbolicUtils keeps the former in its expressions, so we can only do this after parsing
+iscallto(x, f) = iscall(x) && operation(x) === f
+isunaryminus(x) = iscallto(x, :-) && arity(x) == 1
+isbinaryminus(x) = iscallto(x, :-) && arity(x) == 2
+issumexpr(x) = iscallto(x, :+) || isbinaryminus(x)
+# Join the arguments with the operator op, or return the only argument
+joincall(op, args) = length(args) == 1 ? only(args) : Expr(:call, op, args...)
+
+# Flatten additions and negations into signed summands (neg, term) with x = Σ (-1)^neg * term
+function sum_terms!(terms, x, neg = false)
+    if iscallto(x, :+)
+        for a in arguments(x)
+            sum_terms!(terms, a, neg)
+        end
+    elseif isbinaryminus(x)
+        a, b = arguments(x)
+        sum_terms!(terms, a, neg)
+        sum_terms!(terms, b, !neg)
+    elseif isunaryminus(x)
+        sum_terms!(terms, only(arguments(x)), !neg)
+    else
+        push!(terms, (neg, x))
+    end
+    return terms
+end
+sum_terms(x) = sum_terms!(Tuple{Bool, Any}[], x)
+
+# Signed summands as in sum_terms, with the sign of each summand also taken out of its factors
+function signed_terms(x)
+    return map(sum_terms(x)) do (neg, t)
+        n, a = split_sign(t)
+        return (neg ⊻ n, a) # ⊻ is XOR
+    end
+end
+
+# Return (neg, a) with t = (-1)^neg * a, taking minus signs out of numbers, negations, products,
+# fractions (`/` and `//`) and sums whose terms are all negative, but not out of powers or other
+# functions.
+function split_sign(t)
+    t isa Real && return t < 0 ? (true, -t) : (false, t)
+    t isa Expr || return false, t # only explicit signs (symbols are never negative)
+    if isunaryminus(t)
+        neg, a = split_sign(only(arguments(t)))
+        return !neg, a # nested minuses cancel
+    elseif iscallto(t, :*)
+        neg, changed, factors = false, false, Any[]
+        for f in arguments(t)
+            n, a = split_sign(f)
+            neg ⊻= n
+            changed |= a !== f # a === f implies n == false, so this also catches signs
+            a isa Real && isone(a) || push!(factors, a) # drop factors of 1, e.g. the one left by -1
+        end
+        changed || return false, t
+        return neg, (isempty(factors) ? 1 : joincall(:*, factors))
+    elseif (iscallto(t, :/) || iscallto(t, ://)) && arity(t) == 2 # `//`: rationals, e.g. (-1//2)*a
+        num, den = arguments(t)
+        n1, a = split_sign(num)
+        n2, b = split_sign(den)
+        a === num && b === den && return false, t
+        return n1 ⊻ n2, Expr(:call, operation(t), a, b)
+    elseif issumexpr(t)
+        terms = signed_terms(t)
+        all(first, terms) || return false, t
+        return true, joincall(:+, last.(terms))
+    end
+    return false, t # if nothing changes, a is t itself, so the `===` checks above detect changes
+end
+
+# Rewrite an expression for display as a flat sum `a + -b + ...`, which Latexify renders as
+# `a - b + ...`, with the sign of each term taken out of its factors and fractions.
+function tidy_signs(ex)
+    ex isa Expr || return ex
+    ex.head === :call || return Expr(ex.head, map(tidy_signs, ex.args)...)
+    return joincall(:+, tidy_terms!(Any[], ex))
+end
+
+# Append the tidied signed terms of (-1)^neg * x to out
+function tidy_terms!(out, x, neg = false)
+    for (n, a) in signed_terms(x)
+        sign = neg ⊻ n
+        if issumexpr(a) # a sum exposed by taking out a sign, e.g. `b + c` from `-1*(b + c)`
+            tidy_terms!(out, a, sign)
+        else
+            push!(out, tidy_term(sign, a))
+        end
+    end
+    return out
+end
+
+# Tidy the subexpressions of an unsigned term a and restore its sign
+function tidy_term(neg, a)
+    a = a isa Expr ? Expr(a.head, map(tidy_signs, a.args)...) : a
+    return neg ? Expr(:call, :-, a) : a
+end
 
 @latexrecipe function f(eqs::MomentEquations, type = :equations; print_all = false)
 
@@ -380,11 +490,12 @@ end
     mult_symbol --> ""
 
     if type == :equations
-        return format_moment_eqs(eqs)
+        exprs = format_moment_eqs(eqs)
     elseif type == :closure
-        return format_closure(eqs, format_all = print_all)
+        exprs = format_closure(eqs, format_all = print_all)
     else
         error("supported arguments are only `:equations` or `:closure`")
     end
+    return [tidy_signs(Meta.parse(s)) for s in exprs]
 
 end

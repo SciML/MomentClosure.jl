@@ -5,7 +5,7 @@ CurrentModule = MomentClosure
 
 ## Model Definition
 
-MomentClosure is fully compatible with reaction network models defined using [Catalyst](https://github.com/SciML/Catalyst.jl) and stored as a [`Catalyst.ReactionSystem`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.ReactionSystem). Note that previously we had implemented our own `ReactionSystemMod`, that allowed us to consider systems containing reactions which products are independent geometrically distributed random variables. However, this is now deprecated as Catalyst has added support for such parametric stoichiometries offering a much more complete and efficient feature set.
+MomentClosure is fully compatible with reaction network models defined using [Catalyst](https://github.com/SciML/Catalyst.jl) and stored as a [`Catalyst.ReactionSystem`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.ReactionSystem). Note that previously we had implemented our own `ReactionSystemMod`, that allowed us to consider systems containing reactions whose products are independent geometrically distributed random variables. However, it has since been removed, as Catalyst has added support for such parametric stoichiometries offering a much more complete and efficient feature set.
 
 ## [Basic Model Properties](@id api-basic-network-properties)
 
@@ -42,15 +42,12 @@ ODEProblem(::MomentEquations, ::Tuple, ::Tuple, ::Tuple)
 
 ## Basic Accessor Functions
 
-We also define a few accessor functions that return system information from the given `MomentEquations` (most are borrowed from [ModelingToolkit](https://docs.sciml.ai/ModelingToolkit/stable/API/System_accessors/)):
+We also define two accessor functions that return system information from the given `MomentEquations`:
 
 ```@docs
 get_odes
 get_closure
 ```
-
-* `MomentClosure.get_odes(sys::MomentEquations)`: The [`System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) of moment equations.
-* `MomentClosure.get_closure(sys::ClosedMomentEquations)`: The dictionary of moment closure functions for each higher order moment.
 
 Moment equation systems also implement the standard `ModelingToolkitBase.get_eqs`,
 `ModelingToolkitBase.get_iv`, `ModelingToolkitBase.get_ps`, `ModelingToolkitBase.unknowns`,
@@ -82,7 +79,7 @@ linear_mapping_approximation
 
 ## [Stochastic Simulation Utilities](@id stochastic_simulation_utilities)
 
-We provide provides functions for higher-order moment extraction from SSA and FSP data:
+We provide functions for higher-order moment extraction from SSA and FSP data:
 ```@docs
 get_raw_moments
 get_central_moments

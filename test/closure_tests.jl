@@ -110,3 +110,26 @@ closed_eqs = moment_closure(sys, "derivative matching")
 expr1 = get_closure(closed_eqs)[sys.μ[0, 3]]
 expr2 = μ[0, 1]^-3 * μ[0, 2]^3
 @test symeq(expr1, expr2)
+
+# a network with a non-default time variable τ
+rn = @reaction_network begin
+    @ivs τ
+    k_on * (1 - g), 0 --> g
+    k_off * P^2, g --> 0
+    k_p * g, 0 --> P
+    γ_p, P --> 0
+end
+@unpack τ = rn
+
+only_τ(exprs) = all(union(get_variables.(exprs)...)) do v
+    !Symbolics.iscall(v) || all(isequal(τ), Symbolics.arguments(v))
+end
+
+rhs_and_closure(sys) = vcat(
+    [eq.rhs for eq in get_eqs(sys)],
+    sys isa MomentClosure.ClosedMomentEquations ? collect(values(get_closure(sys))) : []
+)
+
+@test only_τ(rhs_and_closure(moment_closure(generate_raw_moment_eqs(rn, 2), "zero")))
+@test only_τ(rhs_and_closure(bernoulli_moment_eqs(generate_central_moment_eqs(rn, 2), [1])))
+@test only_τ(rhs_and_closure(moment_closure(generate_central_moment_eqs(rn, 2), "normal", [1])))

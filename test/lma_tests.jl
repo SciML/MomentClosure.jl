@@ -54,3 +54,14 @@ _, effective_params = linear_mapping_approximation(rn_nonlinear, rn_linear, bina
 expr1 = effective_params[value(σ_b_LMA)]
 expr2 = (σ_b * μ[1, 2] - σ_b * μ[1, 1]) * μ[1, 0]^-1
 @test isequal(expr1, value(expr2))
+
+# a nonlinear network with an event is not supported
+rn_events = @reaction_network begin
+    @discrete_events [5.0] => [σ_u => 2σ_u]
+    σ_b, g + p → 0
+    σ_u * (1 - g), 0 ⇒ g + p
+    ρ_u, g → g + p
+    ρ_b * (1 - g), 0 ⇒ p
+    1, p → 0
+end
+@test_throws ArgumentError linear_mapping_approximation(rn_events, rn_linear, binary_vars, combinatoric_ratelaws = false)

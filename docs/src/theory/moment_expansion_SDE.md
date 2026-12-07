@@ -6,14 +6,14 @@ Moment equations can be also written down for models described by $N$-dimensiona
     d\mathbf{n} = \mathbf{f} \left(\mathbf{n}, t \right) dt + \mathbf{G}\left( \mathbf{n}, t \right) d\mathbf{w}_t,
 \end{align*}
 ```
-where $\mathbf{n}=(n_1, \dotsc, n_N)$ is a $N \times 1$ state vector, $\mathbf{f} \left(\mathbf{n}, t \right) = \left( f_1(\mathbf{n}, t), \dotsc, f_N(\mathbf{n}, t) \right)^\top$ is the deterministic (drift) term, $\mathbf{G}(\mathbf{n}, t)$ is a $N \times m$ (diffusion) matrix and $\mathbf{w}_t$ is a $m \times 1$ vector of [Wiener processes](https://en.wikipedia.org/wiki/Wiener_process) so that $\langle d\mathbf{w}_t \rangle = \mathbf{0}$ and $d\mathbf{w}_t d\mathbf{w}_t^\top = \mathbf{I}\,dt$, with $\mathbf{I}$ being an $m \times m$ identity matrix. Note that the notation used throughout is consistent with that of the [previous section](@ref moment_expansion_CME), and the state vector here is the same as for a chemical reaction network of $N$ species (the only difference being that its elements are now continuous variables). The derivations below are based on Ghusinga et al. (2017) [1] and Bover (1978) [2].
+where $\mathbf{n}=(n_1, \dotsc, n_N)$ is an $N \times 1$ state vector, $\mathbf{f} \left(\mathbf{n}, t \right) = \left( f_1(\mathbf{n}, t), \dotsc, f_N(\mathbf{n}, t) \right)^\top$ is the deterministic (drift) term, $\mathbf{G}(\mathbf{n}, t)$ is an $N \times m$ (diffusion) matrix and $\mathbf{w}_t$ is a $m \times 1$ vector of [Wiener processes](https://en.wikipedia.org/wiki/Wiener_process) so that $\langle d\mathbf{w}_t \rangle = \mathbf{0}$ and $d\mathbf{w}_t d\mathbf{w}_t^\top = \mathbf{I}\,dt$, with $\mathbf{I}$ being an $m \times m$ identity matrix. Note that the notation used throughout is consistent with that of the [previous section](@ref moment_expansion_CME), and the state vector here is the same as for a chemical reaction network of $N$ species (the only difference being that its elements are now continuous variables). The derivations below are based on Ghusinga et al. (2017) [^1] and Bover (1978) [^2].
 
 ## [Raw Moment Equations](@id raw_moment_eqs_SDE)
 
 To obtain the raw moment equations, we begin with [Itô's lemma](https://en.wikipedia.org/wiki/It%C3%B4%27s_lemma) stating that for any smooth scalar function $h(\mathbf{n})$ one has 
 ```math
 \begin{align*}
-    dh(\mathbf{n}) = \left\{ \sum_{i=1}^N \frac{\partial h(\mathbf{n}) }{\partial n_i} f_i + \frac{1}{2} \sum_{i=1}^N \sum_{j=1}^N \frac{\partial^2 h(\mathbf{n}) }{\partial n_i \partial n_j} (\mathbf{G}\mathbf{G}^\top)_{ij} \right\}dt + \sum_{i=1}^N \sum_{j=1}^N \frac{\partial h(\mathbf{n}) }{\partial n_i} \mathbf{G}_{ij} dw_j \,.
+    dh(\mathbf{n}) = \left\{ \sum_{i=1}^N \frac{\partial h(\mathbf{n}) }{\partial n_i} f_i + \frac{1}{2} \sum_{i=1}^N \sum_{j=1}^N \frac{\partial^2 h(\mathbf{n}) }{\partial n_i \partial n_j} (\mathbf{G}\mathbf{G}^\top)_{ij} \right\}dt + \sum_{i=1}^N \sum_{j=1}^m \frac{\partial h(\mathbf{n}) }{\partial n_i} \mathbf{G}_{ij} dw_j \,.
 \end{align*}
 ```
 Taking the expectation of both sides we obtain
@@ -85,6 +85,6 @@ Letting $h(\mathbf{y}) = (\mathbf{n} - \mathbf{μ})^{\mathbf{i}}$ and substituti
 
 ## References
 
-[1]: K. R. Ghusinga, M. Soltani, A. Lamperski, S. V. Dhople, and A. Singh, "Approximate moment dynamics for polynomial and trigonometric stochastic systems", IEEE 56th Annual Conference on Decision and Control (2017). [https://doi.org/10.1109/CDC.2017.8263922](https://doi.org/10.1109/CDC.2017.8263922)
+[^1]: K. R. Ghusinga, M. Soltani, A. Lamperski, S. V. Dhople, and A. Singh, "Approximate moment dynamics for polynomial and trigonometric stochastic systems", IEEE 56th Annual Conference on Decision and Control (2017). [https://doi.org/10.1109/CDC.2017.8263922](https://doi.org/10.1109/CDC.2017.8263922)
 
-[2]: D. C. C. Bover, "Moment Equation Methods for Nonlinear Stochastic Systems", Journal of Mathematical Analysis and Applications 65, 306-320 (1978). [https://doi.org/10.1016/0022-247X(78)90182-8](https://doi.org/10.1016/0022-247X(78)90182-8)
+[^2]: D. C. C. Bover, "Moment Equation Methods for Nonlinear Stochastic Systems", Journal of Mathematical Analysis and Applications 65, 306-320 (1978). [https://doi.org/10.1016/0022-247X(78)90182-8](https://doi.org/10.1016/0022-247X(78)90182-8)

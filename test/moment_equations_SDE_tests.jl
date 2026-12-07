@@ -1,8 +1,8 @@
-using MomentClosure, Symbolics, ModelingToolkit, Catalyst
+using MomentClosure, Symbolics, ModelingToolkitBase, Catalyst
 using ModelingToolkitBase: get_iv, get_eqs
 using MomentClosure: define_μ, define_M, central_to_raw_moments
 using Test
-using ModelingToolkit: t_nounits as t, D_nounits as D
+using ModelingToolkitBase: t_nounits as t, D_nounits as D
 
 @variables x(t)
 @parameters κ, θ, σ
@@ -85,13 +85,12 @@ for order in 2:10
             (j >= 2 ? j * (j - 1) * (c1 * (μ[(i + 2, j - 1)] - μ[(i + 1, j - 1)]) + c2 * μ[(i + 1, j - 2)]) : 0)
     )
     analytic_moment_eqs = [D(μ[iter]) ~ expand(rhs(iter...)) for iter in vcat(rn_moments.iter_1, rn_moments.iter_m)]
-    isequal(analytic_moment_eqs[1], get_eqs(rn_moments)[1])
     @test isequal(analytic_moment_eqs, get_eqs(rn_moments))
 end
 
 raw_eqs = generate_raw_moment_eqs(rn, 2, langevin = true, combinatoric_ratelaws = false)
 central_eqs = generate_central_moment_eqs(rn, 2, langevin = true, combinatoric_ratelaws = false)
-μ = define_μ(2, 4); M = define_μ(2, 4)
+μ = define_μ(2, 4)
 central_to_raw = central_to_raw_moments(2, 4)
 subdict = Dict(μ[iter] => central_to_raw[iter] for iter in filter(x -> sum(x) > 1, raw_eqs.iter_all))
 
@@ -126,21 +125,78 @@ for generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
     end
 end
 
-#=
-using OrdinaryDiffEq
-using ModelingToolkit: modelingtoolkitize
-f(du,u,p,t) = du .= 1.01u
-function g(du,u,p,t)
-  du[1,1] = 0.3u[1]
-  du[1,2] = 0.6u[1]
-  du[1,3] = 0.9u[1]
-  du[1,4] = 0.12u[1]
-  du[2,1] = 1.2u[2]
-  du[2,2] = 0.2u[2]
-  du[2,3] = 0.3u[2]
-  du[2,4] = 1.8u[2]
+
+# diagonal noise (a noise vector): each equation has its own Wiener process
+@variables y(t)
+@parameters a b σ1 σ2
+diag_sde = SDESystem([D(x) ~ -a * x, D(y) ~ -a * y], [σ1, σ2], t, [x, y], [a, σ1, σ2]; name = :diag)
+μ = generate_raw_moment_eqs(diag_sde, 2).μ
+@test any(isequal(D(μ[1, 1]) ~ -2a * μ[1, 1]), get_eqs(generate_raw_moment_eqs(diag_sde, 2)))
+M = generate_central_moment_eqs(diag_sde, 2).M
+@test !any(eq -> isequal(eq.lhs, D(M[1, 1])) && occursin("σ", string(eq.rhs)), get_eqs(generate_central_moment_eqs(diag_sde, 2)))
+
+# the moments follow the order of the unknowns, not of the equations
+reordered = SDESystem([D(y) ~ -b * y, D(x) ~ a - b * x], [0, 0], t, [x, y], [a, b]; name = :reordered)
+μ = generate_raw_moment_eqs(reordered, 1).μ
+@test isequal(get_eqs(generate_raw_moment_eqs(reordered, 1)), [D(μ[1, 0]) ~ a - b * μ[1, 0], D(μ[0, 1]) ~ -b * μ[0, 1]])
+@test isequal(get_eqs(generate_central_moment_eqs(reordered, 1)), [D(μ[1, 0]) ~ a - b * μ[1, 0], D(μ[0, 1]) ~ -b * μ[0, 1]])
+
+# Catalyst's chemical Langevin equation writes the noise as ν⋅sqrt(|a|):
+# an SDE with noise manually written as ν⋅a^(1//2) should give the same moment equations
+rn = @reaction_network begin
+    @combinatoric_ratelaws false
+    (α, β), X + X <--> Y
+    (γ, δ), 0 <--> Y
+    (ε, ζ), 0 <--> X
 end
-prob = SDEProblem(f,g,ones(2),(0.0,1.0),noise_rate_prototype=zeros(2,4)) 
-sys = modelingtoolkitize(prob)
-eqs = generate_raw_moment_eqs(sys, 2)
-=#
+@unpack X, Y, α, β, γ, δ, ε, ζ = rn
+cle = sde_model(rn)
+props = [α * X^2, β * Y, γ, δ * Y, ε, ζ * X]
+ν = [-2 2 0 0 1 -1; 1 -1 1 -1 0 0]
+by_hand = SDESystem(equations(cle), ν .* permutedims(props .^ (1 // 2)), t, unknowns(cle), parameters(cle); name = :manual)
+for gen in (generate_raw_moment_eqs, generate_central_moment_eqs)
+    @test isequal(get_eqs(gen(cle, 3)), get_eqs(gen(by_hand, 3)))
+end
+
+# check that numeric coefficients stay exact
+function numbers(x)
+    x = Symbolics.value(x)
+    x isa Number && return Any[x]
+    Symbolics.iscall(x) || return Any[]
+    return reduce(vcat, map(numbers, Symbolics.arguments(x)); init = Any[])
+end
+exact(c) = c isa Integer || (c isa Rational && !isone(denominator(c)))
+for eqs in (generate_raw_moment_eqs(cle, 3), generate_central_moment_eqs(cle, 3), generate_raw_moment_eqs(rn, 3; langevin = true))
+    @test all(exact, reduce(vcat, [numbers(eq.rhs) for eq in get_eqs(eqs)]))
+end
+
+# noise scaling for SDEs
+rn_scaled = @reaction_network begin
+    @parameters η
+    @default_noise_scaling η
+    (b, d), 0 <--> X
+end
+@unpack η = rn_scaled
+for gen in (generate_raw_moment_eqs, generate_central_moment_eqs)
+    eqs = gen(rn_scaled, 2; langevin = true)
+    @test any(eq -> any(isequal(η), Symbolics.get_variables(eq.rhs)), get_eqs(eqs))
+    @test isequal(get_eqs(eqs), get_eqs(gen(sde_model(rn_scaled), 2)))
+end
+
+# SDEs with brownians should match the same SDEs with a noise matrix
+@variables V(t) W(t)
+@parameters a c
+@brownians B1 B2
+brownian_eqs = [D(V) ~ a - c * V + sqrt(a) * B1, D(W) ~ c * V - W - sqrt(a) * B1 + V * B2]
+with_brownians = System(brownian_eqs, t, [V, W], [a, c], [B1, B2]; name = :with_brownians)
+with_noise = SDESystem(
+    [D(V) ~ a - c * V, D(W) ~ c * V - W], [sqrt(a) 0; -sqrt(a) V], t, [V, W], [a, c]; name = :with_noise
+)
+for gen in (generate_raw_moment_eqs, generate_central_moment_eqs)
+    @test isequal(get_eqs(gen(with_brownians, 2)), get_eqs(gen(with_noise, 2)))
+end
+μ_VW = generate_raw_moment_eqs(with_brownians, 2).μ
+@test isequal(
+    get_eqs(generate_raw_moment_eqs(with_brownians, 2))[4].rhs,
+    expand(a * μ_VW[(0, 1)] - c * μ_VW[(1, 1)] + c * μ_VW[(2, 0)] - μ_VW[(1, 1)] - a)
+)

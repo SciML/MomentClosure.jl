@@ -2,7 +2,7 @@ using MomentClosure
 using Test
 using Catalyst
 using OrdinaryDiffEqTsit5
-using ModelingToolkit: t_nounits as t
+using ModelingToolkitBase: t_nounits as t
 using SciMLBase: ODEProblem
 using ModelingToolkitBase: complete, unknowns
 
@@ -41,13 +41,18 @@ smap_shifted = Dict(s => mod1(i + 1, numspecies(rn)) for (s, i) in smap_default)
     # all forms of u0 (Symbol pairs, Dict, symbolic pairs, plain vector in smap order)
     # give the same initial moments
     u0vec = [x0[s] for s in first.(sort(collect(smap), by = last))]
-    u0forms = [(:y₀ => 30, :x => 70, :y => 60), x0, collect(x0), u0vec]
+    u0forms = [(:y₀ => 30, :x => 70, :y => 60), x0, MomentClosure.OrderedDict(x0), collect(x0), u0vec]
     @test allequal(deterministic_IC(u0, closed_eqs) for u0 in u0forms)
     oprobs = [ODEProblem(closed_eqs, u0, tspan, pmap) for u0 in u0forms]
     @test allequal(oprob.u0 for oprob in oprobs)
 
     # the mean of x is the unknown at index smap[x]
     @test isapprox(solve_tight(oprobs[1])[smap[x], :], res, atol = 1.0e-6)
+
+    # u0 may also contain the parameters when p is omitted
+    oprob = ODEProblem(closed_eqs, vcat(collect(x0), pmap), tspan)
+    @test oprob.u0 == oprobs[1].u0
+    @test isapprox(solve_tight(oprob)[smap[x], :], res, atol = 1.0e-6)
 
     # moment-level initial conditions: a plain vector relies on the order of the unknowns
     @test isequal(unknowns(complete(get_odes(closed_eqs))), unknowns(closed_eqs))

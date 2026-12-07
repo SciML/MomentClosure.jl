@@ -18,7 +18,6 @@ function normal_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[]
         K = cumulants_to_raw_moments(N, sys.q_order; iv)
     end
 
-    #unique_iter_q = unique(sort(i) for i in sys.iter_q)
     iter_qs = sys.iter_m
     sub = Dict()
 
@@ -27,7 +26,7 @@ function normal_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[]
 
         iter_r = filter(x -> sum(x) == order, sys.iter_q)
 
-        for r in unique(Tuple(sort(collect(i))) for i in iter_r)
+        for r in iters_to_close(iter_r, binary_vars)
             # the last term in the symbolic expression of cumulant κᵣ is Mᵣ (μᵣ)
             # therefore, as we here set κᵣ = 0, only simple manipulation is needed
             closed_moment = -(K[r] - moments[r])
@@ -37,7 +36,7 @@ function normal_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[]
             closure_exp[moments[r]] = substitute(closed_moment, closure_exp)
             closure_exp[moments[r]] = simplify(closure_exp[moments[r]], expand = true)
 
-            perms = collect(multiset_permutations(r, length(r)))[2:end]
+            perms = closure_perms(r, binary_vars)
 
             for iter_perm in perms
 

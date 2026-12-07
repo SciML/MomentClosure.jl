@@ -29,13 +29,14 @@ function cumulants_to_raw_moments(N::Int, max_order::Int; μ = nothing, iv = def
     if isnothing(μ)
         μ = define_μ(iter_all, iv)
     else
-        @assert (μ isa Dict) && length(μ) == length(iter_all) "passed arguments are inconsistent (μ vs N & order)"
+        (μ isa AbstractDict) && length(μ) == length(iter_all) ||
+            throw(ArgumentError("passed arguments are inconsistent (μ vs N & order)"))
     end
 
     K = Dict()
     μ_star = Dict()
 
-    μ_star[Tuple(fill(0, N))] = 1.0
+    μ_star[Tuple(fill(0, N))] = 1
     for i in 1:N
         eᵢ = iter_1[i]
         K[eᵢ] = μ[eᵢ]
@@ -51,25 +52,25 @@ function cumulants_to_raw_moments(N::Int, max_order::Int; μ = nothing, iv = def
             r_sub = r .- iter_1[ind]
             iter_i = filter(x -> all(x .<= r_sub), iter_all)
 
-            suma = 0.0
+            suma = 0
             for i in iter_i
-                factor = 1.0
+                factor = 1
                 for j in 1:N
                     factor *= binomial(r_sub[j], i[j])
                 end
                 suma += factor * μ[r .- i] * μ_star[i]
             end
-            K[r] = simplify(suma)
+            K[r] = expand(suma)
 
-            suma = 0.0
+            suma = 0
             for i in iter_i
-                factor = 1.0
+                factor = 1
                 for j in 1:N
                     factor *= binomial(r_sub[j], i[j])
                 end
                 suma += factor * (-K[r .- i]) * μ_star[i]
             end
-            μ_star[r] = simplify(suma)
+            μ_star[r] = expand(suma)
         end
 
     end
@@ -82,14 +83,14 @@ end
     cumulants_to_central_moments(N::Int, max_order::Int; iv=default_t())
 
 Express all `N`-variate cumulants ``κ`` up to order given by `max_order`
-in terms of raw moments ``M``. Return a Dictionary mapping from
+in terms of central moments ``M``. Return a Dictionary mapping from
 vector ``\\mathbf{i}`` (that indicates the cumulant ``κ_{\\mathbf{i}}``)
 to the corresponding central moment expressions.
 """
 function cumulants_to_central_moments(N::Int, max_order::Int; iv = default_t())
 
     # obtain cumulants up to (m_order)^th order in terms of
-    # central moments using formula from Balakrishan et al. (1998)
+    # central moments using formula from Balakrishnan et al. (1998)
 
     K = Dict()
     M_star = Dict()
@@ -99,11 +100,11 @@ function cumulants_to_central_moments(N::Int, max_order::Int; iv = default_t())
     μ = define_μ(iter_1, iv)
     M = define_M(iter_all, iv)
 
-    M_star[Tuple(zeros(N))] = 1.0
+    M_star[ntuple(_ -> 0, N)] = 1
     for i in 1:N
         eᵢ = iter_1[i]
         K[eᵢ] = μ[eᵢ]
-        M_star[eᵢ] = 0.0
+        M_star[eᵢ] = 0
     end
 
     for order in 2:max_order
@@ -115,28 +116,28 @@ function cumulants_to_central_moments(N::Int, max_order::Int; iv = default_t())
             ind = findall(x -> x != 0, r)[end]
             r_sub = r .- iter_1[ind]
             iter_i = filter(x -> all(x .<= r_sub), iter_all)
-            # find the cumulant \kappa_{\bm{r}}}
-            suma = 0.0
+            # find the cumulant \kappa_{\bm{r}}
+            suma = 0
             for i in iter_i
-                factor = 1.0
+                factor = 1
                 for j in 1:N
                     factor *= binomial(r_sub[j], i[j])
                 end
                 suma += factor * M[r .- i] * M_star[i]
             end
-            K[r] = simplify(suma)
+            K[r] = expand(suma)
 
-            # Find the central moment \M^*_{\bm{r}}
-            suma = 0.0
+            # Find the central moment M^*_{\bm{r}}
+            suma = 0
             for i in iter_i
-                factor = 1.0
+                factor = 1
                 for j in 1:N
                     factor *= binomial(r_sub[j], i[j])
                 end
                 suma += factor * (-K[r .- i]) * M_star[i]
             end
             suma -= -μ[iter_1[ind]] * M_star[r_sub]
-            M_star[r] = simplify(suma)
+            M_star[r] = expand(suma)
 
         end
 
@@ -158,10 +159,12 @@ function raw_to_central_moments(N::Int, order::Int; μ = nothing, bernoulli = fa
 
     iter_all = construct_iter_all(N, order)
     iter_μ = filter(x -> sum(x) == 1, iter_all)
-    M = define_M(iter_all, iv)
+
+    # a passed μ may contain rational expressions whose compact form should be simplified carefully
+    tidy = isnothing(μ) ? expand : x -> simplify(x; simplify_fractions = false)
     if isnothing(μ)
         μ = define_μ(iter_all, iv)
-    elseif !(μ isa Dict) || length(μ) != length(iter_all)
+    elseif !(μ isa AbstractDict) || length(μ) != length(iter_all)
         if bernoulli
             iter_all = keys(μ)
         else
@@ -175,7 +178,7 @@ function raw_to_central_moments(N::Int, order::Int; μ = nothing, bernoulli = fa
     for i in iter_all
 
         iter_j = Iterators.filter(x -> all(x .<= i), iter_all)
-        suma = 0.0
+        suma = 0
         for j in iter_j
             term = μ[i .- j]
             for (k, e_k) in zip(1:N, iter_μ)
@@ -183,7 +186,7 @@ function raw_to_central_moments(N::Int, order::Int; μ = nothing, bernoulli = fa
             end
             suma += term
         end
-        raw_to_central[i] = simplify(suma, simplify_fractions = false)
+        raw_to_central[i] = tidy(suma)
     end
 
     return raw_to_central
@@ -205,11 +208,11 @@ function central_to_raw_moments(N::Int, order::Int; iv = default_t())
 
     central_to_raw = Dict()
 
-    central_to_raw[iter_all[1]] = 1.0
+    central_to_raw[iter_all[1]] = 1
     for i in iter_all[2:end]
 
         iter_j = Iterators.filter(x -> all(x .<= i), iter_all)
-        suma = 0.0
+        suma = 0
         for j in iter_j
             term = M[i .- j]
             for (k, e_k) in zip(1:N, iter_μ)
@@ -217,7 +220,7 @@ function central_to_raw_moments(N::Int, order::Int; iv = default_t())
             end
             suma += term
         end
-        central_to_raw[i] = simplify(suma, simplify_fractions = false)
+        central_to_raw[i] = expand(suma)
     end
 
     return central_to_raw

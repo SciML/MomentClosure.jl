@@ -52,7 +52,7 @@ struct CentralMomentEquations <: MomentEquations
     """Symbolic variables defining the means."""
     μ::OrderedDict
     """Symbolic variables defining the central moments."""
-    M::Dict
+    M::OrderedDict
     """Number of species within the system."""
     N::Int
     """Order of moment equations."""
@@ -105,15 +105,25 @@ Note that the initial condition `u0` can be defined as follows:
 - If `u0` is a plain vector, its elements are read in the order of the species in
   [`Catalyst.speciesmap`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.speciesmap)`(sys)`
   (or of the moments in `unknowns(sys)` if `use_deterministic_IC = false`).
+- If `p` is omitted, `u0` may be a map that also contains the parameter values (as for Catalyst's `ODEProblem`).
 """
 function SciMLBase.ODEProblem(
         sys::MomentEquations, u0, tspan, p = NullParameters();
         use_deterministic_IC::Bool = true, kwargs...
     )
-    odes = complete(get_odes(sys))
-    u0map = use_deterministic_IC ? deterministic_IC(u0, sys) : u0
+    odes = get_odes(sys)
+    u0map = use_deterministic_IC ? _deterministic_u0(u0, sys) : u0
     op = merge(_u0_opmap(u0map, unknowns(odes)), _p_opmap(p))
     return ODEProblem(odes, op, tspan; kwargs...)
+end
+
+# Extract species from `u0` and apply `deterministic_IC`
+_deterministic_u0(u0::AbstractArray{<:Real}, sys) = deterministic_IC(u0, sys)
+function _deterministic_u0(u0, sys)
+    species_names = Set(getname.(keys(speciesmap(sys))))
+    entries = collect(u0)
+    is_species = [getname(first(e)) in species_names for e in entries]
+    return vcat(deterministic_IC(entries[is_species], sys), entries[.!is_species])
 end
 
 # Convert `u0` and `p` to a single map

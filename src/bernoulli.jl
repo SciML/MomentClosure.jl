@@ -44,14 +44,15 @@ function bernoulli_reduce(sys::MomentEquations, binary_vars::Array{Int, 1})
         μ = copy(sys.μ)
         iter_sub = [μ[key] => μ[val] for (key, val) in redundant_iter_sub]
     else
-        μ = define_μ(N, sys.q_order)
+        iv = get_iv(sys)
+        μ = define_μ(N, sys.q_order, iv)
         μ_redundant_sub = [μ[key] => μ[val] for (key, val) in redundant_iter_sub]
 
         clean_iter = setdiff(sys.iter_all[(N + 2):end], redundant_iter)
-        central_to_raw = central_to_raw_moments(N, sys.q_order)
+        central_to_raw = central_to_raw_moments(N, sys.q_order; iv)
         μ_clean_sub = Dict([μ[iter] => central_to_raw[iter] for iter in clean_iter])
 
-        raw_to_central = raw_to_central_moments(N, sys.q_order)
+        raw_to_central = raw_to_central_moments(N, sys.q_order; iv)
         iter_sub = Dict()
         for iter in redundant_iter
             M_temp = raw_to_central[iter]
@@ -70,7 +71,7 @@ end
 """
     bernoulli_moment_eqs(sys::MomentEquations, binary_vars::Array{Int,1})
 
-Given `MomentEquations` and an array of indices specifying the species which molecule numbers are
+Given `MomentEquations` and an array of indices specifying the species whose molecule numbers are
 binary variables (either 0 or 1), apply identities of Bernoulli variables to remove the redundant
 ODEs and return the *cleaned up* `MomentEquations`. See [here](@ref geometric-and-conditional) for
 example usage.
@@ -108,16 +109,12 @@ function bernoulli_moment_eqs(sys::MomentEquations, binary_vars::Array{Int, 1})
 
     ## fixing ODE system to preserve consistent ordering of parameters
     iv = get_iv(get_odes(sys))
-    ps = get_ps(get_odes(sys))
+    ps = all_parameters(get_odes(sys))
 
-    if sys isa RawMomentEquations
-        vars = extract_variables(clean_eqs, sys.μ)
-    else
-        vars = extract_variables(clean_eqs, sys.μ, sys.M)
-    end
+    vars = lhs_variables(clean_eqs)
 
     odename = Symbol(nameof(sys), "_bernoulli")
-    odes = System(clean_eqs, iv, vars, ps; name = odename)
+    odes = complete(System(clean_eqs, iv, vars, ps; name = odename, forwarded_kwargs(get_odes(sys))...))
 
     new_system = typeof(sys)(odes, field_values[2:end]...)
 

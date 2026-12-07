@@ -1,18 +1,9 @@
-function multi_factorial(a)
-
-    # function to compute multivariate factorials of the form
-    # \bm{i!} = i_1!i_2!...i_N!
-
-    return prod([factorial(b) for b in a])
-
-end
-
 function gamma_factorial(a, i)
 
     # function to compute gamma factors of the form
     # (α)_i = α(α+1)...(α+i-1)
 
-    product = 1.0
+    product = 1
     for j in 1:i
         product *= a + i - j
     end
@@ -46,20 +37,9 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
     # starting with symbolic α initially and substituting the respective
     # central/raw moments after the expressions are simplified
 
-    #iter = Iterators.product(fill(1:N, 2)...)
-    #α = define_temp_vars(:α, vcat(iter...))
-    #x = define_temp_vars(:x, 1:N)
-
-    #αs = Matrix{typeof(α[1])}(undef, N, N)
-    #for (ind, (i,j)) in enumerate(iter)
-    #    αs[i, j] = α[ind]
-    #end
-
-    @variables αs[1:N, 1:N]
-    @variables x[1:N]
-
-    αs = scalarize(αs)
-    x = scalarize(x)
+    @variables αs[1:N, 1:N] x[1:N]
+    αs = collect(αs)
+    x = collect(x)
     for i in 1:N
         for j in (i + 1):N
             αs[j, i] = αs[i, j]
@@ -84,13 +64,10 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
         eᵢ = sys.iter_1[i]
         for j in (i + 1):N
             eⱼ = sys.iter_1[j]
-            #symbolic_sub[αs[i, j]] = M[eᵢ .+ eⱼ] * μ[eᵢ] * μ[eⱼ] / M[2 .* eᵢ] / M[2 .* eⱼ]
-            symbolic_sub[αs[i, j]] = M[eᵢ .+ eⱼ] * μ[eᵢ] * μ[eⱼ] * M[2 .* eᵢ]^-1 * M[2 .* eⱼ]^-1
+            symbolic_sub[αs[i, j]] = M[eᵢ .+ eⱼ] * μ[eᵢ] * μ[eⱼ] / (M[2 .* eᵢ] * M[2 .* eⱼ])
         end
-        #symbolic_sub[x[i]] = μ[eᵢ]^2 / M[2 .* eᵢ]
-        symbolic_sub[x[i]] = μ[eᵢ]^2 * M[2 .* eᵢ]^-1
-        #β[i] = M[2 .* eᵢ] / μ[eᵢ]
-        β[i] = M[2 .* eᵢ] * μ[eᵢ]^-1
+        symbolic_sub[x[i]] = μ[eᵢ]^2 / M[2 .* eᵢ]
+        β[i] = M[2 .* eᵢ] / μ[eᵢ]
 
     end
 
@@ -113,13 +90,13 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
         end
 
         iter_k = Iterators.product(iters...)
-        suma = 0.0
+        suma = 0
 
         multif_iter = multi_factorial(iter)
         for k in iter_k
-            #factor1 = multif_iter / prod([multi_factorial(k_i) for k_i in k])
-            factor1 = multif_iter * prod([multi_factorial(k_i) for k_i in k])^-1
-            factor2 = 1.0
+            # multinomial coefficient, so the integer division is exact
+            factor1 = multif_iter ÷ prod(multi_factorial(k_i) for k_i in k)
+            factor2 = 1
             for a in 1:N
                 factor2 *= gamma_factorial(α[a, a], k[a][a])
                 for b in (a + 1):N
@@ -165,23 +142,19 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
     # construct the corresponding truncated expressions of higher order
     # central moments from the obtained gamma raw moment expressions
     if sys isa CentralMomentEquations
-        raw_to_central = raw_to_central_moments(N, sys.q_order; μ, iv)
+        raw_to_central = raw_to_central_moments(N, sys.q_order; iv)
+        μ_sub = Dict(μ_symbolic[i] => μ[i] for i in sys.iter_all if !(value(μ_symbolic[i]) isa Number))
         central_to_raw = central_to_raw_moments(N, sys.q_order; iv)
+        moments = moment_vars(sys)
         closure_M = OrderedDict()
         for i in sys.iter_q
-            closure_exp[M[i]] = raw_to_central[i]
-            closure_M[M[i]] = simplify(closure[μ_symbolic[i]] - (central_to_raw[i] - M[i]))
+            closure_exp[M[i]] = substitute(raw_to_central[i], μ_sub)
+            closure_M[M[i]] = collect_moments(closure[μ_symbolic[i]] - (central_to_raw[i] - M[i]), moments)
         end
         closure = closure_M
     else
         raw_to_central = raw_to_central_moments(N, 2; iv)
         M_to_μ = [M[i] => raw_to_central[i] for i in filter(x -> sum(x) == 2, sys.iter_all)]
-
-        # variance of bernoulli variable is expressed in terms of its mean
-        #for ind in binary_vars
-        #        eᵢ = sys.iter_1[ind]
-        #        push!(M_to_μ, M[2 .* eᵢ] => μ[eᵢ] - μ[eᵢ]^2)
-        #    end
 
         for i in sys.iter_q
             closure_exp[sys.μ[i]] = substitute(μ[i], M_to_μ)
@@ -224,14 +197,10 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
             delete!(closure, moments[i])
         end
 
-        if sys isa RawMomentEquations
-            vars = extract_variables(closed_eqs, sys.μ)
-        else
-            vars = extract_variables(closed_eqs, sys.μ, sys.M)
-        end
+        vars = lhs_variables(closed_eqs)
 
         odename = Symbol(nameof(sys), "_gamma_closure")
-        odes = System(closed_eqs, get_iv(sys), vars, get_ps(sys); name = odename)
+        odes = complete(System(closed_eqs, get_iv(sys), vars, all_parameters(get_odes(sys)); name = odename, forwarded_kwargs(get_odes(sys))...))
 
         return ClosedMomentEquations(odes, closure, sys)
 

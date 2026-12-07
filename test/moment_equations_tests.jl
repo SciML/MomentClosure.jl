@@ -1,10 +1,10 @@
 using MomentClosure
-using MomentClosure: expected_coeff, expand_div
+using MomentClosure: expected_coeff, expand_mod
 using Symbolics: value, simplify, expand
-import Distributions: Geometric
+import Distributions: Bernoulli, Geometric
 using Catalyst
 using Test
-using ModelingToolkit: t_nounits as t, D_nounits as D
+using ModelingToolkitBase: t_nounits as t, D_nounits as D
 using ModelingToolkitBase: System, get_eqs, get_iv, get_ps, unknowns
 
 # --- check that expected values of stoichiometric coefficients are computed correctly ---
@@ -22,10 +22,32 @@ if parentmodule(which(Geometric, Tuple{Num})) === parentmodule(Geometric)
     @register_symbolic Geometric(p)
 end
 m = rand(Geometric(p))
-@test isequal(expand_div(expected_coeff(m, 1)), p^-1 - 1)
-@test isequal(expand_div(expected_coeff(m, 3)), expand(-1 + 7 / p - 12 / p^2 + 6 / p^3))
-@register_symbolic Bernoulli(p)
-@test_throws AssertionError expected_coeff(rand(Bernoulli(p)), 1)
+@test isequal(expand_mod(expected_coeff(m, 1)), p^-1 - 1)
+@test isequal(expand_mod(expected_coeff(m, 3)), expand(-1 + 7 / p - 12 / p^2 + 6 / p^3))
+if parentmodule(which(Bernoulli, Tuple{Num})) === parentmodule(Bernoulli)
+    @register_symbolic Bernoulli(p)
+end
+@test_throws ArgumentError expected_coeff(rand(Bernoulli(p)), 1)
+@test isequal(expected_coeff(m - 1, 0), 1)
+
+# --- check random stoichiometry ---
+
+rn = @reaction_network begin
+    k_p, 0 --> $m * P
+    γ_p, P --> 0
+end
+sys_raw = generate_raw_moment_eqs(rn, 2)
+sys_central = generate_central_moment_eqs(rn, 2)
+@test !occursin("rand", string(get_eqs(sys_central)))
+@test isequal(get_eqs(sys_central)[1].rhs, get_eqs(sys_raw)[1].rhs)
+
+# a random coefficient inside a net stoichiometry (P → m*P + Y gives m - 1 for P);
+rn = @reaction_network begin
+    k_p, P --> $(Num(m)) * P + Y
+    γ_p, P --> 0
+end
+@test length(get_eqs(generate_raw_moment_eqs(rn, 2))) == 5
+@test length(get_eqs(generate_central_moment_eqs(rn, 2))) == 5
 
 # --- check that moment equations are generated correctly ---
 
@@ -69,6 +91,12 @@ expr2 = simplify(value.(expr2))
 @test unknowns(sys) isa Vector{<:Symbolics.BasicSymbolic}
 @test get_ps(sys) isa Vector{<:Symbolics.BasicSymbolic}
 
+# the unknowns of open moment equations are the moments up to m_order
+@test sys.q_order > sys.m_order
+@test isequal(unknowns(sys), [sys.μ[i] for i in vcat(sys.iter_1, sys.iter_m)])
+sys_central = generate_central_moment_eqs(rn, 2)
+@test isequal(unknowns(sys_central), vcat([sys_central.μ[i] for i in sys_central.iter_1], [sys_central.M[i] for i in sys_central.iter_m]))
+
 # corner case - a linear propensity with rate coefficient 1
 rn = @reaction_network begin
     1, X → 0
@@ -76,6 +104,14 @@ end
 sys = generate_raw_moment_eqs(rn, 2)
 μ = sys.μ
 @test isequal(D(μ[(1,)]) ~ -μ[(1,)], get_eqs(sys)[1])
+
+# check that q_order is at least m_order
+rn = @reaction_network begin
+    k, 0 → X
+end
+@test length(get_eqs(generate_raw_moment_eqs(rn, 2))) == 2
+@test length(get_eqs(generate_central_moment_eqs(rn, 2))) == 2
+@test_throws ArgumentError generate_central_moment_eqs(rn, 3, 2)
 
 # time-dependent propensity tests
 

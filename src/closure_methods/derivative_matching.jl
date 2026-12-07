@@ -10,6 +10,16 @@ function multi_binomial(a, b)
     end
 end
 
+# The exponents γ solving Aγ = b appear to always be integer-valued (as mentioned in the paper).
+# While there is no proof that it holds generally, we assume integer powers for simpler symbolic
+# manipulation.
+function integer_exponents(γ)
+    γ_int = round.(Int, γ)
+    maximum(abs, γ .- γ_int; init = 0.0) < 1.0e-8 ||
+        error("derivative matching gave non-integer exponents $γ")
+    return γ_int
+end
+
 function derivative_matching(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
 
     closure_exp = OrderedDict()
@@ -55,14 +65,14 @@ function derivative_matching(sys::MomentEquations, binary_vars::Array{Int, 1} = 
         # initialise matrix needed for linear system defined below
         A = Matrix{Float64}(undef, length_k, length_k)
 
-        for m in unique(Tuple(sort(collect(i))) for i in iter_order)
+        for m in iters_to_close(iter_order, binary_vars)
 
             # each higher order moment μ_m is a product of lower order moments ∏ᵣ₌₁ᵏ(μ_mᵣ)^γᵣ
             # the coefficients γᵣ (contained in vector γ) are obtained by solving a system
             # of k equations (k - no. of all lower order moments):
             # C^(m)_(mᵤ) = ∑ᵣ₌₁ᵏ γᵣ * C^(mᵣ)_(mᵤ), s = 1, ..., k
             # where C^(a)_(b) is a product of binomials, so that
-            # C^(a)_(b) = binomial(a₁, b₁)*binomial(a₂, b₂)*...*binomial(a_n, b_n)
+            # C^(a)_(b) = binomial(a₁, b₁)*binomial(a₂, b₂)*...*binomial(aₙ, bₙ)
             # hence for each higher order moment we set up a linear system A*γ=b and solve it
 
             b = [multi_binomial(m, iter_k[i]) for i in 1:length_k]
@@ -72,19 +82,14 @@ function derivative_matching(sys::MomentEquations, binary_vars::Array{Int, 1} = 
                 end
             end
 
-            # The solution γ appears to always be integer-valued (also mentioned in the paper).
-            # While there is no proof that it holds generally, we assume so in order
-            # to use integer powers instead of float ones for simpler symbolic manipulations.
-            # The code will break otherwise, throwing an InexactError attempting to convert Float to Int.
-            # If this ever happens we know what to fix. TODO: add exception handling?
-            γ = A \ b
+            γ = integer_exponents(A \ b)
 
-            closed_μ[m] = prod([closed_μ[iter_k[i]]^Int(γ[i]) for i in 1:length_k])
+            closed_μ[m] = prod([closed_μ[iter_k[i]]^γ[i] for i in 1:length_k])
             closed_μ[m] = simplify(closed_μ[m])
-            closure[μ_symbolic[m]] = prod([μ[iter_k[i]]^Int(γ[i]) for i in 1:length_k])
+            closure[μ_symbolic[m]] = prod([μ[iter_k[i]]^γ[i] for i in 1:length_k])
             closure[μ_symbolic[m]] = simplify(closure[μ_symbolic[m]])
 
-            perms = collect(multiset_permutations(m, length(m)))[2:end]
+            perms = closure_perms(m, binary_vars)
 
             for iter_perm in perms
 
@@ -119,7 +124,7 @@ function derivative_matching(sys::MomentEquations, binary_vars::Array{Int, 1} = 
         for i in sys.iter_q
             closure_exp[sys.M[i]] = raw_to_central[i]
             expr = simplify(central_to_raw[i] - sys.M[i])
-            closure_M[sys.M[i]] = simplify(closure[μ_symbolic[i]] - expr)
+            closure_M[sys.M[i]] = simplify(closure[μ_symbolic[i]] - expr; simplify_fractions = false)
         end
         closure = closure_M
     else

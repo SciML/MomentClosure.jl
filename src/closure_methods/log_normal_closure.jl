@@ -28,16 +28,16 @@ function log_normal_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = I
             eⱼ = sys.iter_1[j]
             eₖ = sys.iter_1[k]
             if sys isa CentralMomentEquations
-                Σ[(j, k)] = 1 + M[eⱼ .+ eₖ] * μ[eⱼ]^-1 * μ[eₖ]^-1
+                Σ[(j, k)] = 1 + M[eⱼ .+ eₖ] / (μ[eⱼ] * μ[eₖ])
             else
-                Σ[(j, k)] = μ[eⱼ .+ eₖ] * μ[eⱼ]^-1 * μ[eₖ]^-1
+                Σ[(j, k)] = μ[eⱼ .+ eₖ] / (μ[eⱼ] * μ[eₖ])
             end
         end
     end
 
     iter_k = vcat(sys.iter_1, sys.iter_m) # iterator through all moments of lower order
     sub = Dict()
-    unique_iter_q = unique(Tuple(sort(collect(i))) for i in sys.iter_q)
+    unique_iter_q = iters_to_close(sys.iter_q, binary_vars)
 
     for i in unique_iter_q
         term = prod([μ[sys.iter_1[j]]^i[j] for j in 1:N])
@@ -50,7 +50,7 @@ function log_normal_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = I
         μ[i] = simplify(term)
         closure[μ_symbolic[i]] = μ[i]
 
-        perms = collect(multiset_permutations(i, length(i)))[2:end]
+        perms = closure_perms(i, binary_vars)
 
         for iter_perm in perms
 

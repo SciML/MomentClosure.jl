@@ -4,28 +4,31 @@ function close_eqs(
     )
 
     closed_eqs = Equation[]
+    moments = moment_vars(sys)
     for eq in get_eqs(sys.odes)
         closed_rhs = substitute(eq.rhs, closure_exp)
-        # apply binomial expansion on the expressions
-        if polynorm # depending on the functional form
-            closed_rhs = expand(closed_rhs)
-        else
-            closed_rhs = expand_mod(closed_rhs)
-        end
+        # apply binomial expansion on polynomial closures before collecting terms
+        polynorm && (closed_rhs = expand(closed_rhs))
+        closed_rhs = collect_moments(closed_rhs, moments)
         push!(closed_eqs, Equation(eq.lhs, closed_rhs))
     end
 
     iv = get_iv(sys)
-    ps = get_ps(sys)
+    ps = all_parameters(get_odes(sys))
 
     vars = unknowns(sys)[1:(length(sys.iter_1) + length(sys.iter_m))]
 
     odename = Symbol(nameof(sys), "_closed")
-    odes = System(closed_eqs, iv, vars, ps; name = odename)
+    odes = complete(System(closed_eqs, iv, vars, ps; name = odename, forwarded_kwargs(get_odes(sys))...))
 
     return ClosedMomentEquations(odes, closure, sys)
 
 end
+
+# Closures are symmetric in the indices: the closure of a moment also gives the closures of
+# its permutations. This does not hold when some species are binary.
+iters_to_close(iters, binary_vars) = isempty(binary_vars) ? unique(Tuple(sort(collect(i))) for i in iters) : iters
+closure_perms(r, binary_vars) = isempty(binary_vars) ? collect(multiset_permutations(r, length(r)))[2:end] : ()
 
 """
     moment_closure(sys::MomentEquations, closure::String, binary_vars::Array{Int,1}=Int[])
@@ -48,7 +51,7 @@ The supported `closure` options are:
   (as in [`Catalyst.speciesmap`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.speciesmap))
   whose molecule number is a Bernoulli variable. This way, the properties of Bernoulli variables
   will be used to remove the redundant moment equations and simplify the symbolic expressions. Note that
-  `binary vars` can also be specified for other closures, although the resulting closure will be conceptually
+  `binary_vars` can also be specified for other closures, although the resulting closure will be conceptually
   different from the original (but not necessarily worse).
 
 # Examples

@@ -1,4 +1,7 @@
-using MomentClosure, ModelingToolkit
+# Plot with GR in headless mode
+ENV["GKSwstype"] = "100"
+
+using MomentClosure
 using Documenter
 
 makedocs(;
@@ -12,7 +15,7 @@ makedocs(;
         mathengine = Documenter.Writers.HTMLWriter.MathJax3(),
         prettyurls = get(ENV, "CI", "false") == "true",
         canonical = "https://sciml.github.io/MomentClosure.jl",
-        assets = String[],
+        assets = ["assets/custom.css"],
     ),
     pages = [
         "Home" => "index.md",

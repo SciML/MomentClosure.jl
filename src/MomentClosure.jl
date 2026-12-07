@@ -2,27 +2,27 @@ module MomentClosure
 
 import ModelingToolkitBase
 using PrecompileTools: @compile_workload, @setup_workload
-using ModelingToolkitBase: System, complete, equations, get_eqs, get_iv,
-    get_noise_eqs, get_ps, parameters, unknowns
+using ModelingToolkitBase: System, bound_parameters, brownians, complete, continuous_events, discrete_events,
+    equations, get_bindings, get_eqs, get_iv, get_metadata, get_noise_eqs, get_ps, get_tstops,
+    initial_conditions, iscomplete, jumps, mtkcompile, parameters, poissonians, unknowns
 using SymbolicIndexingInterface: getname
 import Catalyst
-using Catalyst: ReactionSystem, default_t, jumpratelaw, numreactions, numspecies, reactions,
-    speciesmap, substoichmat
+using Catalyst: ReactionSystem, default_t, get_combinatoric_ratelaws, isspatial, jumpratelaw,
+    nonreactions, numreactions, numspecies, reactions, speciesmap, substoichmat
 import SciMLBase
 using SciMLBase: EnsembleSolution, NullParameters, ODEProblem, ODESolution
 using SciMLBase.EnsembleAnalysis: componentwise_vectors_timestep
 using Distributions: Geometric
 
 import Symbolics
-using Symbolics: Differential, Equation, Num, @variables, expand_derivatives, factors,
-    get_variables, scalarize, setmetadata, value
+using Symbolics: Differential, Equation, Num, @variables, expand_derivatives, get_variables, map_subscripts, polynomial_coeffs, simplify_fractions, unwrap, value
 import SymbolicUtils.Rewriters: Chain, Fixpoint, PassThrough, Prewalk
-using SymbolicUtils: @acrule, @rule, BasicSymbolic, arguments, expand, isadd, isdiv, ismul,
-    isterm, operation, simplify, substitute
-using TermInterface: iscall
+using SymbolicUtils: @acrule, @rule, BasicSymbolic, _iszero, expand, isadd, isdiv, ismul, ispow,
+    isterm, query, simplify, sorted_arguments, substitute
+using TermInterface: arguments, arity, iscall, operation
 
 using DataStructures: OrderedDict
-using Combinatorics: multiset_permutations, partitions
+using Combinatorics: multiexponents, multiset_permutations
 using Cumulants: cumulants, naivecumulant, naivemoment
 import Latexify
 using Latexify: @latexrecipe
