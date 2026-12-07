@@ -1,6 +1,6 @@
 using MomentClosure
 using MomentClosure: define_μ, define_M, polynomial_propensities
-using Symbolics: value, expand
+using Symbolics: value, expand, substitute
 using Catalyst
 using Test
 
@@ -13,8 +13,21 @@ M = define_M(3, 3)
 @test string(M[1, 0, 2]) == "M₁₀₂(t)"
 # ensure index separation for higher-order moments
 μ = define_μ(2, 12)
+M = define_M(2, 12)
 @test string(μ[(1, 10)]) == "μ₁_₁₀(t)" # μ₁₁₀ would be ambiguous
-@test allunique(string.(values(μ)))
+@test string(μ[(11, 0)]) == "μ₁₁_₀(t)"
+@test string(M[(1, 10)]) == "M₁_₁₀(t)"
+@test string(define_M(3, 13)[(0, 12, 1)]) == "M₀_₁₂_₁(t)"
+@test length(μ) == length(M) == 91
+μ_vars = filter(m -> !(value(m) isa Number), collect(values(μ)))
+M_vars = filter(m -> !(value(m) isa Number), collect(values(M)))
+@test length(μ_vars) == 90 && length(M_vars) == 88
+@test μ[(0, 0)] == M[(0, 0)] == 1 && M[(1, 0)] == M[(0, 1)] == 0
+@test allunique(string.(μ_vars)) && allunique(string.(M_vars))
+for ms in (μ, M)
+    @test isequal(substitute(ms[(1, 10)] + ms[(11, 0)], Dict(ms[(1, 10)] => 0)), ms[(11, 0)])
+end
+@test isequal(define_μ(2, 4)[(1, 2)], μ[(1, 2)]) && isequal(define_M(2, 4)[(1, 2)], M[(1, 2)])
 
 @variables t x(t) y(t)
 @parameters c
