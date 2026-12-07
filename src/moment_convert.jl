@@ -174,24 +174,42 @@ function raw_to_central_moments(N::Int, order::Int; μ = nothing, bernoulli = fa
         iter_all = construct_iter_all(N, order)
     end
     raw_to_central = Dict()
-
     for i in iter_all
-
-        iter_j = Iterators.filter(x -> all(x .<= i), iter_all)
-        suma = 0
-        for j in iter_j
-            term = μ[i .- j]
-            for (k, e_k) in zip(1:N, iter_μ)
-                term *= (-1)^(j[k]) * binomial(i[k], j[k]) * μ[e_k]^j[k]
-            end
-            suma += term
-        end
-        raw_to_central[i] = tidy(suma)
+        raw_to_central[i] = tidy(raw_to_central_moment(i, μ, iter_μ, iter_all))
     end
 
     return raw_to_central
 
 end
+
+# Central moment i expressed in terms of raw moments μ
+function raw_to_central_moment(i, μ, iter_μ, iter_j = lower_indices(i))
+    suma = 0
+    for j in Iterators.filter(x -> all(x .<= i), iter_j)
+        term = μ[i .- j]
+        for (k, e_k) in enumerate(iter_μ)
+            term *= (-1)^(j[k]) * binomial(i[k], j[k]) * μ[e_k]^j[k]
+        end
+        suma += term
+    end
+    return suma
+end
+
+# Raw moment i expressed in terms of the central moments M and the means μ
+function central_to_raw_moment(i, M, μ, iter_μ, iter_j = lower_indices(i))
+    suma = 0
+    for j in Iterators.filter(x -> all(x .<= i), iter_j)
+        term = M[i .- j]
+        for (k, e_k) in enumerate(iter_μ)
+            term *= binomial(i[k], j[k]) * μ[e_k]^j[k]
+        end
+        suma += term
+    end
+    return suma
+end
+
+# All index tuples j with j ≤ i component-wise
+lower_indices(i) = vec(collect(Iterators.product((0:n for n in i)...)))
 
 function central_to_raw_moments(N::Int, order::Int; iv = default_t())
 
@@ -210,17 +228,7 @@ function central_to_raw_moments(N::Int, order::Int; iv = default_t())
 
     central_to_raw[iter_all[1]] = 1
     for i in iter_all[2:end]
-
-        iter_j = Iterators.filter(x -> all(x .<= i), iter_all)
-        suma = 0
-        for j in iter_j
-            term = M[i .- j]
-            for (k, e_k) in zip(1:N, iter_μ)
-                term *= binomial(i[k], j[k]) * μ[e_k]^j[k]
-            end
-            suma += term
-        end
-        central_to_raw[i] = expand(suma)
+        central_to_raw[i] = expand(central_to_raw_moment(i, M, μ, iter_μ, iter_all))
     end
 
     return central_to_raw

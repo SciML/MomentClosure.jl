@@ -33,7 +33,8 @@ using DocStringExtensions: FIELDS, TYPEDEF
 export generate_central_moment_eqs, generate_raw_moment_eqs, bernoulli_moment_eqs,
     propensities, get_stoichiometry, moment_closure, deterministic_IC,
     get_raw_moments, get_central_moments, get_cumulants, get_moments_FSP,
-    linear_mapping_approximation, get_odes, get_closure
+    linear_mapping_approximation, get_odes, get_closure,
+    raw_moment, central_moment, open_moments
 
 include("reaction_systems.jl")
 include("moment_equations.jl")
@@ -47,6 +48,7 @@ include("raw_moment_equations_SDE.jl")
 include("closure_methods/closure.jl")
 include("bernoulli.jl")
 include("utils.jl")
+include("moment_lookup.jl")
 include("closure_methods/zero_closure.jl")
 include("closure_methods/normal_closure.jl")
 include("closure_methods/log_normal_closure.jl")

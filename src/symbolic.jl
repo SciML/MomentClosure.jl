@@ -167,15 +167,18 @@ lhs_variables(eqs::AbstractVector{Equation}) = [derivative_variable(eq.lhs) for 
     in the species raises an error.
 =#
 
-# Powers of the species vars in a monomial (x^2*y → [2, 1])
+# Powers of the species vars in a monomial (x^2*y → [2, 1], 1 → [0, 0])
 function monomial_powers(mono, vars)
     powers = zeros(Int, length(vars))
     mono = value(mono)
-    mono isa Number && return powers
+    invalid() = ArgumentError(
+        "expected a monomial in the species ($(join(vars, ", "))), got $mono"
+    )
+    mono isa Number && (isone(mono) ? (return powers) : throw(invalid()))
     for f in (ismul(mono) ? arguments(mono) : (mono,))
         base, e = ispow(f) ? (first(arguments(f)), value(last(arguments(f)))) : (f, 1)
         i = findfirst(isequal(base), vars)
-        (isnothing(i) || !(e isa Integer) || e < 0) && error("Unexpected monomial $mono")
+        (isnothing(i) || !(e isa Integer) || e < 0) && throw(invalid())
         powers[i] += e
     end
     return powers

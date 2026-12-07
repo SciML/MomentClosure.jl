@@ -367,12 +367,7 @@ function format_closure(eqs::ClosedMomentEquations; format_all::Bool = false)
     else
         # The closed moments to display are those that actually appear in the open
         # moment ODEs (i.e. the higher-order moments substituted away by the closure).
-        open_vars = Set{Any}()
-        for eq in get_eqs(eqs.open_eqs)
-            for v in get_variables(eq.rhs)
-                push!(open_vars, v)
-            end
-        end
+        open_vars = rhs_variables(eqs.open_eqs)
         iter = filter(m -> any(isequal(m), open_vars), collect(keys(closure)))
     end
 
