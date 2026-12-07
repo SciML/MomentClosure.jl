@@ -7,7 +7,7 @@ using ModelingToolkitBase: System, bound_parameters, brownians, complete, contin
     initial_conditions, iscomplete, jumps, mtkcompile, parameters, poissonians, unknowns
 using SymbolicIndexingInterface: getname
 import Catalyst
-using Catalyst: ReactionSystem, default_t, get_combinatoric_ratelaws, isspatial, jumpratelaw,
+using Catalyst: ReactionSystem, get_combinatoric_ratelaws, isspatial, jumpratelaw,
     nonreactions, numreactions, numspecies, reactions, speciesmap, substoichmat
 import SciMLBase
 using SciMLBase: EnsembleSolution, NullParameters, ODEProblem, ODESolution

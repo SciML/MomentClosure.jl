@@ -146,12 +146,12 @@ function define_moments(prefix::Char, iter::AbstractVector, iv::BasicSymbolic; c
 end
 
 define_μ(iter::AbstractVector, iv::BasicSymbolic) = define_moments('μ', iter, iv)
-define_μ(iter::AbstractVector, iv::Num = default_t()) = define_μ(iter, value(iv))
-define_μ(N::Int, order::Int, iv = default_t()) = define_μ(construct_iter_all(N, order), iv)
+define_μ(iter::AbstractVector, iv::Num) = define_μ(iter, value(iv))
+define_μ(N::Int, order::Int, iv) = define_μ(construct_iter_all(N, order), iv)
 
 define_M(iter::AbstractVector, iv::BasicSymbolic) = define_moments('M', iter, iv; central = true)
-define_M(iter::AbstractVector, iv::Num = default_t()) = define_M(iter, value(iv))
-define_M(N::Int, order::Int, iv = default_t()) = define_M(construct_iter_all(N, order), iv)
+define_M(iter::AbstractVector, iv::Num) = define_M(iter, value(iv))
+define_M(N::Int, order::Int, iv) = define_M(construct_iter_all(N, order), iv)
 
 # The unknowns in the system of moment equations (open higher-order moments are not unknowns).
 lhs_variables(eqs::AbstractVector{Equation}) = [derivative_variable(eq.lhs) for eq in eqs]

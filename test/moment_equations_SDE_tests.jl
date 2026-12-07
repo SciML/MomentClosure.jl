@@ -90,8 +90,8 @@ end
 
 raw_eqs = generate_raw_moment_eqs(rn, 2, langevin = true, combinatoric_ratelaws = false)
 central_eqs = generate_central_moment_eqs(rn, 2, langevin = true, combinatoric_ratelaws = false)
-μ = define_μ(2, 4)
-central_to_raw = central_to_raw_moments(2, 4)
+μ = define_μ(2, 4, t)
+central_to_raw = central_to_raw_moments(2, 4; iv = t)
 subdict = Dict(μ[iter] => central_to_raw[iter] for iter in filter(x -> sum(x) > 1, raw_eqs.iter_all))
 
 expr = expand(substitute(get_eqs(raw_eqs)[1].rhs, subdict))

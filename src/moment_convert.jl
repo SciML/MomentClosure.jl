@@ -1,15 +1,16 @@
 """
-    cumulants_to_raw_moments(N::Int, max_order::Int; μ=nothing, iv=default_t())
+    cumulants_to_raw_moments(N::Int, max_order::Int; μ=nothing, iv=nothing)
 
 Express all `N`-variate cumulants ``κ`` up to order given by `max_order`
 in terms of raw moments ``μ``. Return a Dictionary mapping from
 vector ``\\mathbf{i}`` (that indicates the cumulant ``κ_{\\mathbf{i}}``)
-to the corresponding raw moment expressions.
+to the corresponding raw moment expressions. The raw moments are the given `μ`, or
+moment variables of the time variable `iv`.
 
 # Example
 
 ```julia
-cumulants_to_raw_moments(2, 2)
+cumulants_to_raw_moments(2, 2; iv = default_t())
 
 Dict{Any,Any} with 5 entries:
   (1, 0) => μ₁₀(t)
@@ -19,7 +20,7 @@ Dict{Any,Any} with 5 entries:
   (1, 1) => μ₁₁(t) - ((μ₀₁(t))*(μ₁₀(t)))
 ```
 """
-function cumulants_to_raw_moments(N::Int, max_order::Int; μ = nothing, iv = default_t())
+function cumulants_to_raw_moments(N::Int, max_order::Int; μ = nothing, iv = nothing)
 
     # following Smith (1995)
 
@@ -27,7 +28,7 @@ function cumulants_to_raw_moments(N::Int, max_order::Int; μ = nothing, iv = def
     iter_1 = filter(x -> sum(x) == 1, iter_all)
 
     if isnothing(μ)
-        μ = define_μ(iter_all, iv)
+        μ = define_μ(iter_all, required_iv(iv))
     else
         (μ isa AbstractDict) && length(μ) == length(iter_all) ||
             throw(ArgumentError("passed arguments are inconsistent (μ vs N & order)"))
@@ -80,14 +81,14 @@ function cumulants_to_raw_moments(N::Int, max_order::Int; μ = nothing, iv = def
 end
 
 """
-    cumulants_to_central_moments(N::Int, max_order::Int; iv=default_t())
+    cumulants_to_central_moments(N::Int, max_order::Int; iv)
 
 Express all `N`-variate cumulants ``κ`` up to order given by `max_order`
-in terms of central moments ``M``. Return a Dictionary mapping from
-vector ``\\mathbf{i}`` (that indicates the cumulant ``κ_{\\mathbf{i}}``)
-to the corresponding central moment expressions.
+in terms of central moments ``M``. Return a Dictionary mapping from vector 
+``\\mathbf{i}`` (that indicates the cumulant ``κ_{\\mathbf{i}}``) to the 
+corresponding central moment expressions.
 """
-function cumulants_to_central_moments(N::Int, max_order::Int; iv = default_t())
+function cumulants_to_central_moments(N::Int, max_order::Int; iv)
 
     # obtain cumulants up to (m_order)^th order in terms of
     # central moments using formula from Balakrishnan et al. (1998)
@@ -148,11 +149,11 @@ function cumulants_to_central_moments(N::Int, max_order::Int; iv = default_t())
 end
 
 
-function raw_to_central_moments(N::Int, order::Int; μ = nothing, bernoulli = false, iv = default_t())
+function raw_to_central_moments(N::Int, order::Int; μ = nothing, bernoulli = false, iv = nothing)
 
     # Return a dictionary of central moments expressed in terms of raw moments
     # example use:
-    # 1 raw_to_central = raw_to_central_moments(2, 3)
+    # 1 raw_to_central = raw_to_central_moments(2, 3; iv = t)
     # 2 M₁₂ = raw_to_central[(1,2)] = 2 μ₁₀ μ₀₁² - 2μ₁₁μ₀₁ - μ₀₂μ₁₀ + μ₁₂
     # note that μ is an optional argument which can be used to pass
     # arbitrary values/symbols for each raw moment (different from default μᵢ)
@@ -163,7 +164,7 @@ function raw_to_central_moments(N::Int, order::Int; μ = nothing, bernoulli = fa
     # a passed μ may contain rational expressions whose compact form should be simplified carefully
     tidy = isnothing(μ) ? expand : x -> simplify(x; simplify_fractions = false)
     if isnothing(μ)
-        μ = define_μ(iter_all, iv)
+        μ = define_μ(iter_all, required_iv(iv))
     elseif !(μ isa AbstractDict) || length(μ) != length(iter_all)
         if bernoulli
             iter_all = keys(μ)
@@ -211,11 +212,14 @@ end
 # All index tuples j with j ≤ i component-wise
 lower_indices(i) = vec(collect(Iterators.product((0:n for n in i)...)))
 
-function central_to_raw_moments(N::Int, order::Int; iv = default_t())
+# The time variable is needed to define symbolic moments
+required_iv(iv) = isnothing(iv) ? throw(ArgumentError("the time variable `iv` is required when `μ` is not given")) : iv
+
+function central_to_raw_moments(N::Int, order::Int; iv)
 
     # Return a dictionary of raw moments expressed in terms of central moments
     # example use:
-    # 1 central_to_raw = central_to_raw_moments(2, 3)
+    # 1 central_to_raw = central_to_raw_moments(2, 3; iv = t)
     # 2 μ₁₂ = central_to_raw[(1,2)] = 2 M₁₁ μ₀₁ + M₀₂μ₁₀ + M₁₂ + μ₁₀ μ₀₁²
 
     iter_all = construct_iter_all(N, order)
