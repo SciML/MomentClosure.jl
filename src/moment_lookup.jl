@@ -56,9 +56,7 @@ values as `raw_moment(eqs, monomial)`, e.g. `sol[raw_moment(X^2)]` or
 
 # Notes
 - Collections used as an index must contain only references, e.g.
-  `[raw_moment(X^2), raw_moment(X)]` rather than `[raw_moment(X^2), μ₁₀]`.
-- A constant moment gives a trajectory, e.g. `sol[central_moment(X)]` is zero at each saved time.
-"""
+  `[raw_moment(X^2), raw_moment(X)]` rather than `[raw_moment(X^2), μ₁₀]`."""
 raw_moment(monomial::Union{Num, BasicSymbolic}) = MomentRef(monomial, :raw)
 
 """

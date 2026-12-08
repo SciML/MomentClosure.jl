@@ -120,7 +120,7 @@ function SciMLBase.ODEProblem(
         sys::MomentEquations, u0, tspan, p = NullParameters();
         use_deterministic_IC::Bool = true, kwargs...
     )
-    # stored for indexing with raw_moment(monomial) and central_moment(monomial)
+    # stored for indexing with raw_moment() and central_moment()
     odes = setmetadata(get_odes(sys), MomentEquationsKey, sys)
     u0map = use_deterministic_IC ? _deterministic_u0(u0, sys) : u0
     op = merge(_u0_opmap(u0map, unknowns(odes)), _p_opmap(p))

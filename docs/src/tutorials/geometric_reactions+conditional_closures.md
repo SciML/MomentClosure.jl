@@ -137,8 +137,8 @@ for closure in ["normal", "derivative matching",
     sol = solve(oprob, AutoTsit5(Rosenbrock23()), saveat=0.01)
 
     # mean and standard deviation of protein number
-    plot!(plt_m, sol, idxs=[raw_moment(closed_eqs, rn.P)], label=closure)
-    plot!(plt_std, sol.t, sqrt.(sol[central_moment(closed_eqs, rn.P^2)]), label=closure)
+    plot!(plt_m, sol, idxs=[raw_moment(rn.P)], label=closure)
+    plot!(plt_std, sol.t, sqrt.(sol[central_moment(rn.P^2)]), label=closure)
 
 end
 
@@ -250,8 +250,8 @@ for closure in ["derivative matching", "conditional derivative matching"]
     sol = solve(oprob, Tsit5(), saveat=0.1)
 
     # mean and standard deviation of the activator protein number
-    plot!(plt_m, sol, idxs=[raw_moment(closed_eqs, rn.y)], label=closure)
-    plot!(plt_std, sol.t, sqrt.(sol[central_moment(closed_eqs, rn.y^2)]), label=closure)
+    plot!(plt_m, sol, idxs=[raw_moment(rn.y)], label=closure)
+    plot!(plt_std, sol.t, sqrt.(sol[central_moment(rn.y^2)]), label=closure)
 end
 
 plt_m = plot!(plt_m, xlabel="Time [hr]", ylabel="Activator mean level")

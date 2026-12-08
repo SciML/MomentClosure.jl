@@ -141,15 +141,19 @@ using OrdinaryDiffEqTsit5
 sol = solve(oprob, Tsit5(), saveat=0.1)
 
 using Plots
-plot(sol, idxs=[1,2], lw=2)
-```
-The means are the first two variables of the solution. Other moments can be looked up by species with [`raw_moment`](@ref) and [`central_moment`](@ref), which return the moment expressed in the variables of the moment equations. For example, the variance of $X$ (the central moment $M_{X^2}$) equals $\langle X^2 \rangle - \langle X \rangle^2$ in the raw moment equations, and the solution can be indexed with this expression:
-```@example main
 X, Y = species(rn)
-var_X = sol[central_moment(closed_raw_eqs, X^2)]
+plot(sol, idxs=[raw_moment(X), raw_moment(Y)], lw=2)
+```
+Moments can be accessed by species with [`raw_moment`](@ref) and [`central_moment`](@ref). For example, the variance of $X$ in terms of the moment variables is given by:
+```@example main
+central_moment(closed_raw_eqs, X^2)
+```
+Without the moment equations passed explicitly, these functions return a reference that can be used to index the ODE solution (and label plots):
+```@example main
+var_X = sol[central_moment(X^2)]
 var_X[end] # variance of X at the last timepoint
 ```
-A moment above the expansion order is replaced by its closure function. For example, looking up $\langle X^2 Y \rangle$ returns its normal closure, which can be printed by passing the moment to `latexify`:
+A moment above the expansion order is replaced by its closure function. For example, looking up $\langle X^2 Y \rangle$ returns its normal closure, which can be printed with `latexify`:
 ```@example main
 latexify(closed_raw_eqs, X^2 * Y)
 latexify(closed_raw_eqs, X^2 * Y; env = :aligned) # hide
@@ -187,7 +191,7 @@ using SciMLBase.EnsembleAnalysis
 
 means_SSA = timeseries_steps_mean(sol_SSA)
 means_SSA = docs_data("brusselator_ssa_means", means_SSA) # hide
-plot!(means_SSA, lw=2, labels=["SSA μ₁₀" "SSA μ₀₁"], linestyle=:dash,
+plot!(means_SSA, lw=2, labels=["SSA ⟨X⟩" "SSA ⟨Y⟩"], linestyle=:dash,
       linecolor=[1 2], background_color_legend=nothing, legend=:bottomright)
 ```
 

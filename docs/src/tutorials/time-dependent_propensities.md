@@ -51,7 +51,8 @@ oprob = ODEProblem(closed_raw_eqs, u0map, tspan, pmap)
 
 # solve using Tsit5 solver
 sol = solve(oprob, Tsit5(), saveat=0.2)
-plot(sol, idxs=[1,2], lw=2)
+X, Y = species(rn)
+plot(sol, idxs=[raw_moment(X), raw_moment(Y)], lw=2)
 ```
 
 It would be great to compare our results to the true dynamics. Using DifferentialEquations, we can run a modified SSA taking into account the time-dependent propensity functions ([`VariableRateJump`s](https://docs.sciml.ai/JumpProcesses/stable/api/#JumpProcesses.VariableRateJump)). Following the [Catalyst tutorials](https://docs.sciml.ai/Catalyst/stable/model_simulation/simulation_introduction/#simulation_intro_jumps_variableratejumps), we create a `JumpProblem` as follows:
@@ -88,6 +89,6 @@ using SciMLBase.EnsembleAnalysis
 
 means_SSA = timeseries_steps_mean(sol_SSA)
 means_SSA = docs_data("time_dependent_ssa_means", means_SSA) # hide
-plot!(means_SSA.t, [means_SSA[1,:], means_SSA[2,:]], lw=1.5, labels=["SSA μ₁₀" "SSA μ₀₁"], linestyle=:dash,
+plot!(means_SSA.t, [means_SSA[1,:], means_SSA[2,:]], lw=1.5, labels=["SSA ⟨X⟩" "SSA ⟨Y⟩"], linestyle=:dash,
       linecolor=[1 2], background_color_legend=nothing, legend=:bottomright)
 ```

@@ -40,7 +40,7 @@ deterministic_IC
 ODEProblem(::MomentEquations, ::Tuple, ::Tuple, ::Tuple)
 ```
 
-## Looking Up Moments
+## Accessing Moments
 
 ```@docs
 raw_moment
