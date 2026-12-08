@@ -305,48 +305,66 @@ end
 
 # Make the variable dependence on the time variable `iv` implicit
 # (`μ₁₀(t)` → `μ₁₀`) and drop the .0 of whole numbers (`2.0` → `2`).
-function format_expr(expr::String, iv, terms...)
-    suffix = "(" * string(iv) * ")"
-    for term in terms, v in get_variables(term)
-        s = string(v)
-        endswith(s, suffix) && (expr = replace(expr, s => chop(s, tail = length(suffix))))
+function format_expr(expr, bare)
+    return replace(string(substitute(expr, bare)), r"(?<=\d)\.0(?!\d)" => "")
+end
+
+# Map moment variables as μ₁₀(t) → μ₁₀ for printing
+bare_moments(eqs::MomentEquations) = Dict(v => Symbolics.variable(getname(v)) for v in moment_vars(eqs))
+
+# Pair moment name => formatted right-hand side of its equation
+function moment_eq_strings(eqs::MomentEquations)
+    moments, bare = moment_vars(eqs), bare_moments(eqs)
+    return [
+        getname(derivative_variable(eq.lhs)) => format_expr(collect_moments(eq.rhs, moments), bare) for eq in get_eqs(eqs)
+    ]
+end
+
+# Pair closed moment name => formatted closure
+function closure_strings(eqs::ClosedMomentEquations, format_all::Bool)
+    closure = get_closure(eqs)
+    if format_all
+        iter = keys(closure)
+    else
+        # Closed moments used in the open equations
+        open_vars = rhs_variables(eqs.open_eqs)
+        iter = filter(m -> any(isequal(m), open_vars), collect(keys(closure)))
     end
-    return replace(expr, r"(?<=\d)\.0(?!\d)" => "")
+    moments, bare = moment_vars(eqs), bare_moments(eqs)
+    return [getname(m) => format_expr(collect_moments(closure[m], moments), bare) for m in iter]
+end
+
+# Replace the moment names in s by their printed form in the chosen notation
+function rename_moments(s::String, displays)
+    isempty(displays) && return s
+    pattern = Regex("(?<![\\p{L}_₀-₉])(" * join(string.(keys(displays)), "|") * ")(?![\\p{L}\\p{N}_])")
+    return replace(s, pattern => m -> displays[Symbol(m)])
 end
 
 """
-    format_moment_eqs(eqs::MomentEquations)
+    format_moment_eqs(eqs::MomentEquations; notation = "species")
 
 Given `MomentEquations`, return an array of formatted strings representing
 each ODE that can be visualised using [Latexify](https://github.com/korsbo/Latexify.jl).
 Although Latexify can be applied directly on
 [`ModelingToolkit.System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) (accessed by `get_odes(eqs)`),
-`format_moment_eqs` makes it visually more appealing: simplifies the symbolic
-expressions further (expanding all terms), makes the time-dependence of moment
-variables implicit (`μ₁₀(t)` → `μ₁₀`) and drops the .0 part of whole
-numbers (`2.0` → `2`).
+`format_moment_eqs` prettifies the output.
+
+# Notes
+- `notation = "species"` writes raw moments as `⟨X²Y⟩` and central moments as `M[X², Y]`;
+  `notation = "multi-index"` writes them by their variable names, `μ₂₁` and `M₂₁`, whose
+  indices follow the species order of `speciesmap(eqs)`.
 """
-function format_moment_eqs(eqs::MomentEquations)
-
-    odes = get_eqs(eqs)
-    vars = unknowns(eqs)
-    moments = moment_vars(eqs)
-    iv = get_iv(eqs)
-    exprs = []
-
-    for i in 1:size(odes)[1]
-        key = vars[i]
-        eq = odes[i].rhs
-        eq = collect_moments(eq, moments)
-        expr = "d" * string(key) * "/d" * string(iv) * " = " * string(eq)
-        push!(exprs, format_expr(expr, iv, key, eq))
-    end
-    return exprs
-
+function format_moment_eqs(eqs::MomentEquations; notation::AbstractString = "species")
+    displays = moment_displays(eqs, notation, false)
+    d_iv = "/d" * string(get_iv(eqs)) * " = "
+    return [
+        "d" * displays[name] * d_iv * rename_moments(rhs, displays) for (name, rhs) in moment_eq_strings(eqs)
+    ]
 end
 
 """
-    format_closure(eqs::ClosedMomentEquations; format_all = false)
+    format_closure(eqs::ClosedMomentEquations; format_all = false, notation = "species")
 
 Given [`ClosedMomentEquations`](@ref), return an array of formatted strings
 representing closure functions for each higher order moment. The symbolic
@@ -357,28 +375,11 @@ be visualised using [Latexify](https://github.com/korsbo/Latexify.jl).
 - `format_all` specifies whether all higher-order moments (`format_all = true`)
   or only those encountered in the moment ODEs specifically (`format_all = false`,
   the default option) will be returned.
+- `notation` is as in [`format_moment_eqs`](@ref).
 """
-function format_closure(eqs::ClosedMomentEquations; format_all::Bool = false)
-    closure = get_closure(eqs)
-    exprs = []
-
-    if format_all
-        iter = keys(closure)
-    else
-        # The closed moments to display are those that actually appear in the open
-        # moment ODEs (i.e. the higher-order moments substituted away by the closure).
-        open_vars = rhs_variables(eqs.open_eqs)
-        iter = filter(m -> any(isequal(m), open_vars), collect(keys(closure)))
-    end
-
-    moments = moment_vars(eqs)
-    for i in iter
-        eq = closure[i]
-        eq = collect_moments(eq, moments)
-        expr = string(i) * " = " * string(eq)
-        push!(exprs, format_expr(expr, get_iv(eqs), i, eq))
-    end
-    return exprs
+function format_closure(eqs::ClosedMomentEquations; format_all::Bool = false, notation::AbstractString = "species")
+    displays = moment_displays(eqs, notation, false)
+    return [displays[name] * " = " * rename_moments(rhs, displays) for (name, rhs) in closure_strings(eqs, format_all)]
 end
 
 # Helpers that rewrite the parsed formatted equations for display, e.g.
@@ -478,19 +479,42 @@ function tidy_term(neg, a)
     return neg ? Expr(:call, :-, a) : a
 end
 
-@latexrecipe function f(eqs::MomentEquations, type = :equations; print_all = false)
+# Replace the moment names in the parsed expression ex by their LaTeX displays
+function swap_moments(ex, displays, used)
+    if ex isa Symbol && haskey(displays, ex)
+        push!(used, ex) # record the used moments
+        return displays[ex]
+    end
+    return ex isa Expr ? Expr(ex.head, (swap_moments(a, displays, used) for a in ex.args)...) : ex
+end
+
+# Format LaTeX output
+function latex_lines(eqs::MomentEquations, type, print_all::Bool, notation::AbstractString, definitions::Bool)
+    displays = moment_displays(eqs, notation, true)
+    if type == :equations
+        d_iv = "}{d" * String(Latexify.latexify(getname(get_iv(eqs)); env = :raw)) * "}"
+        named = [name => ("\\frac{d" * displays[name] * d_iv, rhs) for (name, rhs) in moment_eq_strings(eqs)]
+    elseif type == :closure
+        named = [name => (displays[name], rhs) for (name, rhs) in closure_strings(eqs, print_all)]
+        isempty(named) && throw(ArgumentError("no closed moments to display"))
+    else
+        throw(ArgumentError("supported arguments are only `:equations` or `:closure`"))
+    end
+    used = Set{Symbol}(first.(named))
+    lines = Any[Expr(:(=), lhs, swap_moments(tidy_signs(Meta.parse(rhs)), displays, used)) for (_, (lhs, rhs)) in named]
+    if definitions # define the moment symbol notation
+        types = Set(t for (v, _, t) in moment_entries(eqs) if getname(v) in used)
+        append!(lines, Expr(:(=), lhs, rhs) for (lhs, rhs) in latex_definitions(eqs, notation, types))
+    end
+    return lines
+end
+
+@latexrecipe function f(eqs::MomentEquations, type = :equations; print_all = false, notation = "species", definitions = false)
 
     env --> :align
     starred --> true
     mult_symbol --> ""
 
-    if type == :equations
-        exprs = format_moment_eqs(eqs)
-    elseif type == :closure
-        exprs = format_closure(eqs, format_all = print_all)
-    else
-        error("supported arguments are only `:equations` or `:closure`")
-    end
-    return [tidy_signs(Meta.parse(s)) for s in exprs]
+    return latex_lines(eqs, type, print_all, notation, definitions)
 
 end

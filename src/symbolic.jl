@@ -12,13 +12,18 @@ const expansion_rule_mul = @acrule ~x * +(~~ys) => sum(map(y -> ~x * y, ~~ys))
 const expansion_rule_div = @rule +(~~xs) / ~a => sum(map(x -> x / ~a, ~~xs))
 const expand_mod = Fixpoint(Prewalk(Chain((expansion_rule_div, expansion_rule_mul))))
 
-# Moment variables of a system (including numbers such as the zeroth-order moment)
-function moment_vars(sys::MomentEquations)
-    sys isa ClosedMomentEquations && return moment_vars(sys.open_eqs)
-    ms = collect(values(sys.μ))
-    sys isa CentralMomentEquations && append!(ms, values(sys.M))
-    return ms
+# Parse moment variables in the equations as (variable, index, moment_type)
+function moment_entries(eqs::MomentEquations)
+    sys = eqs isa ClosedMomentEquations ? eqs.open_eqs : eqs
+    entries = [(value(v), i, :raw) for (i, v) in sys.μ if !(value(v) isa Number)]
+    if sys isa CentralMomentEquations
+        append!(entries, (value(v), i, :central) for (i, v) in sys.M if !(value(v) isa Number))
+    end
+    return entries
 end
+
+# Moment variables of a system
+moment_vars(sys::MomentEquations) = first.(moment_entries(sys))
 
 # Split a term in moment expression c * m / d into a product of moment-dependent factors m
 # (e.g. μ₁₀^2 * μ₀₁ or exp(μ₁₀)), coefficient c, and denominator d (which can depend on moments).

@@ -173,6 +173,8 @@ get_closure(sys::ClosedMomentEquations) = getfield(sys, :closure)
 
 Catalyst.speciesmap(sys::MomentEquations) = getfield(sys, :smap)
 Catalyst.speciesmap(sys::ClosedMomentEquations) = speciesmap(getfield(sys, :open_eqs))
+# Species in the order of the moment indices
+ordered_species(sys::MomentEquations) = first.(Base.sort(collect(speciesmap(sys)), by = last))
 ModelingToolkitBase.get_iv(sys::MomentEquations) = get_iv(get_odes(sys))
 ModelingToolkitBase.get_eqs(sys::MomentEquations) = get_eqs(get_odes(sys))
 ModelingToolkitBase.unknowns(sys::MomentEquations) = unknowns(get_odes(sys))

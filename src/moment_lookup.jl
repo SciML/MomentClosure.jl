@@ -44,10 +44,11 @@ See [`raw_moment`](@ref) for more details.
 """
 central_moment(eqs::MomentEquations, monomial) = lookup_moment(eqs, monomial, :central)
 
-function lookup_moment(eqs::MomentEquations, monomial, kind::Symbol)
+function lookup_moment(eqs::MomentEquations, monomial, moment_type::Symbol)
+    moment_type in (:raw, :central) ||
+        throw(ArgumentError("moment_type must be :raw or :central, got :$moment_type"))
     open_eqs = eqs isa ClosedMomentEquations ? eqs.open_eqs : eqs
-    species = first.(Base.sort(collect(speciesmap(open_eqs)), by = last))
-    i = Tuple(monomial_powers(monomial, value.(species)))
+    i = Tuple(monomial_powers(monomial, value.(ordered_species(open_eqs))))
     order = sum(i)
     order > open_eqs.q_order && throw(
         ArgumentError(
@@ -56,7 +57,7 @@ function lookup_moment(eqs::MomentEquations, monomial, kind::Symbol)
         )
     )
     order == 0 && return Num(1) # Num ensures this will not be interpreted as an index
-    if kind === :central
+    if moment_type === :central
         order == 1 && return Num(0)
         open_eqs isa CentralMomentEquations && return Num(resolve_moment(eqs, open_eqs.M[i]))
         expr = raw_to_central_moment(i, open_eqs.μ, open_eqs.iter_1)
