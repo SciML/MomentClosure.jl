@@ -51,16 +51,17 @@ using Latexify
 latexify(raw_eqs)
 latexify(raw_eqs; env = :aligned) # hide
 ```
-The raw moments are defined as
-```math
-\mu_{ij}(t) = \langle X(t)^i Y(t)^j \rangle
-```
-where $\langle \rangle$ denote the expectation value and we have explicitly included the time-dependence for completeness (made implicit in the formatted moment equations). Note that the ordering of species ($X$ first and $Y$ second) is consistent with the order these variables appear within the [`Catalyst.@reaction_network`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.@reaction_network) macro. The ordering can also be checked using [`Catalyst.speciesmap`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.speciesmap) function:
+Here $\langle \cdot \rangle$ denotes the expectation, and the time dependence of the moments is left implicit. The variables of the moment equations are named by the exponents of the species: the raw moment $\langle X^i Y^j \rangle$ is the variable $\mu_{ij}$, so that $\langle X^2 Y \rangle$ is `μ₂₁`. The order of the indices ($X$ first and $Y$ second) is the order in which the species appear within the [`Catalyst.@reaction_network`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.@reaction_network) macro. This can be checked using the [`Catalyst.speciesmap`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.speciesmap) function:
 ```@example main
 speciesmap(raw_eqs)
 ```
+The moment equations can also be printed with these variable names by passing `notation = "multi-index"`. Adding `definitions = true` defines the notation in the last line:
+```@example main
+latexify(raw_eqs; notation = "multi-index", definitions = true)
+latexify(raw_eqs; notation = "multi-index", definitions = true, env = :aligned) # hide
+```
 
-Coming back to the generated moment equations, we observe that they depend on higher-order moments. For example, the ODE for $\mu_{02}$ depends on third order moments $μ_{12}$ and $μ_{21}$ and the fourth order moment $\mu_{22}$. Consider the general case of [raw moment equations](@ref raw_moment_eqs): if a network involves reactions that are polynomials (in molecule numbers) of *at most* order $k$, then its $m^{\text{th}}$ order moment equations will depend on moments up to order $m+k-1$. Hence the relationship seen above is expected as the Brusselator involves a trimolecular reaction whose corresponding propensity function is a third order polynomial in $X(t)$ and $Y(t)$. The number denoting the highest order of moments encountered in the generated [`RawMomentEquations`](@ref MomentClosure.RawMomentEquations) can also be accessed as `raw_eqs.q_order` (returning `4` in this case).
+Coming back to the generated moment equations, we observe that they depend on higher-order moments. For example, the ODE for $\langle Y^2 \rangle$ depends on the third-order moments $\langle X Y^2 \rangle$ and $\langle X^2 Y \rangle$ and the fourth-order moment $\langle X^2 Y^2 \rangle$. Consider the general case of [raw moment equations](@ref raw_moment_eqs): if a network involves reactions that are polynomials (in molecule numbers) of *at most* order $k$, then its $m^{\text{th}}$ order moment equations will depend on moments up to order $m+k-1$. Hence the relationship seen above is expected as the Brusselator involves a trimolecular reaction whose corresponding propensity function is a third order polynomial in $X(t)$ and $Y(t)$. The number denoting the highest order of moments encountered in the generated [`RawMomentEquations`](@ref MomentClosure.RawMomentEquations) can also be accessed as `raw_eqs.q_order` (returning `4` in this case).
 
 #### Central Moment Equations
 
@@ -76,8 +77,9 @@ latexify(central_eqs; env = :aligned) # hide
 ```
 Unfortunately, central moment equations often take a visually painful form. Note that the first two ODEs, as before, indicate the means, and the central moments are denoted as
 ```math
-M_{ij}(t) = \langle (X(t)-\mu_{10}(t))^i (Y(t)-\mu_{01}(t))^j \rangle.
+M_{X^i,Y^j} = \langle (X - \langle X \rangle)^i (Y - \langle Y \rangle)^j \rangle.
 ```
+The corresponding variables are named $M_{ij}$, in the same way as the raw moments.
 
 ## Applying Moment Closure
 
@@ -124,7 +126,7 @@ The next ingredient, the time interval to solve on, can be specified simply as:
 tspan = (0., 100.)
 nothing # hide
 ```
-Lastly, we can specify the initial condition. Usually, when working with moment equations, we consider *deterministic* initial conditions so that the molecule numbers at initial time take the specified integer values with probability one. We can define the initial molecule numbers as $X(t=0) = X_0$ and $Y(t=0) = Y_0$. Probability one implies that initially the means will be equal to the molecule numbers, i.e., $μ_{10}(t=0) = X_0$ and $μ_{01}(t=0) = Y_0$, whereas all higher order raw moments will be products of the corresponding powers of the means, e.g., $μ_{21} = X_0^2 Y_0$. Such variable mapping under deterministic initial conditions is done automatically by default when the initial molecule numbers are passed to the [`ODEProblem`](@ref MomentClosure.ODEProblem) constructor:
+Lastly, we can specify the initial condition. Usually, when working with moment equations, we consider *deterministic* initial conditions so that the molecule numbers at initial time take the specified integer values with probability one. We can define the initial molecule numbers as $X(t=0) = X_0$ and $Y(t=0) = Y_0$. Probability one implies that initially the means will be equal to the molecule numbers, i.e., $\langle X(t=0) \rangle = X_0$ and $\langle Y(t=0) \rangle = Y_0$, whereas all higher order raw moments will be products of the corresponding powers of the means, e.g., $\langle X(t=0)^2 Y(t=0) \rangle = X_0^2 Y_0$. Such variable mapping under deterministic initial conditions is done automatically by default when the initial molecule numbers are passed to the [`ODEProblem`](@ref MomentClosure.ODEProblem) constructor:
 ```@example main
 # initial molecule numbers
 u0map = [:X => 1, :Y => 1]
@@ -141,8 +143,19 @@ sol = solve(oprob, Tsit5(), saveat=0.1)
 using Plots
 plot(sol, idxs=[1,2], lw=2)
 ```
+The means are the first two variables of the solution. Other moments can be looked up by species with [`raw_moment`](@ref) and [`central_moment`](@ref), which return the moment expressed in the variables of the moment equations. For example, the variance of $X$ (the central moment $M_{X^2}$) equals $\langle X^2 \rangle - \langle X \rangle^2$ in the raw moment equations, and the solution can be indexed with this expression:
+```@example main
+X, Y = species(rn)
+var_X = sol[central_moment(closed_raw_eqs, X^2)]
+var_X[end] # variance of X at the last timepoint
+```
+A moment above the expansion order is replaced by its closure function. For example, looking up $\langle X^2 Y \rangle$ returns its normal closure, which can be printed by passing the moment to `latexify`:
+```@example main
+latexify(closed_raw_eqs, X^2 * Y)
+latexify(closed_raw_eqs, X^2 * Y; env = :aligned) # hide
+```
 
-The obtained moment dynamics show damped oscillations which is the expected averaged behaviour of the Brusselator in a vast swathe of parameter space [^1]. However, to establish more clearly how well a second order moment expansion with normal moment closure performs for this system and this specific set of parameters, we can compare the resulting moment trajectories to the true moment estimates obtained using [Gillespie's Stochastic Simulation Algorithm (SSA)](https://en.wikipedia.org/wiki/Gillespie_algorithm).
+In the plot above, the obtained moment dynamics show damped oscillations which is the expected averaged behaviour of the Brusselator in a vast swathe of parameter space [^1]. However, to establish more clearly how well a second order moment expansion with normal moment closure performs for this system and this specific set of parameters, we can compare the resulting moment trajectories to the true moment estimates obtained using [Gillespie's Stochastic Simulation Algorithm (SSA)](https://en.wikipedia.org/wiki/Gillespie_algorithm).
 
 ## Stochastic Simulation
 

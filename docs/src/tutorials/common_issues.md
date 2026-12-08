@@ -31,7 +31,7 @@ sol = solve(oprob, Tsit5(), saveat=0.1)
 plot(sol, idxs=[1,2], lw=2)
 ```
 
-The trajectory of $μ₀₁$ becomes negative and so zero closure fails to provide physically meaningful results for this parameter set. Note that it is important to correctly choose the ODE solver depending on the stiffness of the system and the accuracy required. We tried a number of [recommended DifferentialEquations solvers](https://docs.sciml.ai/DiffEqDocs/stable/solvers/ode_solve/) here but none seemed to improve the results.
+The mean of $Y$, $\langle Y \rangle$ (shown as `μ₀₁` in the plot), becomes negative and so zero closure fails to provide physically meaningful results for this parameter set. Note that it is important to correctly choose the ODE solver depending on the stiffness of the system and the accuracy required. We tried a number of [recommended DifferentialEquations solvers](https://docs.sciml.ai/DiffEqDocs/stable/solvers/ode_solve/) here but none seemed to improve the results.
 
 Let's apply log-normal closure next:
 ```@example common_issues

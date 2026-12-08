@@ -170,8 +170,8 @@ for q in [4,6]
         closed_eqs = moment_closure(eqs, closure)
         oprob = ODEProblem(closed_eqs, u0map, tspan, pmap)
         sol = solve(oprob, Tsit5(), saveat=0.1)
-        # index of M₂₀₀ can be checked with `unknowns(closed_eqs)`
-        plot!(plt, sol, idxs=[4], lw=3, label  = closure*" q = "*string(q))
+        # variance of the p53 molecule number
+        plot!(plt, sol, idxs=[central_moment(closed_eqs, rn.x^2)], lw=3, label  = closure*" q = "*string(q))
     end
 end
 
@@ -200,7 +200,7 @@ for (q, plt_m, plt_v) in zip(q_vals, plt_means, plt_vars)
 
         sol = solve(oprob, Tsit5(), saveat=0.1)
         plt_m = plot!(plt_m, sol, idxs=[1], label = closure)    
-        plt_v = plot!(plt_v, sol, idxs=[4], label = closure)
+        plt_v = plot!(plt_v, sol, idxs=[central_moment(closed_eqs, rn.x^2)], label = closure)
 
     end
 
