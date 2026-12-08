@@ -2,8 +2,8 @@
     raw_moment(eqs::MomentEquations, moment)
 
 Return the raw moment ``⟨X^{n_1} Y^{n_2} \\cdots⟩``, written in the variables of the moment
-equations `eqs`. The `moment` is given by a monomial `X^n₁ * Y^n₂ * ⋯` or by an index `(n₁, n₂, …)`, 
-with the species ordered as in `speciesmap(eqs)`. This can be used to index a solution of `eqs`, 
+equations `eqs`. The `moment` is given by a monomial `X^n₁ * Y^n₂ * ⋯` or by an index `(n₁, n₂, …)`,
+with the species ordered as in `speciesmap(eqs)`. This can be used to index a solution of `eqs`,
 e.g. `sol[raw_moment(eqs, X^2)]`.
 
 The result depends on how `eqs` represents the moment:
@@ -45,6 +45,29 @@ variables of the moment equations `eqs`. The `moment` is given by a monomial
 `X^n₁ * Y^n₂ * ⋯` or by an index `(n₁, n₂, …)`. See [`raw_moment`](@ref) for more details.
 """
 central_moment(eqs::MomentEquations, moment) = lookup_moment(eqs, moment, :central)
+
+"""
+    raw_moment(monomial)
+
+Return a reference to the raw moment given by `monomial = X^n₁ * Y^n₂ * ⋯` in the species.
+A problem or solution built with `ODEProblem(eqs, …)` can be indexed with it, giving the same
+values as `raw_moment(eqs, monomial)`, e.g. `sol[raw_moment(X^2)]` or
+`sol(t; idxs = raw_moment(X^2))`.
+
+# Notes
+- Collections used as an index must contain only references, e.g.
+  `[raw_moment(X^2), raw_moment(X)]` rather than `[raw_moment(X^2), μ₁₀]`.
+- A constant moment gives a trajectory, e.g. `sol[central_moment(X)]` is zero at each saved time.
+"""
+raw_moment(monomial::Union{Num, BasicSymbolic}) = MomentRef(monomial, :raw)
+
+"""
+    central_moment(monomial)
+
+Return a reference to the central moment given by `monomial = X^n₁ * Y^n₂ * ⋯` in the
+species. See [`raw_moment`](@ref) for more details.
+"""
+central_moment(monomial::Union{Num, BasicSymbolic}) = MomentRef(monomial, :central)
 
 function moment_index(eqs::MomentEquations, moment)
     species = value.(ordered_species(eqs))

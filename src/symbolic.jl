@@ -172,18 +172,31 @@ lhs_variables(eqs::AbstractVector{Equation}) = [derivative_variable(eq.lhs) for 
     in the species raises an error.
 =#
 
+# Factors of a monomial (x^2*y → [(x, 2), (y, 1)], 1 → [])
+function monomial_factors(mono)
+    mono = value(mono)
+    mono isa Number && return isone(mono) ? Tuple{Any, Int}[] : nothing
+    factors = Tuple{Any, Int}[]
+    for f in (ismul(mono) ? arguments(mono) : (mono,))
+        value(f) isa Number && return nothing # coefficient
+        base, e = ispow(f) ? (first(arguments(f)), value(last(arguments(f)))) : (f, 1)
+        (e isa Integer && e >= 0) || return nothing # not a product of non-negative integer powers
+        push!(factors, (base, e))
+    end
+    return factors
+end
+
 # Powers of the species vars in a monomial (x^2*y → [2, 1], 1 → [0, 0])
 function monomial_powers(mono, vars)
     powers = zeros(Int, length(vars))
-    mono = value(mono)
+    factors = monomial_factors(mono)
     invalid() = ArgumentError(
-        "expected a monomial in the species ($(join(vars, ", "))), got $mono"
+        "expected a monomial in the species ($(join(vars, ", "))), got $(value(mono))"
     )
-    mono isa Number && (isone(mono) ? (return powers) : throw(invalid()))
-    for f in (ismul(mono) ? arguments(mono) : (mono,))
-        base, e = ispow(f) ? (first(arguments(f)), value(last(arguments(f)))) : (f, 1)
+    isnothing(factors) && throw(invalid())
+    for (base, e) in factors
         i = findfirst(isequal(base), vars)
-        (isnothing(i) || !(e isa Integer) || e < 0) && throw(invalid())
+        isnothing(i) && throw(invalid())
         powers[i] += e
     end
     return powers

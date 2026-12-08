@@ -112,12 +112,16 @@ Note that the initial condition `u0` can be defined as follows:
   [`Catalyst.speciesmap`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.speciesmap)`(sys)`
   (or of the moments in `unknowns(sys)` if `use_deterministic_IC = false`).
 - If `p` is omitted, `u0` may be a map that also contains the parameter values (as for Catalyst's `ODEProblem`).
+
+The problem and its solutions can be indexed with moment references such as `raw_moment(X^2)`
+(see [`raw_moment`](@ref)).
 """
 function SciMLBase.ODEProblem(
         sys::MomentEquations, u0, tspan, p = NullParameters();
         use_deterministic_IC::Bool = true, kwargs...
     )
-    odes = get_odes(sys)
+    # stored for indexing with raw_moment(monomial) and central_moment(monomial)
+    odes = setmetadata(get_odes(sys), MomentEquationsKey, sys)
     u0map = use_deterministic_IC ? _deterministic_u0(u0, sys) : u0
     op = merge(_u0_opmap(u0map, unknowns(odes)), _p_opmap(p))
     return ODEProblem(odes, op, tspan; kwargs...)

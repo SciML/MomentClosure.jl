@@ -4,7 +4,9 @@ import ModelingToolkitBase
 using PrecompileTools: @compile_workload, @setup_workload
 using ModelingToolkitBase: System, bound_parameters, brownians, complete, continuous_events, discrete_events,
     equations, get_bindings, get_eqs, get_iv, get_metadata, get_noise_eqs, get_ps, get_tstops,
-    initial_conditions, iscomplete, jumps, mtkcompile, parameters, poissonians, unknowns
+    getmetadata, initial_conditions, iscomplete, jumps, mtkcompile, parameters, poissonians, setmetadata,
+    unknowns
+import SymbolicIndexingInterface as SII
 using SymbolicIndexingInterface: getname
 import Catalyst
 using Catalyst: ReactionSystem, get_combinatoric_ratelaws, isspatial, jumpratelaw,
@@ -50,6 +52,7 @@ include("bernoulli.jl")
 include("moment_display.jl")
 include("utils.jl")
 include("moment_lookup.jl")
+include("moment_refs.jl")
 include("closure_methods/zero_closure.jl")
 include("closure_methods/normal_closure.jl")
 include("closure_methods/log_normal_closure.jl")

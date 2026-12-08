@@ -2,6 +2,7 @@ using MomentClosure
 using Catalyst
 using ModelingToolkitBase: unknowns
 using OrdinaryDiffEqTsit5
+using SymbolicIndexingInterface: getname
 using Symbolics: expand, get_variables, value
 using Test
 
@@ -27,6 +28,9 @@ closed_eqs = vcat(
     [moment_closure(sys, c) for sys in (raw, central) for c in closures]
 )
 closed = moment_closure(raw, "normal", [1])
+pmap = [rn.k_on => 0.5, rn.k_off => 0.02, rn.k_p => 6.0, rn.γ_p => 0.3]
+prob = ODEProblem(closed, [g => 1, P => 5], (0.0, 10.0), pmap)
+sol = solve(prob, Tsit5(); saveat = 1.0)
 
 # every moment up to q_order resolves to an expression in the unknowns
 function lookups_in_unknowns(eqs)
@@ -58,8 +62,6 @@ end
 end
 
 @testset "lookup in a solved closed system" begin
-    pmap = [rn.k_on => 0.5, rn.k_off => 0.02, rn.k_p => 6.0, rn.γ_p => 0.3]
-    sol = solve(ODEProblem(closed, [g => 1, P => 5], (0.0, 10.0), pmap), Tsit5(); saveat = 1.0)
     Eg, EP, EP², EgP = sol[μ[1, 0]], sol[μ[0, 1]], sol[μ[0, 2]], sol[μ[1, 1]]
     # reduction and closure composed: ⟨g²P²⟩ = ⟨gP²⟩ = ⟨g⟩⟨P²⟩ + 2⟨P⟩(⟨gP⟩ - ⟨g⟩⟨P⟩)
     @test sol[raw_moment(closed, g^2 * P^2)] ≈ @. Eg * EP² + 2EP * (EgP - Eg * EP)
@@ -70,6 +72,43 @@ end
     # constants are returned as Num, so the solution does not read them as indices
     @test raw_moment(closed, 1) isa Num && sol[raw_moment(closed, 1)] == 1
     @test central_moment(closed, g) isa Num && sol[central_moment(closed, g)] == 0
+end
+
+@testset "moment references" begin
+    # same values as the two-argument lookup
+    @test sol[raw_moment(g * P^2)] == sol[raw_moment(closed, g * P^2)]
+    @test sol(2.5; idxs = central_moment(P^2)) == sol(2.5; idxs = central_moment(closed, P^2))
+    @test prob[raw_moment(P^3)] == prob[raw_moment(closed, P^3)]
+    integrator = init(prob, Tsit5())
+    step!(integrator)
+    @test integrator[raw_moment(P^3)] == integrator[raw_moment(closed, P^3)]
+    Eg = sol[μ[1, 0]]
+    @test sol[[raw_moment(g), raw_moment(g^2)]] == [[x, x] for x in Eg]
+    @test sol[(raw_moment(g), raw_moment(g^2))] == [(x, x) for x in Eg]
+    @test sol[central_moment(g)] == zero.(sol.t) # a trajectory, not a scalar
+    # labels name the requested moment (⟨g⟩ and ⟨g²⟩ are both μ₁₀)
+    @variables A B AB
+    refs = [
+        raw_moment(g), raw_moment(g^2), raw_moment(P^2 * g), central_moment(P^2 * g),
+        raw_moment(A * B), raw_moment(AB),
+    ]
+    @test getname.(refs) == Symbol.(["⟨g⟩", "⟨g²⟩", "⟨g·P²⟩", "M[g, P²]", "⟨A·B⟩", "⟨AB⟩"])
+    # each solution resolves a reference with its own closure and parameters
+    closed_ln = moment_closure(raw, "log-normal", [1])
+    sol_ln = solve(ODEProblem(closed_ln, [g => 1, P => 5], (0.0, 10.0), pmap), Tsit5(); saveat = 1.0)
+    r = raw_moment(P^3)
+    @test (sol[r], sol_ln[r], sol[r]) ==
+        (sol[raw_moment(closed, P^3)], sol_ln[raw_moment(closed_ln, P^3)], sol[raw_moment(closed, P^3)])
+    @test sol[r] != sol_ln[r]
+    remade = solve(remake(prob; p = [rn.k_on => 1.5]), Tsit5(); saveat = 1.0)
+    @test remade[r] == remade[raw_moment(closed, P^3)]
+    # errors
+    plain = ODEProblem(get_odes(closed), [unknowns(prob.f.sys) .=> prob.u0; pmap], (0.0, 10.0))
+    @test_throws ArgumentError plain[raw_moment(P)] # no stored equations
+    @test_throws ArgumentError prob[raw_moment(rn.k_on * g)] # not a species
+    for mono in (2g, g + P, Num(1)) # not a monomial
+        @test_throws ArgumentError raw_moment(mono)
+    end
 end
 
 @testset "lookup in open systems" begin
