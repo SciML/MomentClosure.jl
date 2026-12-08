@@ -86,6 +86,7 @@ end
     # custom species order
     swapped = generate_raw_moment_eqs(rn, 2; smap = Dict(P => 1, g => 2))
     @test isequal(raw_moment(swapped, g^2 * P), swapped.μ[1, 2])
+    @test isequal(central_moment(central, (1, 2)), M[1, 2])
 
     # namespaced species with the same name
     rn_a = @network_component a begin
@@ -104,6 +105,7 @@ end
         @test_throws ArgumentError raw_moment(raw, mono)
     end
     @test_throws ArgumentError raw_moment(raw, P^5)
+    @test_throws ArgumentError raw_moment(raw, (2,))
 end
 
 @testset "open moments" begin

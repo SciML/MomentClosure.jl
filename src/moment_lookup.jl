@@ -1,9 +1,10 @@
 """
-    raw_moment(eqs::MomentEquations, monomial)
+    raw_moment(eqs::MomentEquations, moment)
 
-Return the raw moment ``⟨X^{n_1} Y^{n_2} \\cdots⟩`` given by `monomial = X^n₁ * Y^n₂ * ⋯`,
-written in the variables of the moment equations `eqs`. This can be used to index a solution
-of `eqs`, e.g. `sol[raw_moment(eqs, X^2)]`.
+Return the raw moment ``⟨X^{n_1} Y^{n_2} \\cdots⟩``, written in the variables of the moment
+equations `eqs`. The `moment` is given by a monomial `X^n₁ * Y^n₂ * ⋯` or by an index `(n₁, n₂, …)`, 
+with the species ordered as in `speciesmap(eqs)`. This can be used to index a solution of `eqs`, 
+e.g. `sol[raw_moment(eqs, X^2)]`.
 
 The result depends on how `eqs` represents the moment:
 - an unknown of `eqs` is returned as it is;
@@ -30,29 +31,39 @@ X, Y = species(rn)
 eqs = moment_closure(generate_raw_moment_eqs(rn, 2), "normal")
 
 raw_moment(eqs, X^2 * Y)    # normal closure of ⟨X²Y⟩
+raw_moment(eqs, (2, 1))     # the same moment
 central_moment(eqs, X * Y)  # covariance μ₁₁ - μ₁₀μ₀₁
 ```
 """
-raw_moment(eqs::MomentEquations, monomial) = lookup_moment(eqs, monomial, :raw)
+raw_moment(eqs::MomentEquations, moment) = lookup_moment(eqs, moment, :raw)
 
 """
-    central_moment(eqs::MomentEquations, monomial)
+    central_moment(eqs::MomentEquations, moment)
 
-Return the central moment ``⟨(X - ⟨X⟩)^{n_1} (Y - ⟨Y⟩)^{n_2} \\cdots⟩`` given by
-`monomial = X^n₁ * Y^n₂ * ⋯`, written in the variables of the moment equations `eqs`.
-See [`raw_moment`](@ref) for more details.
+Return the central moment ``⟨(X - ⟨X⟩)^{n_1} (Y - ⟨Y⟩)^{n_2} \\cdots⟩``, written in the
+variables of the moment equations `eqs`. The `moment` is given by a monomial
+`X^n₁ * Y^n₂ * ⋯` or by an index `(n₁, n₂, …)`. See [`raw_moment`](@ref) for more details.
 """
-central_moment(eqs::MomentEquations, monomial) = lookup_moment(eqs, monomial, :central)
+central_moment(eqs::MomentEquations, moment) = lookup_moment(eqs, moment, :central)
 
-function lookup_moment(eqs::MomentEquations, monomial, moment_type::Symbol)
+function moment_index(eqs::MomentEquations, moment)
+    species = value.(ordered_species(eqs))
+    moment isa Tuple || return Tuple(monomial_powers(moment, species))
+    (length(moment) == length(species) && all(n -> n isa Integer && n >= 0, moment)) || throw(
+        ArgumentError("expected an index tuple of $(length(species)) non-negative integers, got $moment")
+    )
+    return Int.(moment)
+end
+
+function lookup_moment(eqs::MomentEquations, moment, moment_type::Symbol)
     moment_type in (:raw, :central) ||
         throw(ArgumentError("moment_type must be :raw or :central, got :$moment_type"))
     open_eqs = eqs isa ClosedMomentEquations ? eqs.open_eqs : eqs
-    i = Tuple(monomial_powers(monomial, value.(ordered_species(open_eqs))))
+    i = moment_index(open_eqs, moment)
     order = sum(i)
     order > open_eqs.q_order && throw(
         ArgumentError(
-            "$monomial is a moment of order $order, above the expansion order " *
+            "$moment is a moment of order $order, above the expansion order " *
                 "q_order = $(open_eqs.q_order)"
         )
     )

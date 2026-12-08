@@ -499,18 +499,9 @@ end
 # Row of the LaTeX output for a moment given by a monomial or an index tuple: its display and
 # its expression in the variables of eqs, or its variable name if it is a variable of eqs
 function moment_row(eqs::MomentEquations, moment, moment_type::Symbol, notation, displays, used)
-    open_eqs = eqs isa ClosedMomentEquations ? eqs.open_eqs : eqs
-    species = ordered_species(open_eqs)
-    monomial = moment
-    if moment isa Tuple
-        (length(moment) == length(species) && all(n -> n isa Integer && n >= 0, moment)) || throw(
-            ArgumentError("expected an index tuple of $(length(species)) non-negative integers, got $moment")
-        )
-        monomial = prod(Num(s)^n for (s, n) in zip(species, moment))
-    end
-    i = Tuple(monomial_powers(monomial, value.(species)))
+    i = moment_index(eqs isa ClosedMomentEquations ? eqs.open_eqs : eqs, moment)
     sum(i) == 0 && throw(ArgumentError("expected a moment of order at least one, got $moment"))
-    expr = lookup_moment(eqs, monomial, moment_type)
+    expr = lookup_moment(eqs, moment, moment_type)
     names = species_names(eqs, true)
     display_in(notation) = moment_display(
         i, moment_type, names, notation, true; tuples = index_tuples(eqs), separate = separate_species(eqs)
