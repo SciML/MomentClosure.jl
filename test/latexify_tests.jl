@@ -127,3 +127,15 @@ latex_AB = String(latexify(generate_raw_moment_eqs(rn_AB, 2); notation = "multi-
 @test occursin(raw"\mu_{n_{1} n_{2} n_{3}} &= \langle A^{n_{1}} \cdot B^{n_{2}} \cdot AB^{n_{3}} \rangle", latex_AB)
 latex_AB = String(latexify(generate_central_moment_eqs(rn_AB, 2); definitions = true))
 @test occursin(raw"M_{A^{n_{1}},B^{n_{2}},AB^{n_{3}}} &= ", latex_AB)
+
+# individual moments (given by a monomial or an index)
+X, Y = species(rn_decimals)
+closed_XY = moment_closure(eqs_decimals, "normal")
+moments_latex = String(latexify(closed_XY, [X^2 * Y, X]))
+@test moments_latex == String(latexify(closed_XY, [(2, 1), (1, 0)]))
+@test occursin(raw"\langle X^{2} Y \rangle &= \langle Y \rangle \langle X^{2} \rangle", moments_latex) # closure
+@test occursin(raw"\langle X \rangle &= \mu_{1 0}", moments_latex) # a variable is shown with its name
+@test occursin(raw"M_{X^{2}} &= \langle X^{2} \rangle - \langle X \rangle^{2}", String(latexify(closed_XY, X^2; moment_type = :central)))
+# the moment type follows the moment equations by default
+@test occursin(raw"M_{X^{2}} &= M_{2 0}", String(latexify(generate_central_moment_eqs(rn_decimals, 2), X^2)))
+@test_throws ArgumentError latexify(closed_XY, (2,))

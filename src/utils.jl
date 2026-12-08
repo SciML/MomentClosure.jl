@@ -489,32 +489,79 @@ function swap_moments(ex, displays, used)
 end
 
 # Format LaTeX output
-function latex_lines(eqs::MomentEquations, type, print_all::Bool, notation::AbstractString, definitions::Bool)
-    displays = moment_displays(eqs, notation, true)
-    if type == :equations
-        d_iv = "}{d" * String(Latexify.latexify(getname(get_iv(eqs)); env = :raw)) * "}"
-        named = [name => ("\\frac{d" * displays[name] * d_iv, rhs) for (name, rhs) in moment_eq_strings(eqs)]
-    elseif type == :closure
-        named = [name => (displays[name], rhs) for (name, rhs) in closure_strings(eqs, print_all)]
-        isempty(named) && throw(ArgumentError("no closed moments to display"))
-    else
-        throw(ArgumentError("supported arguments are only `:equations` or `:closure`"))
+latex_rhs(rhs, displays, used) = swap_moments(tidy_signs(Meta.parse(rhs)), displays, used)
+
+function default_moment_type(eqs::MomentEquations)
+    open_eqs = eqs isa ClosedMomentEquations ? eqs.open_eqs : eqs
+    return open_eqs isa CentralMomentEquations ? :central : :raw
+end
+
+# Row of the LaTeX output for a moment given by a monomial or an index tuple: its display and
+# its expression in the variables of eqs, or its variable name if it is a variable of eqs
+function moment_row(eqs::MomentEquations, moment, moment_type::Symbol, notation, displays, used)
+    open_eqs = eqs isa ClosedMomentEquations ? eqs.open_eqs : eqs
+    species = ordered_species(open_eqs)
+    monomial = moment
+    if moment isa Tuple
+        (length(moment) == length(species) && all(n -> n isa Integer && n >= 0, moment)) || throw(
+            ArgumentError("expected an index tuple of $(length(species)) non-negative integers, got $moment")
+        )
+        monomial = prod(Num(s)^n for (s, n) in zip(species, moment))
     end
-    used = Set{Symbol}(first.(named))
-    lines = Any[Expr(:(=), lhs, swap_moments(tidy_signs(Meta.parse(rhs)), displays, used)) for (_, (lhs, rhs)) in named]
+    i = Tuple(monomial_powers(monomial, value.(species)))
+    sum(i) == 0 && throw(ArgumentError("expected a moment of order at least one, got $moment"))
+    expr = lookup_moment(eqs, monomial, moment_type)
+    names = species_names(eqs, true)
+    display_in(notation) = moment_display(
+        i, moment_type, names, notation, true; tuples = index_tuples(eqs), separate = separate_species(eqs)
+    )
+    lhs = display_in(notation)
+    rhs = latex_rhs(format_expr(collect_moments(expr, moment_vars(eqs)), bare_moments(eqs)), displays, used)
+    # a variable of eqs is shown with its name in the other notation
+    rhs == lhs && (rhs = display_in(notation == "species" ? "multi-index" : "species"))
+    return lhs, rhs, moment_type
+end
+
+# Format LaTeX output: the moment equations, the closures, or the given moments
+function latex_lines(
+        eqs::MomentEquations, type, print_all::Bool, notation::AbstractString, definitions::Bool, moment_type
+    )
+    displays = moment_displays(eqs, notation, true)
+    types = Dict(getname(v) => t for (v, _, t) in moment_entries(eqs))
+    used = Set{Symbol}() # moments on the RHS
+    if type === :equations
+        d_iv = "}{d" * String(Latexify.latexify(getname(get_iv(eqs)); env = :raw)) * "}"
+        rows = [
+            ("\\frac{d" * displays[name] * d_iv, latex_rhs(rhs, displays, used), types[name])
+                for (name, rhs) in moment_eq_strings(eqs)
+        ]
+    elseif type === :closure
+        rows = [(displays[name], latex_rhs(rhs, displays, used), types[name]) for (name, rhs) in closure_strings(eqs, print_all)]
+        isempty(rows) && throw(ArgumentError("no closed moments to display"))
+    elseif type isa Symbol
+        throw(ArgumentError("supported arguments are `:equations`, `:closure` or moments"))
+    else
+        moment_type = something(moment_type, default_moment_type(eqs))
+        moments = type isa AbstractVector ? type : [type]
+        rows = [moment_row(eqs, m, moment_type, notation, displays, used) for m in moments]
+    end
+    lines = Any[Expr(:(=), lhs, rhs) for (lhs, rhs, _) in rows]
     if definitions # define the moment symbol notation
-        types = Set(t for (v, _, t) in moment_entries(eqs) if getname(v) in used)
-        append!(lines, Expr(:(=), lhs, rhs) for (lhs, rhs) in latex_definitions(eqs, notation, types))
+        shown = union(Set(last.(rows)), (types[name] for name in used))
+        append!(lines, Expr(:(=), lhs, rhs) for (lhs, rhs) in latex_definitions(eqs, notation, shown))
     end
     return lines
 end
 
-@latexrecipe function f(eqs::MomentEquations, type = :equations; print_all = false, notation = "species", definitions = false)
+@latexrecipe function f(
+        eqs::MomentEquations, type = :equations;
+        print_all = false, notation = "species", definitions = false, moment_type = nothing
+    )
 
     env --> :align
     starred --> true
     mult_symbol --> ""
 
-    return latex_lines(eqs, type, print_all, notation, definitions)
+    return latex_lines(eqs, type, print_all, notation, definitions, moment_type)
 
 end
