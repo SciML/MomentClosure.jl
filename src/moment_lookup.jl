@@ -2,7 +2,7 @@
     raw_moment(eqs::MomentEquations, monomial)
 
 Return the raw moment ``⟨X^{n_1} Y^{n_2} \\cdots⟩`` given by `monomial = X^n₁ * Y^n₂ * ⋯`,
-written in the variables of the moment equations `eqs`. This can be used to index a solution 
+written in the variables of the moment equations `eqs`. This can be used to index a solution
 of `eqs`, e.g. `sol[raw_moment(eqs, X^2)]`.
 
 The result depends on how `eqs` represents the moment:

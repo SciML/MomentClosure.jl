@@ -249,10 +249,10 @@ return a mapping of each moment to its initial value under deterministic initial
   `u0map` with probability one). The higher order raw moments are products of the corresponding
   powers of the means whereas the higher order central moments are simply zero.
 - Similarly to [Catalyst.jl](https://docs.sciml.ai/Catalyst/stable/introduction_to_catalyst/introduction_to_catalyst/#introduction_to_catalyst_massaction_ode),
-  the initial condition mapping referring to the corresponding chemical species 
+  the initial condition mapping referring to the corresponding chemical species
   can be defined using either symbolic variables (from ModelingToolkit) or Julia `Symbol`s .
-- If `u0map` is simply a vector of numerical values, the ordering of its elements must be 
-  consistent with the ordering of species in the corresponding moment equations (can be checked with the 
+- If `u0map` is simply a vector of numerical values, the ordering of its elements must be
+  consistent with the ordering of species in the corresponding moment equations (can be checked with the
   [`Catalyst.speciesmap`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.speciesmap) function).
 - As higher-order moment functions under log-normal, gamma, derivative matching and
   the conditional closures involve moments raised to negative powers, setting initial

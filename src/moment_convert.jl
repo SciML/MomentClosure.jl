@@ -84,8 +84,8 @@ end
     cumulants_to_central_moments(N::Int, max_order::Int; iv)
 
 Express all `N`-variate cumulants ``κ`` up to order given by `max_order`
-in terms of central moments ``M``. Return a Dictionary mapping from vector 
-``\\mathbf{i}`` (that indicates the cumulant ``κ_{\\mathbf{i}}``) to the 
+in terms of central moments ``M``. Return a Dictionary mapping from vector
+``\\mathbf{i}`` (that indicates the cumulant ``κ_{\\mathbf{i}}``) to the
 corresponding central moment expressions.
 """
 function cumulants_to_central_moments(N::Int, max_order::Int; iv)

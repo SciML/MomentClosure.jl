@@ -109,7 +109,7 @@ for generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
     end
 end
 
-# For the reaction g + P → g, the equations for ⟨P⟩ and ⟨gP⟩ are closed once ⟨g²P⟩ = ⟨gP⟩ is used, 
+# For the reaction g + P → g, the equations for ⟨P⟩ and ⟨gP⟩ are closed once ⟨g²P⟩ = ⟨gP⟩ is used,
 # so every closure applied after Bernoulli reduction must leave the equations unchanged
 rn_feedback = @reaction_network begin
     k_on * (1 - g), 0 --> g
