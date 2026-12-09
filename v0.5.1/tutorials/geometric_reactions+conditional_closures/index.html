@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Geometrically Distributed Reaction Products and Conditional Closures · MomentClosure.jl</title><meta name="title" content="Geometrically Distributed Reaction Products and Conditional Closures · MomentClosure.jl"/><meta property="og:title" content="Geometrically Distributed Reaction Products and Conditional Closures · MomentClosure.jl"/><meta property="twitter:title" content="Geometrically Distributed Reaction Products and Conditional Closures · MomentClosure.jl"/><meta name="description" content="Documentation for MomentClosure.jl."/><meta property="og:description" content="Documentation for MomentClosure.jl."/><meta property="twitter:description" content="Documentation for MomentClosure.jl."/><meta property="og:url" content="https://sciml.github.io/MomentClosure.jl/tutorials/geometric_reactions+conditional_closures/"/><meta property="twitter:url" content="https://sciml.github.io/MomentClosure.jl/tutorials/geometric_reactions+conditional_closures/"/><link rel="canonical" href="https://sciml.github.io/MomentClosure.jl/tutorials/geometric_reactions+conditional_closures/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script><link href="../../assets/custom.css" rel="stylesheet" type="text/css"/></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">MomentClosure.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><span class="tocitem">Theory</span><ul><li><a class="tocitem" href="../../theory/moment_expansion_CME/">Moment Expansion (CME)</a></li><li><a class="tocitem" href="../../theory/moment_expansion_SDE/">Moment Expansion (SDE)</a></li><li><a class="tocitem" href="../../theory/moment_closure_approximations/">Moment Closure Approximations</a></li><li><a class="tocitem" href="../../theory/linear_mapping_approximation/">Linear Mapping Approximation</a></li></ul></li><li><span class="tocitem">Tutorials</span><ul><li><a class="tocitem" href="../using_momentclosure/">Using MomentClosure</a></li><li><a class="tocitem" href="../using_momentclosure_SDE/">Moment Equations from SDEs</a></li><li><a class="tocitem" href="../common_issues/">Common Issues</a></li><li><a class="tocitem" href="../time-dependent_propensities/">Time-dependent Propensity Functions</a></li><li class="is-active"><a class="tocitem" href>Geometrically Distributed Reaction Products and Conditional Closures</a><ul class="internal"><li><a class="tocitem" href="#References"><span>References</span></a></li></ul></li><li><a class="tocitem" href="../P53_system_example/">P53 System Example</a></li><li><a class="tocitem" href="../derivative_matching_example/">Derivative Matching Example</a></li><li><a class="tocitem" href="../SIR_example/">SIR Model Example</a></li><li><a class="tocitem" href="../LMA_example/">LMA Example</a></li><li><a class="tocitem" href="../parameter_estimation_SDE/">Parameter Estimation of Diffusion Processes</a></li></ul></li><li><span class="tocitem">API</span><ul><li><a class="tocitem" href="../../api/momentclosure_api/">MomentClosure.jl API</a></li></ul></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Tutorials</a></li><li class="is-active"><a href>Geometrically Distributed Reaction Products and Conditional Closures</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Geometrically Distributed Reaction Products and Conditional Closures</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/SciML/MomentClosure.jl/blob/main/docs/src/tutorials/geometric_reactions+conditional_closures.md#L" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="geometric-and-conditional"><a class="docs-heading-anchor" href="#geometric-and-conditional">Geometrically Distributed Reaction Products and Conditional Closures</a><a id="geometric-and-conditional-1"></a><a class="docs-heading-anchor-permalink" href="#geometric-and-conditional" title="Permalink"></a></h1><p>In this tutorial, we demonstrate using <a href="https://github.com/SciML/Catalyst.jl">Catalyst</a> how to define chemical systems involving reactions whose products are geometrically distributed random variables. As an example, we consider an autoregulatory (repressive) genetic feedback loop where proteins are expressed in bursts with a geometric burst size distribution, as described by Soltani et al. <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup>. Moreover, the state of the gene is modelled as a binary variable—we demonstrate how conditional derivative matching and conditional gaussian closures can be used to approximate such systems, in turn reproducing a number of results from Ref. <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup>.</p><p>We consider a negative feedback loop described by the following reactions:</p><p class="math-container">\[\begin{align*}
+G^* &amp;\stackrel{k_{on}}{\rightarrow} G, \\
+G &amp;\stackrel{k_{off} P^2}{\rightarrow} G^*, \\
+G  &amp;\stackrel{k_p}{\rightarrow} G + mP, \\
+P &amp;\stackrel{\gamma_p}{\rightarrow} ∅.
+\end{align*}\]</p><p>A gene in the network switches between ON (<span>$G$</span>) and OFF (<span>$G^{\\*}$</span>) states: proteins are produced in the transcriptionally active ON state but the gene can be turned OFF by two protein molecules binding to the promoter region and thus blocking transcription (proteins decay at a constant rate irrespective of the gene state). Note that the gene state can be interpreted as a distinct species that have either zero or one copy number per cell. In other words, it is a Bernoulli random variable: <span>$0$</span> in the OFF state and <span>$1$</span> in the ON state.</p><p>The transcription (mRNA) dynamics are not modelled explicitly in this gene circuit. Instead, under the assumption of fast mRNA decay, proteins are taken to be produced in bursts of size <span>$m$</span>, where <span>$m$</span> is a random variable sampled from the geometric distribution <span>$\phi(m) = b^m/(1+b)^{m+1}$</span> (with <span>$b$</span> denoting the mean burst size) <sup class="footnote-reference"><a id="citeref-2" href="#footnote-2" class="footnote-ref">[2]</a><span class="footnote-preview" id="fn-2"></span></sup>. Chemical reaction networks that include reactions whose products are independent geometrically distributed random variables (or other symbolic variables) can be defined using <a href="https://github.com/SciML/Catalyst.jl">Catalyst</a> as demonstrated <a href="https://docs.sciml.ai/Catalyst/stable/model_creation/parametric_stoichiometry/#Gene-expression-with-randomly-produced-amounts-of-protein">in this tutorial</a>. Note that the referenced tutorial refers back to this tutorial because in the ancient times Catalyst did not provide such functionality and the previous iteration of MomentClosure implemented a <code>ReactionSystemMod</code> type that offered limited support for such systems (since removed, as Catalyst does it better in a unified API).</p><p>Using <code>Catalyst</code>, our gene network model can be constructed as follows:</p><pre><code class="language-julia hljs"># load all the packages we will need
+using MomentClosure, Catalyst, Distributions, JumpProcesses, OrdinaryDiffEqTsit5, OrdinaryDiffEqRosenbrock, SciMLBase.EnsembleAnalysis, Plots, Latexify
+
+# Proteins are produced in bursts of size m, where m is a geometric random variable with mean b.
+# Note that if b is the mean burst size, then p = 1/(1+b).
+# Implemented by first registering the distribution with Symbolics
+@register_symbolic Distributions.Geometric(b)
+@parameters b
+m = rand(Distributions.Geometric(1/(1+b)))
+
+rn = @reaction_network begin
+      @parameters k_on k_off k_p γ_p
+      k_on*(1-g), 0 --&gt; g  # G* -&gt; G
+      k_off*P^2, g --&gt; 0   # G -&gt; G*
+      k_p, g --&gt; g + $m*P  # G -&gt; G + mP, m ~ Geometric(p)
+      γ_p, P --&gt; 0         # P -&gt; ∅
+end</code></pre><p class="math-container">\[ \begin{align*}
+\varnothing &amp;\xrightleftharpoons[k_{off} P^{2}]{k_{on} \left( 1 - g \right)} \mathrm{g} \\
+\mathrm{g} &amp;\xrightarrow{k_{p}} \mathrm{g} + (\mathrm{rand}\mathopen{}\left( \mathrm{Distributions.Geometric}\mathopen{}\left( \frac{1}{1 + b} \right) \right))\mathrm{P} \\
+\mathrm{P} &amp;\xrightarrow{\gamma_{p}} \varnothing  
+ \end{align*}
+ \]</p><p>We can now generate the raw moment equations up to third order:</p><pre><code class="language-julia hljs">eqs = generate_raw_moment_eqs(rn, 3)
+latexify(eqs)</code></pre><p class="math-container">\[
+\begin{aligned}
+\frac{d\langle g \rangle}{dt} &amp;= k_{on} - k_{off} \langle g P^{2} \rangle - k_{on} \langle g \rangle \\
+\frac{d\langle P \rangle}{dt} &amp;=  - \gamma_{p} \langle P \rangle + b k_{p} \langle g \rangle \\
+\frac{d\langle g^{2} \rangle}{dt} &amp;= k_{on} + k_{off} \langle g P^{2} \rangle - 2 k_{off} \langle g^{2} P^{2} \rangle + k_{on} \langle g \rangle - 2 k_{on} \langle g^{2} \rangle \\
+\frac{d\langle g P \rangle}{dt} &amp;=  - k_{off} \langle g P^{3} \rangle + k_{on} \langle P \rangle - \left( k_{on} + \gamma_{p} \right) \langle g P \rangle + b k_{p} \langle g^{2} \rangle \\
+\frac{d\langle P^{2} \rangle}{dt} &amp;= \gamma_{p} \langle P \rangle - 2 \gamma_{p} \langle P^{2} \rangle + 2 b k_{p} \langle g P \rangle + \left( b k_{p} + 2 b^{2} k_{p} \right) \langle g \rangle \\
+\frac{d\langle g^{3} \rangle}{dt} &amp;= k_{on} - k_{off} \langle g P^{2} \rangle + 3 k_{off} \langle g^{2} P^{2} \rangle - 3 k_{off} \langle g^{3} P^{2} \rangle + 2 k_{on} \langle g \rangle - 3 k_{on} \langle g^{3} \rangle \\
+\frac{d\langle g^{2} P \rangle}{dt} &amp;= k_{off} \langle g P^{3} \rangle - 2 k_{off} \langle g^{2} P^{3} \rangle + k_{on} \langle P \rangle + k_{on} \langle g P \rangle - \left( 2 k_{on} + \gamma_{p} \right) \langle g^{2} P \rangle + b k_{p} \langle g^{3} \rangle \\
+\frac{d\langle g P^{2} \rangle}{dt} &amp;=  - k_{off} \langle g P^{4} \rangle + k_{on} \langle P^{2} \rangle - \left( k_{on} + 2 \gamma_{p} \right) \langle g P^{2} \rangle + \gamma_{p} \langle g P \rangle + 2 b k_{p} \langle g^{2} P \rangle + \left( b k_{p} + 2 b^{2} k_{p} \right) \langle g^{2} \rangle \\
+\frac{d\langle P^{3} \rangle}{dt} &amp;=  - \gamma_{p} \langle P \rangle + 3 \gamma_{p} \langle P^{2} \rangle - 3 \gamma_{p} \langle P^{3} \rangle + 3 b k_{p} \langle g P^{2} \rangle + 3 \left( b k_{p} + 2 b^{2} k_{p} \right) \langle g P \rangle + \left( b k_{p} + 6 b^{2} k_{p} + 6 b^{3} k_{p} \right) \langle g \rangle
+\end{aligned}
+\]</p><p>A lot of information in this system of ODEs is redundant as the gene state is a Bernoulli variable that (in our case) has the following properties:</p><p class="math-container">\[\begin{align*}
+\langle g^j \rangle &amp;= \langle g \rangle, \quad j \in {2, 3, \dotsc}, \\
+\langle g^j P^k \rangle &amp;= \langle g P^k \rangle, \quad j,k \in {1, 2, 3, \dotsc}
+\end{align*}\]</p><p>We can <em>clean</em> the moment equations accordingly by specifying which molecule numbers are Bernoulli variables and using the <a href="../../api/momentclosure_api/#MomentClosure.bernoulli_moment_eqs"><code>bernoulli_moment_eqs</code></a> function:</p><pre><code class="language-julia hljs"># specify the indices of species whose molecule numbers are binary
+binary_vars = [1]
+# simplify the moment equations using properties of Bernoulli variables
+clean_eqs = bernoulli_moment_eqs(eqs, binary_vars)
+latexify(clean_eqs)</code></pre><p class="math-container">\[
+\begin{aligned}
+\frac{d\langle g \rangle}{dt} &amp;= k_{on} - k_{off} \langle g P^{2} \rangle - k_{on} \langle g \rangle \\
+\frac{d\langle P \rangle}{dt} &amp;=  - \gamma_{p} \langle P \rangle + b k_{p} \langle g \rangle \\
+\frac{d\langle g P \rangle}{dt} &amp;=  - k_{off} \langle g P^{3} \rangle + k_{on} \langle P \rangle - \left( k_{on} + \gamma_{p} \right) \langle g P \rangle + b k_{p} \langle g \rangle \\
+\frac{d\langle P^{2} \rangle}{dt} &amp;= \gamma_{p} \langle P \rangle - 2 \gamma_{p} \langle P^{2} \rangle + 2 b k_{p} \langle g P \rangle + \left( b k_{p} + 2 b^{2} k_{p} \right) \langle g \rangle \\
+\frac{d\langle g P^{2} \rangle}{dt} &amp;=  - k_{off} \langle g P^{4} \rangle + k_{on} \langle P^{2} \rangle - \left( k_{on} + 2 \gamma_{p} \right) \langle g P^{2} \rangle + \left( \gamma_{p} + 2 b k_{p} \right) \langle g P \rangle + \left( b k_{p} + 2 b^{2} k_{p} \right) \langle g \rangle \\
+\frac{d\langle P^{3} \rangle}{dt} &amp;=  - \gamma_{p} \langle P \rangle + 3 \gamma_{p} \langle P^{2} \rangle - 3 \gamma_{p} \langle P^{3} \rangle + 3 b k_{p} \langle g P^{2} \rangle + 3 \left( b k_{p} + 2 b^{2} k_{p} \right) \langle g P \rangle + \left( b k_{p} + 6 b^{2} k_{p} + 6 b^{3} k_{p} \right) \langle g \rangle
+\end{aligned}
+\]</p><p>The system of ODEs is now much simpler and we can see that there are two higher-order moments we need to truncate: <span>$\langle g P^3 \rangle$</span> and <span>$\langle g P^4 \rangle$</span>. We consider normal, derivative matching, conditional gaussian and conditional derivative matching closures to see how well they compare. First we apply different closures and print out the corresponding higher-order moment expressions in order to check that our results are consistent with those published in <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup>.</p><p>For normal closure:</p><pre><code class="language-julia hljs">normal_eqs = moment_closure(eqs, &quot;normal&quot;, binary_vars)
+latexify(normal_eqs, :closure)</code></pre><p class="math-container">\[
+\begin{aligned}
+\langle g P^{3} \rangle &amp;= 3 \langle P \rangle \langle g P^{2} \rangle + 3 \langle P^{2} \rangle \langle g P \rangle + \langle P^{3} \rangle \langle g \rangle - 6 \langle P \rangle^{2} \langle g P \rangle - 6 \langle P \rangle \langle P^{2} \rangle \langle g \rangle + 6 \langle P \rangle^{3} \langle g \rangle \\
+\langle g P^{4} \rangle &amp;= 4 \langle P \rangle \langle g P^{3} \rangle + 6 \langle P^{2} \rangle \langle g P^{2} \rangle + 4 \langle P^{3} \rangle \langle g P \rangle + \langle P^{4} \rangle \langle g \rangle - 12 \langle P \rangle^{2} \langle g P^{2} \rangle - 24 \langle P \rangle \langle P^{2} \rangle \langle g P \rangle - 8 \langle P \rangle \langle P^{3} \rangle \langle g \rangle - 6 \langle P^{2} \rangle^{2} \langle g \rangle + 24 \langle P \rangle^{3} \langle g P \rangle + 36 \langle P \rangle^{2} \langle P^{2} \rangle \langle g \rangle - 24 \langle P \rangle^{4} \langle g \rangle
+\end{aligned}
+\]</p><p>Note that our expression for <span>$\langle g P^4 \rangle$</span> is different from the equivalent <span>$\langle gp^4 \rangle$</span> in Eq. (8) of <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup> as it seems that the authors introduced a mistake considering the central moment and cumulant relationship in Eq. (7).</p><p>Using derivative matching, we obtain:</p><pre><code class="language-julia hljs">dm_eqs = moment_closure(eqs, &quot;derivative matching&quot;, binary_vars)
+latexify(dm_eqs, :closure)</code></pre><p class="math-container">\[
+\begin{aligned}
+\langle g P^{3} \rangle &amp;= \frac{\langle P \rangle^{3} \langle P^{3} \rangle \langle g \rangle \langle g P^{2} \rangle^{3}}{\langle P^{2} \rangle^{3} \langle g P \rangle^{3}} \\
+\langle g P^{4} \rangle &amp;= \frac{\langle P^{2} \rangle^{6} \langle P^{4} \rangle \langle g P \rangle^{4} \langle g P^{3} \rangle^{4}}{\langle P \rangle^{4} \langle P^{3} \rangle^{4} \langle g \rangle \langle g P^{2} \rangle^{6}}
+\end{aligned}
+\]</p><p>For conditional gaussian closure:</p><pre><code class="language-julia hljs">cond_gaussian_eqs = moment_closure(eqs, &quot;conditional gaussian&quot;, binary_vars)
+latexify(cond_gaussian_eqs, :closure)</code></pre><p class="math-container">\[
+\begin{aligned}
+\langle g P^{3} \rangle &amp;= \frac{3 \langle g P \rangle \langle g P^{2} \rangle}{\langle g \rangle} - \frac{2 \langle g P \rangle^{3}}{\langle g \rangle^{2}} \\
+\langle g P^{4} \rangle &amp;= \frac{4 \langle g P \rangle \langle g P^{3} \rangle}{\langle g \rangle} + \frac{3 \langle g P^{2} \rangle^{2}}{\langle g \rangle} - \frac{12 \langle g P \rangle^{2} \langle g P^{2} \rangle}{\langle g \rangle^{2}} + \frac{6 \langle g P \rangle^{4}}{\langle g \rangle^{3}}
+\end{aligned}
+\]</p><p>And, finally, for conditional derivative matching:</p><pre><code class="language-julia hljs">cond_dm_eqs = moment_closure(eqs, &quot;conditional derivative matching&quot;, binary_vars)
+latexify(cond_dm_eqs, :closure)</code></pre><p class="math-container">\[
+\begin{aligned}
+\langle g P^{3} \rangle &amp;= \frac{\langle g \rangle \langle g P^{2} \rangle^{3}}{\langle g P \rangle^{3}} \\
+\langle g P^{4} \rangle &amp;= \frac{\langle g P \rangle^{4} \langle g P^{3} \rangle^{4}}{\langle g \rangle \langle g P^{2} \rangle^{6}}
+\end{aligned}
+\]</p><p>All these results are consistent with <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup>, reassuring that the model and closures are implemented as intended. Finally, we can proceed to solve the resulting ODEs and compare the resulting means and standard deviations to the SSA. Following Soltani et al. <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup>, we define all model parameters as:</p><pre><code class="language-julia hljs">mean_p = 200
+mean_b = 70
+γ_p_val = 1
+k_off_val = 0.001
+k_on_val = 0.05
+
+k_p_val = mean_p * γ_p_val * (k_off_val * mean_p^2 + k_on_val) / (k_on_val * mean_b)
+
+pmap = [:k_on =&gt; k_on_val,
+          :k_off =&gt; k_off_val,
+          :k_p =&gt; k_p_val,
+          :γ_p =&gt; γ_p_val,
+          :b =&gt; mean_b]
+
+# initial gene state and protein number
+u0map = [:g =&gt; 1, :P =&gt; 1]
+
+# time interval to solve on
+tspan = (0., 6.0)</code></pre><p>The reaction network with geometric bursts can be simulated using the SSA as usual:</p><pre><code class="language-julia hljs"># create a JumpProblem: SSA via Gillespie&#39;s Direct Method
+jprob = JumpProblem(rn, u0map, tspan, pmap; aggregator=Direct(), save_positions=(false, false))
+
+# simulate 2×10⁴ SSA trajectories
+ensembleprob  = EnsembleProblem(jprob)
+@time sol_SSA = solve(ensembleprob, SSAStepper(), saveat=0.1, trajectories=20000)
+# compute the means and variances
+means_ssa, vars_ssa = timeseries_steps_meanvar(sol_SSA)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">  1.682474 seconds (4.04 M allocations: 206.582 MiB, 8.27% gc time, 39.70% compilation time)</code></pre><p>We continue to solve the moment equations for each closure:</p><pre><code class="language-julia hljs">plt_m = plot()   # plot mean protein number
+plt_std = plot() # plot ssd of protein number
+
+# solve moment ODEs for each closure and plot the results
+for closure in [&quot;normal&quot;, &quot;derivative matching&quot;,
+                &quot;conditional gaussian&quot;, &quot;conditional derivative matching&quot;]
+
+    # it is very quick so we just apply all closures again
+    closed_eqs = moment_closure(eqs, closure, binary_vars)
+
+    # solve the system of moment ODEs
+    oprob = ODEProblem(closed_eqs, u0map, tspan, pmap)
+    sol = solve(oprob, AutoTsit5(Rosenbrock23()), saveat=0.01)
+
+    # mean and standard deviation of protein number
+    plot!(plt_m, sol, idxs=[raw_moment(rn.P)], label=closure)
+    plot!(plt_std, sol.t, sqrt.(sol[central_moment(rn.P^2)]), label=closure)
+
+end
+
+plt_m = plot!(plt_m, xlabel=&quot;Time [hr]&quot;, ylabel=&quot;Protein mean level&quot;)
+plt_m = plot!(plt_m, means_ssa.t, means_ssa[2,:], label=&quot;SSA&quot;, linestyle=:dash, color=&quot;gray&quot;)
+plt_std = plot!(plt_std, xlabel=&quot;Time [hr]&quot;, ylabel=&quot;Protein standard deviation&quot;)
+plt_std = plot!(plt_std, vars_ssa.t, sqrt.(vars_ssa[2,:]), label=&quot;SSA&quot;, linestyle=:dash, color=&quot;gray&quot;)</code></pre><pre><code class="language-julia hljs">plot(plt_m, lw=2)</code></pre><img src="47ee289d.svg" alt="Example block output"/><pre><code class="language-julia hljs">plot(plt_std, lw=2)</code></pre><img src="6dfdd0a0.svg" alt="Example block output"/><p>We observe that the two conditional closures give the most accurate results. Therefore, closing moments conditioned on the gene being active is an effective approximation in this case. Note that our results for normal closure are different from <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup>, most likely due to the incorrect fifth-order moment closure function given in the paper.</p><p>We now turn to a more complex network involving two genes (two Bernoulli variables), a repressor-activator circuit: an activator protein <span>$Y$</span> expressed by one gene can turn ON another gene which produces a repressor protein <span>$X$</span>, that subsequently can bind to the gene promoter region of the activator-producing gene turning it OFF (see <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup> for more details). As before, <span>$X$</span> and <span>$Y$</span> proteins are expressed in geometrically-distributed bursts. The system can be specified as follows:</p><pre><code class="language-julia hljs">@parameters b_x b_y
+# could redefine in terms of success probabilities p_x and p_y as above
+m = rand(Distributions.Geometric(1/(1+b_x)))
+l = rand(Distributions.Geometric(1/(1+b_y)))
+
+# g_x - gene state of X protein producing gene
+# g_y - gene state of Y protein producing gene
+# x, y - proteins X and Y
+rn = @reaction_network begin
+      @parameters kx_on kx_off ky_on ky_off k_x γ_x k_y γ_y
+      kx_on*(1-g_x)*y, 0 --&gt; g_x  # 0   -&gt; g_x
+      kx_off,          g_x --&gt; 0  # g_x -&gt; 0
+      ky_on*(1-g_y),   0 --&gt; g_y  # 0 -&gt; g_y
+      ky_off*x,        g_y --&gt; 0  # g_y -&gt; 0
+      k_x*g_x,         0 --&gt; $m*x # 0 -&gt; mx, m ~ Geometric(mean=b_x)
+      γ_x,             x --&gt; 0    # x -&gt; 0
+      k_y*g_y,         0 --&gt; $l*y # 0 -&gt; ly, l ~ Geometric(mean_b_y)
+      γ_y,             y --&gt; 0    # y -&gt; 0
+end
+
+# both g_x and g_y are Bernoulli random variables
+binary_vars = [1, 2]
+
+# Parameter initialisation
+
+mean_x = 100
+mean_y = 100
+mean_b_x = 5
+mean_b_y = 5
+γ_x_val = 1
+γ_y_val = 1
+kx_off_val = 4
+ky_on_val = 0.3
+kx_on_val = 0.05
+ky_off_val = 0.05
+
+k_x_val = mean_x * γ_x_val * (kx_off_val * mean_y^2 + kx_on_val) / (kx_on_val * mean_b_x)
+k_y_val = mean_y * γ_y_val * (ky_off_val * mean_x^2 + ky_on_val) / (ky_on_val * mean_b_y)
+
+# unclear if Soltani et al. (2015) actually used this parameter set as X numbers
+# jump to millions making SSA extremely slow...
+
+# introduce additional rescaling (otherwise rate coefficients are too high)
+k_x_val *= 0.00003
+k_y_val *= 0.01
+
+# parameter mapping
+pmap = [:kx_on =&gt; kx_on_val,
+          :kx_off =&gt; kx_off_val,
+          :ky_on =&gt; ky_on_val,
+          :ky_off =&gt; ky_off_val,
+          :k_x =&gt; k_x_val,
+          :k_y =&gt; k_y_val,
+          :γ_x =&gt; γ_x_val,
+          :γ_y =&gt; γ_y_val,
+          :b_x =&gt; mean_b_x,
+          :b_y =&gt; mean_b_y]
+
+# initial gene state and protein number, order [g_x, g_y, x, y]
+u0map = [:g_x =&gt; 1, :g_y =&gt; 1, :x =&gt; 1, :y =&gt; 1]
+
+# time interval to solve on
+tspan = (0., 12.0)</code></pre><p>Note that here we use a different parameter set from the one considered in <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup> as otherwise the number of <span>$X$</span> proteins goes into millions, making the comparison between closure results difficult due to SSA being extremely slow—it appears that either we have included a mistake setting the parameter values or there is a typo in the paper.</p><p>We can run SSA as follows:</p><pre><code class="language-julia hljs">jprob = JumpProblem(rn, u0map, tspan, pmap; aggregator=Direct(), save_positions=(false, false))
+
+ensembleprob  = EnsembleProblem(jprob)
+@time sol_SSA = solve(ensembleprob, SSAStepper(), saveat=0.1, trajectories=10000)
+means_ssa, vars_ssa = timeseries_steps_meanvar(sol_SSA)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">  7.571790 seconds (3.92 M allocations: 214.483 MiB, 9.36% compilation time)</code></pre><p>We use fourth order moment expansion and apply different closure methods as done for the negative feedback loop, considering the number of activator proteins <span>$Y$</span> and its standard deviation:</p><pre><code class="language-julia hljs">eqs = generate_raw_moment_eqs(rn, 4)
+
+plt_m = plot()   # plot mean activator protein number
+plt_std = plot() # plot ssd of activator protein number
+
+for closure in [&quot;derivative matching&quot;, &quot;conditional derivative matching&quot;]
+
+    closed_eqs = moment_closure(eqs, closure, binary_vars)
+    oprob = ODEProblem(closed_eqs, u0map, tspan, pmap)
+    sol = solve(oprob, Tsit5(), saveat=0.1)
+
+    # mean and standard deviation of the activator protein number
+    plot!(plt_m, sol, idxs=[raw_moment(rn.y)], label=closure)
+    plot!(plt_std, sol.t, sqrt.(sol[central_moment(rn.y^2)]), label=closure)
+end
+
+plt_m = plot!(plt_m, xlabel=&quot;Time [hr]&quot;, ylabel=&quot;Activator mean level&quot;)
+plt_m = plot!(plt_m, means_ssa.t, means_ssa[4,:], label=&quot;SSA&quot;, linestyle=:dash, color=&quot;gray&quot;)
+plt_std = plot!(plt_std, xlabel=&quot;Time [hr]&quot;, ylabel=&quot;Activator standard deviation&quot;)
+plt_std = plot!(plt_std, vars_ssa.t, sqrt.(vars_ssa[4,:]), label=&quot;SSA&quot;, linestyle=:dash, color=&quot;gray&quot;)</code></pre><p>Note that here we apply only derivative matching and conditional derivative matching, as both normal and conditional gaussian closures failed to be evaluated for the entire time course (irrespective of the solver used). Finally, we can plot the results:</p><pre><code class="language-julia hljs">plot(plt_m, lw=2)</code></pre><img src="f9769f80.svg" alt="Example block output"/><pre><code class="language-julia hljs">plot(plt_std, lw=2, xlims=(0., 12.))</code></pre><img src="96122afe.svg" alt="Example block output"/><p>The trajectories obtained with conditional derivative matching quite accurately match the true dynamics, showing that it is indeed a powerful closure method for reaction networks involving species with very low (binary) copy numbers.</p><h2 id="References"><a class="docs-heading-anchor" href="#References">References</a><a id="References-1"></a><a class="docs-heading-anchor-permalink" href="#References" title="Permalink"></a></h2><section class="footnotes is-size-7"><ul><li class="footnote" id="footnote-1"><a class="tag is-link" href="#citeref-1">1</a>M. Soltani, C. A. Vargas-Garcia, and A. Singh, &quot;Conditional Moment Closure Schemes for Studying Stochastic Dynamics of Genetic Circuits&quot;, IEEE Transactions on Biomedical Circuits and Systems 9, 518–526 (2015). <a href="https://doi.org/10.1109/tbcas.2015.2453158">https://doi.org/10.1109/tbcas.2015.2453158</a></li><li class="footnote" id="footnote-2"><a class="tag is-link" href="#citeref-2">2</a>D. Schnoerr, G. Sanguinetti, and R. Grima, &quot;Approximation and inference methods for stochastic biochemical kinetics - a tutorial review&quot;, Journal of Physics A: Mathematical and Theoretical 50, 093001 (2017). <a href="https://doi.org/10.1088/1751-8121/aa54d9">https://doi.org/10.1088/1751-8121/aa54d9</a></li></ul></section></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../time-dependent_propensities/">« Time-dependent Propensity Functions</a><a class="docs-footer-nextpage" href="../P53_system_example/">P53 System Example »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Wednesday 9 December 2026 09:33">Wednesday 9 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
