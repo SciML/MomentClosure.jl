@@ -45,6 +45,9 @@ ODEProblem(::MomentEquations, ::Tuple, ::Tuple, ::Tuple)
 ```@docs
 raw_moment
 central_moment
+moments
+raw_moments
+central_moments
 open_moments
 ```
 

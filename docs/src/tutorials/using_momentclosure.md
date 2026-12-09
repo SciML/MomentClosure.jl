@@ -158,6 +158,14 @@ A moment above the expansion order is replaced by its closure function. For exam
 latexify(closed_raw_eqs, X^2 * Y)
 latexify(closed_raw_eqs, X^2 * Y; env = :aligned) # hide
 ```
+All moments up to the order of the moment equations that involve only the selected species are returned by [`moments`](@ref), or by [`raw_moments`](@ref) and [`central_moments`](@ref) for a given moment type. Selecting several species also includes their mixed moments:
+```@example main
+moments(closed_raw_eqs, [X, Y])
+```
+The mean and variance of $X$ are given by:
+```@example main
+central_moments(closed_raw_eqs, X)
+```
 
 In the plot above, the obtained moment dynamics show damped oscillations which is the expected averaged behaviour of the Brusselator in a vast swathe of parameter space [^1]. However, to establish more clearly how well a second order moment expansion with normal moment closure performs for this system and this specific set of parameters, we can compare the resulting moment trajectories to the true moment estimates obtained using [Gillespie's Stochastic Simulation Algorithm (SSA)](https://en.wikipedia.org/wiki/Gillespie_algorithm).
 

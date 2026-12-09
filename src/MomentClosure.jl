@@ -36,7 +36,7 @@ export generate_central_moment_eqs, generate_raw_moment_eqs, bernoulli_moment_eq
     propensities, get_stoichiometry, moment_closure, deterministic_IC,
     get_raw_moments, get_central_moments, get_cumulants, get_moments_FSP,
     linear_mapping_approximation, get_odes, get_closure,
-    raw_moment, central_moment, open_moments
+    raw_moment, central_moment, open_moments, moments, raw_moments, central_moments
 
 include("reaction_systems.jl")
 include("moment_equations.jl")
