@@ -21,57 +21,38 @@ eqs2 = generate_raw_moment_eqs(rn, 2)
 dm2_eqs = moment_closure(eqs2, &quot;derivative matching&quot;)
 latexify(dm2_eqs, :closure, print_all=true)</code></pre><p class="math-container">\[
 \begin{aligned}
-\mu_{0 3} &amp;= \frac{\mu_{0 2}^{3}}{\mu_{0 1}^{3}} \\
-\mu_{3 0} &amp;= \frac{\mu_{2 0}^{3}}{\mu_{1 0}^{3}} \\
-\mu_{1 2} &amp;= \frac{\mu_{0 2} \mu_{1 1}^{2}}{\mu_{0 1}^{2} \mu_{1 0}} \\
-\mu_{2 1} &amp;= \frac{\mu_{1 1}^{2} \mu_{2 0}}{\mu_{0 1} \mu_{1 0}^{2}}
+\langle x_2^{3} \rangle &amp;= \frac{\langle x_2^{2} \rangle^{3}}{\langle x_2 \rangle^{3}} \\
+\langle x_1^{3} \rangle &amp;= \frac{\langle x_1^{2} \rangle^{3}}{\langle x_1 \rangle^{3}} \\
+\langle x_1 x_2^{2} \rangle &amp;= \frac{\langle x_2^{2} \rangle \langle x_1 x_2 \rangle^{2}}{\langle x_2 \rangle^{2} \langle x_1 \rangle} \\
+\langle x_1^{2} x_2 \rangle &amp;= \frac{\langle x_1 x_2 \rangle^{2} \langle x_1^{2} \rangle}{\langle x_2 \rangle \langle x_1 \rangle^{2}}
 \end{aligned}
 \]</p><p>Note that all closure functions are consistent with the ones shown in Table II of <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup>. We can then move on to solving the generated system of moment ODEs:</p><pre><code class="language-julia hljs">using OrdinaryDiffEqTsit5
 
 oprob = ODEProblem(dm2_eqs, u0map, tspan, pmap)
-dm2_sol = solve(oprob, Tsit5(), saveat=0.01)</code></pre><p>Now the question is how can we extract the time evolution of the cumulant <span>$\kappa_{03}$</span>. Firstly, note that using the standard moment relationships it can be expressed in terms of raw moments as:</p><p class="math-container">\[\begin{align*}
-\kappa_{03} = 2 \mu_{01}^3 - 3\mu_{02}\mu_{01} + \mu_{03}
-\end{align*}\]</p><p>As we were solving for moments up to second order, we do not have any direct information on the third order moment <span>$\mu_{03}$</span>. Nevertheless, we can manually approximate it using the corresponding closure function given above, i.e., <span>$\mu_{03} = \mu_{01}^{-3} \mu_{02}^{3}$</span>. The time trajectories of <span>$\mu_{01}$</span> and <span>$\mu_{02}$</span> can be extracted from <code>dm2_sol</code> and their order in the array can be checked with:</p><pre><code class="language-julia hljs">unknowns(dm2_eqs)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">5-element Vector{SymbolicUtils.BasicSymbolicImpl.var&quot;typeof(BasicSymbolicImpl)&quot;{SymbolicUtils.SymReal}}:
- μ₁₀(t)
- μ₀₁(t)
- μ₂₀(t)
- μ₁₁(t)
- μ₀₂(t)</code></pre><p>Finally, we can combine all the steps to obtain the <span>$\kappa_{03}$</span> estimate:</p><pre><code class="language-julia hljs">μ₀₁ = dm2_sol[2, :]
-μ₀₂ = dm2_sol[5, :]
-μ₀₃ = (μ₀₁ .^(-3)) .* (μ₀₂ .^3)
-dm2_κ₀₃ = 2 .* μ₀₁ .^3 .- 3 .* μ₀₂ .* μ₀₁ .+ μ₀₃</code></pre><p>Next we consider a third order moment expansion:</p><pre><code class="language-julia hljs">eqs3 = generate_raw_moment_eqs(rn, 3)
+dm2_sol = solve(oprob, Tsit5(), saveat=0.01)</code></pre><p>Now the question is how we can extract the time evolution of the cumulant <span>$\kappa_{03}$</span>. Third-order cumulants are equal to the corresponding third-order central moments, so in terms of raw moments</p><p class="math-container">\[\begin{align*}
+\kappa_{03} = 2 \langle x_2 \rangle^3 - 3 \langle x_2^2 \rangle \langle x_2 \rangle + \langle x_2^3 \rangle.
+\end{align*}\]</p><p>As we solved for moments up to second order, we do not have any direct information on the third-order moment <span>$\langle x_2^3 \rangle$</span>. Instead, we approximate it using its closure function given above, <span>$\langle x_2^3 \rangle = \langle x_2 \rangle^{-3} \langle x_2^2 \rangle^{3}$</span>. The function <a href="../../api/momentclosure_api/#MomentClosure.central_moment"><code>central_moment</code></a> carries out both steps: it writes a central moment in the variables of the moment equations, replacing moments above the expansion order by their closure functions. Indexing the solution with the result gives the <span>$\kappa_{03}$</span> estimate:</p><pre><code class="language-julia hljs">x₁, x₂ = species(rn)
+dm2_κ₀₃ = dm2_sol[central_moment(dm2_eqs, x₂^3)]</code></pre><p>Next we consider a third order moment expansion:</p><pre><code class="language-julia hljs">eqs3 = generate_raw_moment_eqs(rn, 3)
 dm3_eqs = moment_closure(eqs3, &quot;derivative matching&quot;)
 latexify(dm3_eqs, :closure, print_all=true)</code></pre><p class="math-container">\[
 \begin{aligned}
-\mu_{0 4} &amp;= \frac{\mu_{0 1}^{4} \mu_{0 3}^{4}}{\mu_{0 2}^{6}} \\
-\mu_{4 0} &amp;= \frac{\mu_{1 0}^{4} \mu_{3 0}^{4}}{\mu_{2 0}^{6}} \\
-\mu_{1 3} &amp;= \frac{\mu_{0 1}^{3} \mu_{0 3} \mu_{1 0} \mu_{1 2}^{3}}{\mu_{0 2}^{3} \mu_{1 1}^{3}} \\
-\mu_{3 1} &amp;= \frac{\mu_{0 1} \mu_{1 0}^{3} \mu_{2 1}^{3} \mu_{3 0}}{\mu_{1 1}^{3} \mu_{2 0}^{3}} \\
-\mu_{2 2} &amp;= \frac{\mu_{0 1}^{2} \mu_{1 0}^{2} \mu_{1 2}^{2} \mu_{2 1}^{2}}{\mu_{0 2} \mu_{1 1}^{4} \mu_{2 0}}
+\langle x_2^{4} \rangle &amp;= \frac{\langle x_2 \rangle^{4} \langle x_2^{3} \rangle^{4}}{\langle x_2^{2} \rangle^{6}} \\
+\langle x_1^{4} \rangle &amp;= \frac{\langle x_1 \rangle^{4} \langle x_1^{3} \rangle^{4}}{\langle x_1^{2} \rangle^{6}} \\
+\langle x_1 x_2^{3} \rangle &amp;= \frac{\langle x_2 \rangle^{3} \langle x_2^{3} \rangle \langle x_1 \rangle \langle x_1 x_2^{2} \rangle^{3}}{\langle x_2^{2} \rangle^{3} \langle x_1 x_2 \rangle^{3}} \\
+\langle x_1^{3} x_2 \rangle &amp;= \frac{\langle x_2 \rangle \langle x_1 \rangle^{3} \langle x_1^{2} x_2 \rangle^{3} \langle x_1^{3} \rangle}{\langle x_1 x_2 \rangle^{3} \langle x_1^{2} \rangle^{3}} \\
+\langle x_1^{2} x_2^{2} \rangle &amp;= \frac{\langle x_2 \rangle^{2} \langle x_1 \rangle^{2} \langle x_1 x_2^{2} \rangle^{2} \langle x_1^{2} x_2 \rangle^{2}}{\langle x_2^{2} \rangle \langle x_1 x_2 \rangle^{4} \langle x_1^{2} \rangle}
 \end{aligned}
-\]</p><p>As expected, the closure functions agree with those given in Table III of <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup>. We again check the order of variables</p><pre><code class="language-julia hljs">unknowns(dm3_eqs)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">9-element Vector{SymbolicUtils.BasicSymbolicImpl.var&quot;typeof(BasicSymbolicImpl)&quot;{SymbolicUtils.SymReal}}:
- μ₁₀(t)
- μ₀₁(t)
- μ₂₀(t)
- μ₁₁(t)
- μ₀₂(t)
- μ₃₀(t)
- μ₂₁(t)
- μ₁₂(t)
- μ₀₃(t)</code></pre><p>and solve the moment equations, computing the required cumulant:</p><pre><code class="language-julia hljs">oprob = ODEProblem(dm3_eqs, u0map, tspan, pmap)
+\]</p><p>As expected, the closure functions agree with those given in Table III of <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup>. We solve the moment equations and compute the cumulant as before:</p><pre><code class="language-julia hljs">oprob = ODEProblem(dm3_eqs, u0map, tspan, pmap)
 dm3_sol = solve(oprob, Tsit5(), saveat=0.01, abstol=1e-8, reltol=1e-8)
 
-μ₀₁ = dm3_sol[2,:]
-μ₀₂ = dm3_sol[5,:]
-μ₀₃ = dm3_sol[9,:]
-dm3_κ₀₃ = 2 .* μ₀₁ .^ 3 - 3 .* μ₀₂ .* μ₀₁ .+ μ₀₃</code></pre><p>Note that we could have also obtained <span>$\kappa_{03}$</span> estimate in an easier way by using central moment equations, as third order central moments are equal to the corresponding third order cumulants:</p><pre><code class="language-julia hljs">central_eqs3 = generate_central_moment_eqs(rn, 3)
+dm3_κ₀₃ = dm3_sol[central_moment(dm3_eqs, x₂^3)]</code></pre><p>The same estimate can also be obtained from the central moment equations, in which the third-order central moment of <span>$x_2$</span> is a variable of the ODEs:</p><pre><code class="language-julia hljs">central_eqs3 = generate_central_moment_eqs(rn, 3)
 dm3_central_eqs = moment_closure(central_eqs3, &quot;derivative matching&quot;)
 
 oprob = ODEProblem(dm3_central_eqs, u0map, tspan, pmap)
 dm3_central_sol = solve(oprob, Tsit5(), saveat=0.01, abstol=1e-8, reltol=1e-8)
 
 # check that the two estimates are equivalent
-dm3_κ₀₃ ≈ dm3_central_sol[9,:]</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">true</code></pre><p>The last ingredient we need for a proper comparison between the second and third order moment expansions is a reference value predicted by the SSA. We can simulate <span>$10^5$</span> SSA trajectories as follows:</p><pre><code class="language-julia hljs">using JumpProcesses
+dm3_κ₀₃ ≈ dm3_central_sol[central_moment(dm3_central_eqs, x₂^3)]</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">true</code></pre><p>The last ingredient we need for a proper comparison between the second and third order moment expansions is a reference value predicted by the SSA. We can simulate <span>$10^5$</span> SSA trajectories as follows:</p><pre><code class="language-julia hljs">using JumpProcesses
 
 jprob = JumpProblem(rn, u0map, tspan, pmap; aggregator=Direct(), save_positions=(false, false))
 
@@ -82,36 +63,36 @@ sol_SSA = solve(ensembleprob, SSAStepper(), saveat=0.01, trajectories=ntraj)</co
 plot(dm2_sol.t, dm2_κ₀₃, lw=2, label=&quot;2nd order DM&quot;)
 plot!(dm2_sol.t, dm3_κ₀₃, lw=2, label=&quot;3rd order DM&quot;)
 plot!(dm2_sol.t, ssa_κ₀₃, lw=2, label=&quot;SSA&quot;)
-plot!(ylabel=L&quot;\kappa_{03}&quot;, xlabel=L&quot;t&quot;, guidefontsize=14, legend=:bottomright)</code></pre><img src="71bb7760.svg" alt="Example block output"/><p>We observe that the third order moment truncation using derivative matching performs significantly better than the second order truncation, accurately matching the true SSA prediction (consistent with the figure in <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup>).</p><p>It is also interesting to note that the closure functions of third order moments obtained using <a href="../../theory/moment_closure_approximations/#derivative_matching">derivative matching</a> and <a href="../../theory/moment_closure_approximations/#log-normal_closure">log-normal</a> closures are equivalent. We can see that it is indeed the case by printing out the log-normal closure functions</p><pre><code class="language-julia hljs">ln2_eqs = moment_closure(eqs2, &quot;log-normal&quot;)
+plot!(ylabel=L&quot;\kappa_{03}&quot;, xlabel=L&quot;t&quot;, guidefontsize=14, legend=:bottomright)</code></pre><img src="c512858c.svg" alt="Example block output"/><p>We observe that the third order moment truncation using derivative matching performs significantly better than the second order truncation, accurately matching the true SSA prediction (consistent with the figure in <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup>).</p><p>It is also interesting to note that the closure functions of third order moments obtained using <a href="../../theory/moment_closure_approximations/#derivative_matching">derivative matching</a> and <a href="../../theory/moment_closure_approximations/#log-normal_closure">log-normal</a> closures are equivalent. We can see that it is indeed the case by printing out the log-normal closure functions</p><pre><code class="language-julia hljs">ln2_eqs = moment_closure(eqs2, &quot;log-normal&quot;)
 latexify(ln2_eqs, :closure, print_all=true)</code></pre><p class="math-container">\[
 \begin{aligned}
-\mu_{0 3} &amp;= \frac{\mu_{0 2}^{3}}{\mu_{0 1}^{3}} \\
-\mu_{3 0} &amp;= \frac{\mu_{2 0}^{3}}{\mu_{1 0}^{3}} \\
-\mu_{1 2} &amp;= \frac{\mu_{0 2} \mu_{1 1}^{2}}{\mu_{0 1}^{2} \mu_{1 0}} \\
-\mu_{2 1} &amp;= \frac{\mu_{1 1}^{2} \mu_{2 0}}{\mu_{0 1} \mu_{1 0}^{2}}
+\langle x_2^{3} \rangle &amp;= \frac{\langle x_2^{2} \rangle^{3}}{\langle x_2 \rangle^{3}} \\
+\langle x_1^{3} \rangle &amp;= \frac{\langle x_1^{2} \rangle^{3}}{\langle x_1 \rangle^{3}} \\
+\langle x_1 x_2^{2} \rangle &amp;= \frac{\langle x_2^{2} \rangle \langle x_1 x_2 \rangle^{2}}{\langle x_2 \rangle^{2} \langle x_1 \rangle} \\
+\langle x_1^{2} x_2 \rangle &amp;= \frac{\langle x_1 x_2 \rangle^{2} \langle x_1^{2} \rangle}{\langle x_2 \rangle \langle x_1 \rangle^{2}}
 \end{aligned}
 \]</p><p>and the corresponding derivative matching functions obtained previously:</p><pre><code class="language-julia hljs">latexify(dm2_eqs, :closure, print_all=true)</code></pre><p class="math-container">\[
 \begin{aligned}
-\mu_{0 3} &amp;= \frac{\mu_{0 2}^{3}}{\mu_{0 1}^{3}} \\
-\mu_{3 0} &amp;= \frac{\mu_{2 0}^{3}}{\mu_{1 0}^{3}} \\
-\mu_{1 2} &amp;= \frac{\mu_{0 2} \mu_{1 1}^{2}}{\mu_{0 1}^{2} \mu_{1 0}} \\
-\mu_{2 1} &amp;= \frac{\mu_{1 1}^{2} \mu_{2 0}}{\mu_{0 1} \mu_{1 0}^{2}}
+\langle x_2^{3} \rangle &amp;= \frac{\langle x_2^{2} \rangle^{3}}{\langle x_2 \rangle^{3}} \\
+\langle x_1^{3} \rangle &amp;= \frac{\langle x_1^{2} \rangle^{3}}{\langle x_1 \rangle^{3}} \\
+\langle x_1 x_2^{2} \rangle &amp;= \frac{\langle x_2^{2} \rangle \langle x_1 x_2 \rangle^{2}}{\langle x_2 \rangle^{2} \langle x_1 \rangle} \\
+\langle x_1^{2} x_2 \rangle &amp;= \frac{\langle x_1 x_2 \rangle^{2} \langle x_1^{2} \rangle}{\langle x_2 \rangle \langle x_1 \rangle^{2}}
 \end{aligned}
 \]</p><p>However, the equivalence holds only for third order moments. For example, the closure functions of fourth order moments differ:</p><pre><code class="language-julia hljs">ln3_eqs = moment_closure(eqs3, &quot;log-normal&quot;)
 latexify(ln3_eqs, :closure, print_all=true)</code></pre><p class="math-container">\[
 \begin{aligned}
-\mu_{0 4} &amp;= \frac{\mu_{0 2}^{6}}{\mu_{0 1}^{8}} \\
-\mu_{4 0} &amp;= \frac{\mu_{2 0}^{6}}{\mu_{1 0}^{8}} \\
-\mu_{1 3} &amp;= \frac{\mu_{0 2}^{3} \mu_{1 1}^{3}}{\mu_{0 1}^{6} \mu_{1 0}^{2}} \\
-\mu_{3 1} &amp;= \frac{\mu_{1 1}^{3} \mu_{2 0}^{3}}{\mu_{0 1}^{2} \mu_{1 0}^{6}} \\
-\mu_{2 2} &amp;= \frac{\mu_{0 2} \mu_{1 1}^{4} \mu_{2 0}}{\mu_{0 1}^{4} \mu_{1 0}^{4}}
+\langle x_2^{4} \rangle &amp;= \frac{\langle x_2^{2} \rangle^{6}}{\langle x_2 \rangle^{8}} \\
+\langle x_1^{4} \rangle &amp;= \frac{\langle x_1^{2} \rangle^{6}}{\langle x_1 \rangle^{8}} \\
+\langle x_1 x_2^{3} \rangle &amp;= \frac{\langle x_2^{2} \rangle^{3} \langle x_1 x_2 \rangle^{3}}{\langle x_2 \rangle^{6} \langle x_1 \rangle^{2}} \\
+\langle x_1^{3} x_2 \rangle &amp;= \frac{\langle x_1 x_2 \rangle^{3} \langle x_1^{2} \rangle^{3}}{\langle x_2 \rangle^{2} \langle x_1 \rangle^{6}} \\
+\langle x_1^{2} x_2^{2} \rangle &amp;= \frac{\langle x_2^{2} \rangle \langle x_1 x_2 \rangle^{4} \langle x_1^{2} \rangle}{\langle x_2 \rangle^{4} \langle x_1 \rangle^{4}}
 \end{aligned}
 \]</p><pre><code class="language-julia hljs">latexify(dm3_eqs, :closure, print_all=true)</code></pre><p class="math-container">\[
 \begin{aligned}
-\mu_{0 4} &amp;= \frac{\mu_{0 1}^{4} \mu_{0 3}^{4}}{\mu_{0 2}^{6}} \\
-\mu_{4 0} &amp;= \frac{\mu_{1 0}^{4} \mu_{3 0}^{4}}{\mu_{2 0}^{6}} \\
-\mu_{1 3} &amp;= \frac{\mu_{0 1}^{3} \mu_{0 3} \mu_{1 0} \mu_{1 2}^{3}}{\mu_{0 2}^{3} \mu_{1 1}^{3}} \\
-\mu_{3 1} &amp;= \frac{\mu_{0 1} \mu_{1 0}^{3} \mu_{2 1}^{3} \mu_{3 0}}{\mu_{1 1}^{3} \mu_{2 0}^{3}} \\
-\mu_{2 2} &amp;= \frac{\mu_{0 1}^{2} \mu_{1 0}^{2} \mu_{1 2}^{2} \mu_{2 1}^{2}}{\mu_{0 2} \mu_{1 1}^{4} \mu_{2 0}}
+\langle x_2^{4} \rangle &amp;= \frac{\langle x_2 \rangle^{4} \langle x_2^{3} \rangle^{4}}{\langle x_2^{2} \rangle^{6}} \\
+\langle x_1^{4} \rangle &amp;= \frac{\langle x_1 \rangle^{4} \langle x_1^{3} \rangle^{4}}{\langle x_1^{2} \rangle^{6}} \\
+\langle x_1 x_2^{3} \rangle &amp;= \frac{\langle x_2 \rangle^{3} \langle x_2^{3} \rangle \langle x_1 \rangle \langle x_1 x_2^{2} \rangle^{3}}{\langle x_2^{2} \rangle^{3} \langle x_1 x_2 \rangle^{3}} \\
+\langle x_1^{3} x_2 \rangle &amp;= \frac{\langle x_2 \rangle \langle x_1 \rangle^{3} \langle x_1^{2} x_2 \rangle^{3} \langle x_1^{3} \rangle}{\langle x_1 x_2 \rangle^{3} \langle x_1^{2} \rangle^{3}} \\
+\langle x_1^{2} x_2^{2} \rangle &amp;= \frac{\langle x_2 \rangle^{2} \langle x_1 \rangle^{2} \langle x_1 x_2^{2} \rangle^{2} \langle x_1^{2} x_2 \rangle^{2}}{\langle x_2^{2} \rangle \langle x_1 x_2 \rangle^{4} \langle x_1^{2} \rangle}
 \end{aligned}
-\]</p><p>This difference is expected as fourth order moments using log-normal closure are expressed exclusively in terms of first and second order moments, whereas derivative matching additionally incorporates third order moment information. Singh and Hespanha <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup><sup class="footnote-reference"><a id="citeref-2" href="#footnote-2" class="footnote-ref">[2]</a><span class="footnote-preview" id="fn-2"></span></sup> elaborate on this point: as there is no unique way to define higher order moment closure functions for log-normal distribution, both closures are consistent with the assumption that the population is jointly log-normally distributed. We urge the reader to consult the mentioned papers <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup><sup class="footnote-reference"><a id="citeref-2" href="#footnote-2" class="footnote-ref">[2]</a><span class="footnote-preview" id="fn-2"></span></sup> and the references therein for a more complete discussion comparing the two approaches.</p><h2 id="References"><a class="docs-heading-anchor" href="#References">References</a><a id="References-1"></a><a class="docs-heading-anchor-permalink" href="#References" title="Permalink"></a></h2><section class="footnotes is-size-7"><ul><li class="footnote" id="footnote-1"><a class="tag is-link" href="#citeref-1">1</a>A.  Singh  and  J.  P.  Hespanha,  &quot;Lognormal  Moment  Closures  for  Biochemical  Reactions&quot;, in Proceedings of the 45th IEEE Conference on Decision and Control, ISSN:0191-2216 (Dec. 2006), pp. 2063–2068. <a href="https://doi.org/10.1109/CDC.2006.376994">https://doi.org/10.1109/CDC.2006.376994</a></li><li class="footnote" id="footnote-2"><a class="tag is-link" href="#citeref-2">2</a>A. Singh and J. P. Hespanha, &quot;Approximate Moment Dynamics for Chemically Reacting Systems&quot;, IEEE Transactions on Automatic Control 56, 414–418 (2011). <a href="https://doi.org/10.1109/TAC.2010.2088631">https://doi.org/10.1109/TAC.2010.2088631</a></li></ul></section></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../P53_system_example/">« P53 System Example</a><a class="docs-footer-nextpage" href="../SIR_example/">SIR Model Example »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Monday 7 December 2026 05:45">Monday 7 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+\]</p><p>This difference is expected as fourth order moments using log-normal closure are expressed exclusively in terms of first and second order moments, whereas derivative matching additionally incorporates third order moment information. Singh and Hespanha <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup><sup class="footnote-reference"><a id="citeref-2" href="#footnote-2" class="footnote-ref">[2]</a><span class="footnote-preview" id="fn-2"></span></sup> elaborate on this point: as there is no unique way to define higher order moment closure functions for log-normal distribution, both closures are consistent with the assumption that the population is jointly log-normally distributed. We urge the reader to consult the mentioned papers <sup class="footnote-reference"><a id="citeref-1" href="#footnote-1" class="footnote-ref">[1]</a><span class="footnote-preview" id="fn-1"></span></sup><sup class="footnote-reference"><a id="citeref-2" href="#footnote-2" class="footnote-ref">[2]</a><span class="footnote-preview" id="fn-2"></span></sup> and the references therein for a more complete discussion comparing the two approaches.</p><h2 id="References"><a class="docs-heading-anchor" href="#References">References</a><a id="References-1"></a><a class="docs-heading-anchor-permalink" href="#References" title="Permalink"></a></h2><section class="footnotes is-size-7"><ul><li class="footnote" id="footnote-1"><a class="tag is-link" href="#citeref-1">1</a>A.  Singh  and  J.  P.  Hespanha,  &quot;Lognormal  Moment  Closures  for  Biochemical  Reactions&quot;, in Proceedings of the 45th IEEE Conference on Decision and Control, ISSN:0191-2216 (Dec. 2006), pp. 2063–2068. <a href="https://doi.org/10.1109/CDC.2006.376994">https://doi.org/10.1109/CDC.2006.376994</a></li><li class="footnote" id="footnote-2"><a class="tag is-link" href="#citeref-2">2</a>A. Singh and J. P. Hespanha, &quot;Approximate Moment Dynamics for Chemically Reacting Systems&quot;, IEEE Transactions on Automatic Control 56, 414–418 (2011). <a href="https://doi.org/10.1109/TAC.2010.2088631">https://doi.org/10.1109/TAC.2010.2088631</a></li></ul></section></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../P53_system_example/">« P53 System Example</a><a class="docs-footer-nextpage" href="../SIR_example/">SIR Model Example »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Wednesday 9 December 2026 03:14">Wednesday 9 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
