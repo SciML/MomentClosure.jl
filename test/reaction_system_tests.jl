@@ -141,3 +141,15 @@ oprob = ODEProblem(
 @parameters x
 @named rn_spatial = ReactionSystem([Reaction(k, nothing, [X])], t, [X], [k]; spatial_ivs = [x])
 @test_throws ArgumentError generate_raw_moment_eqs(complete(rn_spatial), 2)
+
+# moment equations keep their species when Catalyst empties its cached speciesmap(rn)
+raw, central = generate_raw_moment_eqs(rn, 2), generate_central_moment_eqs(rn, 2)
+closed = moment_closure(raw, "normal")
+Catalyst.reset_networkproperties!(rn)
+for eqs in (raw, central, closed)
+    @test length(speciesmap(eqs)) == numspecies(rn)
+end
+@test isequal(raw_moment(raw, X^2), raw.μ[2, 0])
+@test isequal(central_moment(central, X^2), central.M[2, 0])
+ps = [:c₁ => 1.0, :c₂ => 1.0, :c₃ => 1.0, :c₄ => 1.0, :Ω => 1.0]
+@test ODEProblem(closed, [:X => 10, :Y => 5], (0.0, 1.0), ps) isa ODEProblem

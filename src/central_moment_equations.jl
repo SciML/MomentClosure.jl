@@ -56,6 +56,7 @@ function generate_central_moment_eqs(
     )
 
     check_supported(rn)
+    smap = copy(smap) # speciesmap(rn) is Catalyst's cache (can get emptied)
     N = numspecies(rn)   # no. of molecular species in the network
     R = numreactions(rn) # no. of reactions in the network
     iv = get_iv(rn)      # independent variable (usually time)
