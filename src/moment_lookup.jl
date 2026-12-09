@@ -67,18 +67,94 @@ species. See [`raw_moment`](@ref) for more details.
 """
 central_moment(monomial::Union{Num, BasicSymbolic}) = MomentRef(monomial, :central)
 
+"""
+    moments(eqs::MomentEquations, species = all species; order = m_order, moment_type = :raw)
+
+Return all moments up to `order` involving only the given `species`, written in the variables
+of `eqs` as by [`raw_moment`](@ref) and [`central_moment`](@ref). Species can be given as
+variables or names (Symbols). The `order` cannot exceed `m_order`, the order of the moment equations.
+
+Selecting several species returns all of their moments, including mixed moments such as ``⟨XZ⟩``.
+
+# Notes
+- Each moment appears only once, so for a Bernoulli species `g`, ``⟨g^2⟩`` is left out as it
+  equals ``⟨g⟩``.
+- For `moment_type = :central`, the first-order moments are the means.
+
+# Example
+```julia
+using Catalyst, MomentClosure
+
+rn = @reaction_network begin
+    (a, b), 0 <--> X
+    k, X --> X + Z
+    d, Z --> 0
+end
+X, Z = species(rn)
+eqs = generate_raw_moment_eqs(rn, 2)
+
+moments(eqs, [X, Z])                    # ⟨X⟩, ⟨Z⟩, ⟨X²⟩, ⟨XZ⟩, ⟨Z²⟩
+[moments(eqs, [X]); moments(eqs, [Z])]  # ⟨X⟩, ⟨X²⟩, ⟨Z⟩, ⟨Z²⟩
+moments(eqs; moment_type = :central)    # means, variances and covariance
+```
+"""
+function moments(eqs::MomentEquations, species = ordered_species(eqs); order = nothing, moment_type::Symbol = :raw)
+    check_moment_type(moment_type)
+    sys = eqs isa ClosedMomentEquations ? eqs.open_eqs : eqs
+    order = something(order, sys.m_order)
+    (order isa Integer && 1 <= order <= sys.m_order) || throw(
+        ArgumentError("order must be an integer from 1 to $(sys.m_order), got $order")
+    )
+    species isa Union{Symbol, Num, BasicSymbolic} && (species = (species,))
+    selected = Set(species_position(sys, s) for s in species)
+    indices = filter(i -> sum(i) > 0 && all(iszero(n) for (k, n) in enumerate(i) if !(k in selected)), construct_iter_all(sys.N, order))
+    return unique(Num[lookup_moment(eqs, i, sum(i) == 1 ? :raw : moment_type) for i in indices])
+end
+
+"""
+    raw_moments(eqs::MomentEquations, species = all species; order = m_order)
+
+Return the raw moments up to `order` involving only the given `species`. See
+[`moments`](@ref) for details, and [`get_raw_moments`](@ref) for sample moments of ensemble simulations.
+"""
+raw_moments(eqs::MomentEquations, species = ordered_species(eqs); order = nothing) =
+    moments(eqs, species; order, moment_type = :raw)
+
+"""
+    central_moments(eqs::MomentEquations, species = all species; order = m_order)
+
+Return the means of the given `species` and their central moments up to `order`. See
+[`moments`](@ref) for details, and [`get_central_moments`](@ref) for sample moments of ensemble
+simulations.
+"""
+central_moments(eqs::MomentEquations, species = ordered_species(eqs); order = nothing) =
+    moments(eqs, species; order, moment_type = :central)
+
+# Position of a species in speciesmap(eqs)
+function species_position(eqs::MomentEquations, s)
+    for (x, k) in speciesmap(eqs)
+        (s isa Symbol ? getname(x) === s : isequal(value(x), value(s))) && return k
+    end
+    throw(ArgumentError("$s is not a species of the moment equations"))
+end
+
+check_moment_type(moment_type::Symbol) = moment_type in (:raw, :central) ||
+    throw(ArgumentError("moment_type must be :raw or :central, got :$moment_type"))
+
 function moment_index(eqs::MomentEquations, moment)
-    species = value.(ordered_species(eqs))
-    moment isa Tuple || return Tuple(monomial_powers(moment, species))
-    (length(moment) == length(species) && all(n -> n isa Integer && n >= 0, moment)) || throw(
-        ArgumentError("expected an index tuple of $(length(species)) non-negative integers, got $moment")
+    moment isa Tuple || return Tuple(monomial_powers(moment, value.(ordered_species(eqs))))
+    N = length(speciesmap(eqs))
+    (length(moment) == N && all(n -> n isa Integer && n >= 0, moment)) || throw(
+        ArgumentError("expected an index tuple of $N non-negative integers, got $moment")
     )
     return Int.(moment)
 end
 
 function lookup_moment(eqs::MomentEquations, moment, moment_type::Symbol)
-    moment_type in (:raw, :central) ||
-        throw(ArgumentError("moment_type must be :raw or :central, got :$moment_type"))
+    check_moment_type(moment_type)
+    moment isa AbstractVector && throw(
+        ArgumentError("expected a single moment, got a vector; use $(moment_type)_moments(eqs, species) for a collection")
+    )
     open_eqs = eqs isa ClosedMomentEquations ? eqs.open_eqs : eqs
     i = moment_index(open_eqs, moment)
     order = sum(i)

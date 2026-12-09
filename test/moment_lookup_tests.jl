@@ -153,3 +153,37 @@ end
     @test isequal(open_moments(bernoulli_moment_eqs(raw, [1])), [μ[1, 2], μ[1, 3]])
     @test isequal(open_moments(central), [M[2, 1], M[1, 2], M[0, 3], M[2, 2], M[1, 3]])
 end
+
+@testset "moment collections" begin
+    ffl = @reaction_network begin
+        kx, 0 --> X
+        dx, X --> 0
+        ky, X --> X + Y
+        dy, Y --> 0
+        a, X --> X + Z
+        b, Y --> Y + Z
+        dz, Z --> 0
+    end
+    X, Y, Z = species(ffl)
+    eqs = generate_raw_moment_eqs(ffl, 2)
+    joint = [raw_moment(eqs, m) for m in (X, Z, X^2, X * Z, Z^2)]
+    @test isequal(moments(eqs, [X, Z]), joint)
+    @test isequal(moments(eqs, [:Z, :X, :X]), joint) # input order and repeats have no effect
+    @test isequal(raw_moments(eqs, X; order = 1), [raw_moment(eqs, X)])
+    @test isequal(
+        central_moments(eqs, [X, Z]),
+        [raw_moment(eqs, X); raw_moment(eqs, Z); [central_moment(eqs, m) for m in (X^2, X * Z, Z^2)]]
+    )
+    @test length(moments(eqs)) == binomial(3 + 2, 2) - 1
+    @test isempty(moments(eqs, Symbol[]))
+    for kwargs in ((order = 0,), (order = 1.5,), (order = 3,), (moment_type = :mixed,))
+        @test_throws ArgumentError moments(eqs; kwargs...)
+    end
+    @test_throws ArgumentError moments(eqs, [:W])
+    @test_throws ArgumentError raw_moment(eqs, [X, Z])
+
+    # Bernoulli reduction removes ⟨g²⟩ = ⟨g⟩ and keeps the variance of g
+    reduced_eqs = bernoulli_moment_eqs(raw, [1])
+    @test isequal(central_moments(reduced_eqs, g), [μ[1, 0], central_moment(reduced_eqs, g^2)])
+    @test sol[moments(closed)] == sol[[μ[1, 0], μ[0, 1], μ[1, 1], μ[0, 2]]]
+end
