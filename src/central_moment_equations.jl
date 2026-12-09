@@ -27,7 +27,7 @@ Notes:
   equations can also contain moments of order up to `q_order`, which can be closed using
   [`moment_closure`](@ref).
 - if `langevin=true`, instead of the Chemical Master Equation the Chemical Langevin
-  Equation (diffusion approximation) is considered, and the moment equations are 
+  Equation (diffusion approximation) is considered, and the moment equations are
   constructed from the corresponding SDE formulation.
 - `combinatoric_ratelaws` sets whether binomials are used in calculating the propensity functions
   of a `ReactionSystem`, see the notes for
@@ -199,6 +199,7 @@ function generate_central_moment_eqs(
         iter_all,
         iter_m,
         iter_q,
-        iter_1
+        iter_1,
+        Dict()
     )
 end

@@ -99,7 +99,7 @@ function generate_central_moment_eqs(
     odename = Symbol(name, "_central_moment_eqs_m", m_order, "_q", q_order)
     odes = complete(System(eqs, iv, lhs_variables(eqs), ps; name = odename, system_kwargs...))
 
-    return CentralMomentEquations(odes, smap, μ, M, N, m_order, q_order, iter_all, iter_m, iter_q, iter_1)
+    return CentralMomentEquations(odes, smap, μ, M, N, m_order, q_order, iter_all, iter_m, iter_q, iter_1, Dict())
 end
 
 """

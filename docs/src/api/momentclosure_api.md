@@ -40,6 +40,14 @@ deterministic_IC
 ODEProblem(::MomentEquations, ::Tuple, ::Tuple, ::Tuple)
 ```
 
+## Accessing Moments
+
+```@docs
+raw_moment
+central_moment
+open_moments
+```
+
 ## Basic Accessor Functions
 
 We also define two accessor functions that return system information from the given `MomentEquations`:
@@ -60,6 +68,10 @@ The generated moment equations can be converted into LaTeX expressions using [La
 using Latexify
 latexify(moment_eqs)
 ```
+Moments are written in terms of the species by default, e.g. $\langle X^2 Y \rangle$ and $M_{X^2,Y}$. Using `notation = "multi-index"`, they can instead be written as $\mu_{21}$ and $M_{21}$, with the indices in the order of [`Catalyst.speciesmap`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.speciesmap). Passing `definitions = true` adds lines at the end that define the used moment symbols:
+```julia
+latexify(moment_eqs; notation = "multi-index", definitions = true)
+```
 A [`ModelingToolkit.System`](https://docs.sciml.ai/ModelingToolkit/stable/API/System/) of the moment equations (accessed by `get_odes(moment_eqs)`) can also be passed to `latexify` function directly but the output will be different as we apply additional formatting to the symbolic expressions.
 
 Given [`ClosedMomentEquations`](@ref), the closure functions can be visualised in the same way by adding a `:closure` argument:
@@ -70,6 +82,11 @@ Note that this will print out only those higher order moments which are found in
 ```julia
 latexify(moment_eqs, :closure, print_all=true)
 ```
+A selected moment, or a vector of moments, can be printed together with its expression in the variables of the moment equations:
+```julia
+latexify(moment_eqs, X^2 * Y)  # or latexify(moment_eqs, (2, 1))
+```
+Moments above the expansion order are printed with their closure functions, as returned by [`raw_moment`](@ref) and [`central_moment`](@ref). The moments are of the same type as the moment equations by default, and `moment_type = :raw` or `moment_type = :central` can be used to change the type.
 
 ## Linear Mapping Approximation
 

@@ -29,7 +29,7 @@ end
 binary_vars = [speciesmap(rn_nonlinear)[g]]
 LMA_eqs, _ = linear_mapping_approximation(rn_nonlinear, rn_linear, binary_vars, combinatoric_ratelaws = false)
 
-μ = define_μ(2, 3)
+μ = define_μ(2, 3, t)
 expr1 = get_eqs(LMA_eqs)[1].rhs
 expr2 = σ_u - σ_b * μ[1, 1] - σ_u * μ[1, 0]
 @test isequal(expr1, value.(expr2))

@@ -32,6 +32,8 @@ struct RawMomentEquations <: MomentEquations
     iter_q::Vector
     """Vector of index combinations of order 1."""
     iter_1::Vector
+    """Moments mapped to their reductions (for internal use)."""
+    resolved::Dict
 end
 
 """
@@ -68,6 +70,8 @@ struct CentralMomentEquations <: MomentEquations
     iter_q::Vector
     """Vector of index combinations of order 1."""
     iter_1::Vector
+    """Moments mapped to their reductions (for internal use)."""
+    resolved::Dict
 end
 
 """
@@ -86,6 +90,8 @@ struct ClosedMomentEquations <: MomentEquations
     closure::OrderedDict
     """Original raw or central moment equations (before closure was applied)."""
     open_eqs::MomentEquations
+    """Moments mapped to their reductions (for internal use)."""
+    resolved::Dict
 end
 
 """
@@ -106,12 +112,16 @@ Note that the initial condition `u0` can be defined as follows:
   [`Catalyst.speciesmap`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.speciesmap)`(sys)`
   (or of the moments in `unknowns(sys)` if `use_deterministic_IC = false`).
 - If `p` is omitted, `u0` may be a map that also contains the parameter values (as for Catalyst's `ODEProblem`).
+
+The problem and its solutions can be indexed with moment references such as `raw_moment(X^2)`
+(see [`raw_moment`](@ref)).
 """
 function SciMLBase.ODEProblem(
         sys::MomentEquations, u0, tspan, p = NullParameters();
         use_deterministic_IC::Bool = true, kwargs...
     )
-    odes = get_odes(sys)
+    # stored for indexing with raw_moment() and central_moment()
+    odes = setmetadata(get_odes(sys), MomentEquationsKey, sys)
     u0map = use_deterministic_IC ? _deterministic_u0(u0, sys) : u0
     op = merge(_u0_opmap(u0map, unknowns(odes)), _p_opmap(p))
     return ODEProblem(odes, op, tspan; kwargs...)
@@ -167,6 +177,8 @@ get_closure(sys::ClosedMomentEquations) = getfield(sys, :closure)
 
 Catalyst.speciesmap(sys::MomentEquations) = getfield(sys, :smap)
 Catalyst.speciesmap(sys::ClosedMomentEquations) = speciesmap(getfield(sys, :open_eqs))
+# Species in the order of the moment indices
+ordered_species(sys::MomentEquations) = first.(Base.sort(collect(speciesmap(sys)), by = last))
 ModelingToolkitBase.get_iv(sys::MomentEquations) = get_iv(get_odes(sys))
 ModelingToolkitBase.get_eqs(sys::MomentEquations) = get_eqs(get_odes(sys))
 ModelingToolkitBase.unknowns(sys::MomentEquations) = unknowns(get_odes(sys))

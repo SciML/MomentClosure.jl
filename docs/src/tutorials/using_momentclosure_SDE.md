@@ -45,9 +45,9 @@ moment_eqs = generate_raw_moment_eqs(vdp_model, 2)
 latexify(moment_eqs)
 latexify(moment_eqs; env = :aligned) # hide
 ```
-The obtained moment equations are equivalent to the published ones (except for a single term in $\mu_{11}$ equation as there is a typo in the paper), giving some confidence that everything works as intended!
+The obtained moment equations are equivalent to the published ones (except for a single term in the $\langle x_1 x_2 \rangle$ equation as there is a typo in the paper), giving some confidence that everything works as intended!
 
-Note that the moment equations are not *closed* as they involve the third-order moment $\mu_{21}$ and the fourth-order moments $\mu_{31}$ and $\mu_{22}$, and hence we need to resort to MAs. We proceed to apply the [derivative matching approximation](@ref derivative_matching) and solve the system of ODEs as follows:
+Note that the moment equations are not *closed* as they involve the third-order moment $\langle x_1^2 x_2 \rangle$ and the fourth-order moments $\langle x_1^3 x_2 \rangle$ and $\langle x_1^2 x_2^2 \rangle$, and hence we need to resort to MAs. We proceed to apply the [derivative matching approximation](@ref derivative_matching) and solve the system of ODEs as follows:
 ```@example sde
 using OrdinaryDiffEqTsit5
 

@@ -19,6 +19,8 @@ u0map = [:X => 1, :Y => 1]
 tspan = (0., 100.)
 
 raw_eqs = generate_raw_moment_eqs(rn, 2)
+X, Y = species(rn)
+means = [raw_moment(X), raw_moment(Y)] # references to ⟨X⟩ and ⟨Y⟩ for solution indexing
 nothing # hide
 ```
 As we have seen earlier, second-order moment expansion using normal closure approximates the true system dynamics sufficiently accurately but it's interesting to see how other closures compare. Let's try applying zero closure:
@@ -28,10 +30,10 @@ closed_raw_eqs = moment_closure(raw_eqs, "zero")
 oprob = ODEProblem(closed_raw_eqs, u0map, tspan, pmap)
 sol = solve(oprob, Tsit5(), saveat=0.1)
 
-plot(sol, idxs=[1,2], lw=2)
+plot(sol, idxs=means, lw=2)
 ```
 
-The trajectory of $μ₀₁$ becomes negative and so zero closure fails to provide physically meaningful results for this parameter set. Note that it is important to correctly choose the ODE solver depending on the stiffness of the system and the accuracy required. We tried a number of [recommended DifferentialEquations solvers](https://docs.sciml.ai/DiffEqDocs/stable/solvers/ode_solve/) here but none seemed to improve the results.
+The mean of $Y$, $\langle Y \rangle$, becomes negative and so zero closure fails to provide physically meaningful results for this parameter set. Note that it is important to correctly choose the ODE solver depending on the stiffness of the system and the accuracy required. We tried a number of [recommended DifferentialEquations solvers](https://docs.sciml.ai/DiffEqDocs/stable/solvers/ode_solve/) here but none seemed to improve the results.
 
 Let's apply log-normal closure next:
 ```@example common_issues
@@ -40,7 +42,7 @@ closed_raw_eqs = moment_closure(raw_eqs, "log-normal")
 oprob = ODEProblem(closed_raw_eqs, u0map, tspan, pmap)
 sol = solve(oprob, Tsit5(), saveat=0.1)
 
-plot(sol, idxs=[1,2], lw=2, legend=:bottomright)
+plot(sol, idxs=means, lw=2, legend=:bottomright)
 ```
 
 We observe sustained oscillatory behaviour instead of the expected damped oscillations. This result is unphysical: single SSA trajectories (that may display sustained oscillations) get dephased over time and hence the ensemble average should always show damped or overdamped oscillations [^1].
@@ -53,7 +55,7 @@ closed_raw_eqs = moment_closure(raw_eqs, "normal")
 oprob = ODEProblem(closed_raw_eqs, u0map, tspan, pmap)
 sol = solve(oprob, Tsit5(), saveat=0.1)
 
-plot(sol, idxs=[1,2], lw=2)
+plot(sol, idxs=means, lw=2)
 ```
 
 Nevertheless, this can be improved upon by increasing the order of moment expansion:
@@ -64,7 +66,7 @@ closed_raw_eqs = moment_closure(raw_eqs, "normal")
 oprob = ODEProblem(closed_raw_eqs, u0map, tspan, pmap)
 sol = solve(oprob, Tsit5(), saveat=0.1)
 
-plot(sol, idxs=[1,2], lw=2, legend=:bottomright)
+plot(sol, idxs=means, lw=2, legend=:bottomright)
 ```
 
 Some damping in the system is now visible. Increasing the expansion order to `4` finally leads to physically sensible results:
@@ -75,7 +77,7 @@ closed_raw_eqs = moment_closure(raw_eqs, "normal")
 oprob = ODEProblem(closed_raw_eqs, u0map, tspan, pmap)
 sol = solve(oprob, Tsit5(), saveat=0.1)
 
-plot(sol, idxs=[1,2], lw=2)
+plot(sol, idxs=means, lw=2)
 ```
 
 For dessert, we consider unphysical divergent trajectories—a frequent problem with moment equations [^3]. A good example is the second-order moment expansion including the combinatorial scaling of propensities with log-normal closure applied:
@@ -86,7 +88,7 @@ closed_raw_eqs = moment_closure(raw_eqs, "log-normal")
 oprob = ODEProblem(closed_raw_eqs, u0map, tspan, pmap)
 sol = solve(oprob, Rodas4P(), saveat=0.1)
 
-plot(sol, idxs=[1,2], lw=2)
+plot(sol, idxs=means, lw=2)
 ```
 
 In contrast to normal closure, increasing the expansion order makes the problem worse:
@@ -97,7 +99,7 @@ closed_raw_eqs = moment_closure(raw_eqs, "log-normal")
 oprob = ODEProblem(closed_raw_eqs, u0map, tspan, pmap)
 sol = solve(oprob, Rodas4P(), saveat=0.1)
 
-plot(sol, idxs=[1,2], lw=2)
+plot(sol, idxs=means, lw=2)
 ```
 
 The solver stops at $t \approx 11$ instead of evaluating the trajectories for the entire time course (other solvers perform similarly in this case). The return code of the solution records why:

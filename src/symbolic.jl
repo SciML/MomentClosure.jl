@@ -12,13 +12,18 @@ const expansion_rule_mul = @acrule ~x * +(~~ys) => sum(map(y -> ~x * y, ~~ys))
 const expansion_rule_div = @rule +(~~xs) / ~a => sum(map(x -> x / ~a, ~~xs))
 const expand_mod = Fixpoint(Prewalk(Chain((expansion_rule_div, expansion_rule_mul))))
 
-# Moment variables of a system (including numbers such as the zeroth-order moment)
-function moment_vars(sys::MomentEquations)
-    sys isa ClosedMomentEquations && return moment_vars(sys.open_eqs)
-    ms = collect(values(sys.μ))
-    sys isa CentralMomentEquations && append!(ms, values(sys.M))
-    return ms
+# Parse moment variables in the equations as (variable, index, moment_type)
+function moment_entries(eqs::MomentEquations)
+    sys = eqs isa ClosedMomentEquations ? eqs.open_eqs : eqs
+    entries = [(value(v), i, :raw) for (i, v) in sys.μ if !(value(v) isa Number)]
+    if sys isa CentralMomentEquations
+        append!(entries, (value(v), i, :central) for (i, v) in sys.M if !(value(v) isa Number))
+    end
+    return entries
 end
+
+# Moment variables of a system
+moment_vars(sys::MomentEquations) = first.(moment_entries(sys))
 
 # Split a term in moment expression c * m / d into a product of moment-dependent factors m
 # (e.g. μ₁₀^2 * μ₀₁ or exp(μ₁₀)), coefficient c, and denominator d (which can depend on moments).
@@ -146,12 +151,12 @@ function define_moments(prefix::Char, iter::AbstractVector, iv::BasicSymbolic; c
 end
 
 define_μ(iter::AbstractVector, iv::BasicSymbolic) = define_moments('μ', iter, iv)
-define_μ(iter::AbstractVector, iv::Num = default_t()) = define_μ(iter, value(iv))
-define_μ(N::Int, order::Int, iv = default_t()) = define_μ(construct_iter_all(N, order), iv)
+define_μ(iter::AbstractVector, iv::Num) = define_μ(iter, value(iv))
+define_μ(N::Int, order::Int, iv) = define_μ(construct_iter_all(N, order), iv)
 
 define_M(iter::AbstractVector, iv::BasicSymbolic) = define_moments('M', iter, iv; central = true)
-define_M(iter::AbstractVector, iv::Num = default_t()) = define_M(iter, value(iv))
-define_M(N::Int, order::Int, iv = default_t()) = define_M(construct_iter_all(N, order), iv)
+define_M(iter::AbstractVector, iv::Num) = define_M(iter, value(iv))
+define_M(N::Int, order::Int, iv) = define_M(construct_iter_all(N, order), iv)
 
 # The unknowns in the system of moment equations (open higher-order moments are not unknowns).
 lhs_variables(eqs::AbstractVector{Equation}) = [derivative_variable(eq.lhs) for eq in eqs]
@@ -167,15 +172,31 @@ lhs_variables(eqs::AbstractVector{Equation}) = [derivative_variable(eq.lhs) for 
     in the species raises an error.
 =#
 
-# Powers of the species vars in a monomial (x^2*y → [2, 1])
+# Factors of a monomial (x^2*y → [(x, 2), (y, 1)], 1 → [])
+function monomial_factors(mono)
+    mono = value(mono)
+    mono isa Number && return isone(mono) ? Tuple{Any, Int}[] : nothing
+    factors = Tuple{Any, Int}[]
+    for f in (ismul(mono) ? arguments(mono) : (mono,))
+        value(f) isa Number && return nothing # coefficient
+        base, e = ispow(f) ? (first(arguments(f)), value(last(arguments(f)))) : (f, 1)
+        (e isa Integer && e >= 0) || return nothing # not a product of non-negative integer powers
+        push!(factors, (base, e))
+    end
+    return factors
+end
+
+# Powers of the species vars in a monomial (x^2*y → [2, 1], 1 → [0, 0])
 function monomial_powers(mono, vars)
     powers = zeros(Int, length(vars))
-    mono = value(mono)
-    mono isa Number && return powers
-    for f in (ismul(mono) ? arguments(mono) : (mono,))
-        base, e = ispow(f) ? (first(arguments(f)), value(last(arguments(f)))) : (f, 1)
+    factors = monomial_factors(mono)
+    invalid() = ArgumentError(
+        "expected a monomial in the species ($(join(vars, ", "))), got $(value(mono))"
+    )
+    isnothing(factors) && throw(invalid())
+    for (base, e) in factors
         i = findfirst(isequal(base), vars)
-        (isnothing(i) || !(e isa Integer) || e < 0) && error("Unexpected monomial $mono")
+        isnothing(i) && throw(invalid())
         powers[i] += e
     end
     return powers

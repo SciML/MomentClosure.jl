@@ -24,8 +24,8 @@ rn = @reaction_network begin
 end
 
 @syms c₁::Real c₂::Real c₃::Real c₄::Real Ω::Real
-μ = define_μ(2, 4)
-M = define_M(2, 4)
+μ = define_μ(2, 4, default_t())
+M = define_M(2, 4, default_t())
 
 # --- Test closures on central moment equations ---
 

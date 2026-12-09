@@ -44,8 +44,8 @@ latexify(eqs; env = :aligned) # hide
 A lot of information in this system of ODEs is redundant as the gene state is a Bernoulli variable that (in our case) has the following properties:
 ```math
 \begin{align*}
-μ_{j0} &= μ_{10}, \quad j \in {2, 3, \dotsc}, \\
-μ_{jk} &= μ_{1k}, \quad j,k \in {1, 2, 3, \dotsc}
+\langle g^j \rangle &= \langle g \rangle, \quad j \in {2, 3, \dotsc}, \\
+\langle g^j P^k \rangle &= \langle g P^k \rangle, \quad j,k \in {1, 2, 3, \dotsc}
 \end{align*}
 ```
 We can *clean* the moment equations accordingly by specifying which molecule numbers are Bernoulli variables and using the [`bernoulli_moment_eqs`](@ref) function:
@@ -57,7 +57,7 @@ clean_eqs = bernoulli_moment_eqs(eqs, binary_vars)
 latexify(clean_eqs)
 latexify(clean_eqs; env = :aligned) # hide
 ```
-The system of ODEs is now much simpler and we can see that there are two higher-order moments we need to truncate: $\mu_{13}$ and $μ_{14}$. We consider normal, derivative matching, conditional gaussian and conditional derivative matching closures to see how well they compare. First we apply different closures and print out the corresponding higher-order moment expressions in order to check that our results are consistent with those published in [^1].
+The system of ODEs is now much simpler and we can see that there are two higher-order moments we need to truncate: $\langle g P^3 \rangle$ and $\langle g P^4 \rangle$. We consider normal, derivative matching, conditional gaussian and conditional derivative matching closures to see how well they compare. First we apply different closures and print out the corresponding higher-order moment expressions in order to check that our results are consistent with those published in [^1].
 
 For normal closure:
 ```@example geometric
@@ -65,7 +65,7 @@ normal_eqs = moment_closure(eqs, "normal", binary_vars)
 latexify(normal_eqs, :closure)
 latexify(normal_eqs, :closure; env = :aligned) # hide
 ```
-Note that our expression for $μ_{14}$ is different from the equivalent $\langle gp^4 \rangle$ in Eq. (8) of [^1] as it seems that the authors introduced a mistake considering the central moment and cumulant relationship in Eq. (7).
+Note that our expression for $\langle g P^4 \rangle$ is different from the equivalent $\langle gp^4 \rangle$ in Eq. (8) of [^1] as it seems that the authors introduced a mistake considering the central moment and cumulant relationship in Eq. (7).
 
 Using derivative matching, we obtain:
 ```@example geometric
@@ -136,10 +136,9 @@ for closure in ["normal", "derivative matching",
     oprob = ODEProblem(closed_eqs, u0map, tspan, pmap)
     sol = solve(oprob, AutoTsit5(Rosenbrock23()), saveat=0.01)
 
-    # μ₀₁ is 2nd and μ₀₂ is 4th element in sol
-    # can check the order with `unknowns(closed_eqs)`
-    plot!(plt_m, sol, idxs=[2], label=closure)
-    plot!(plt_std, sol.t, sqrt.(sol[4, :] .- sol[2, :].^2), label=closure)
+    # mean and standard deviation of protein number
+    plot!(plt_m, sol, idxs=[raw_moment(rn.P)], label=closure)
+    plot!(plt_std, sol.t, sqrt.(sol[central_moment(rn.P^2)]), label=closure)
 
 end
 
@@ -250,9 +249,9 @@ for closure in ["derivative matching", "conditional derivative matching"]
     oprob = ODEProblem(closed_eqs, u0map, tspan, pmap)
     sol = solve(oprob, Tsit5(), saveat=0.1)
 
-    # μ₀₀₀₁ is the 4th and μ₀₀₀₂ is the 12th element in sol (can check with `unknowns(closed_eqs)`)
-    plot!(plt_m, sol, idxs=[4], label=closure)
-    plot!(plt_std, sol.t, sqrt.(sol[12, :] .- sol[4, :].^2), label=closure)
+    # mean and standard deviation of the activator protein number
+    plot!(plt_m, sol, idxs=[raw_moment(rn.y)], label=closure)
+    plot!(plt_std, sol.t, sqrt.(sol[central_moment(rn.y^2)]), label=closure)
 end
 
 plt_m = plot!(plt_m, xlabel="Time [hr]", ylabel="Activator mean level")

@@ -163,47 +163,16 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
         end
     end
 
-    if isempty(binary_vars)
-        return close_eqs(sys, closure_exp, closure, false)
-    else
-        # have to perform the bernoulli simplify in the end for gamma closure
-        # as otherwise some symbolic terms do not cancel out and break it
+    isempty(binary_vars) && return close_eqs(sys, closure_exp, closure, false)
 
-        redundant_iter, redundant_eqs, iter_sub = bernoulli_reduce(sys, binary_vars)
+    # Apply the Bernoulli identities first and close only the remaining moments.
+    # The closures above come from the unreduced system, so they are simplified too.
+    reduced = bernoulli_moment_eqs(sys, binary_vars)
+    moments = sys isa CentralMomentEquations ? M : sys.μ
+    keep = [moments[i] for i in reduced.iter_q]
+    closure_exp = OrderedDict(m => substitute(closure_exp[m], reduced.resolved) for m in keep)
+    closure = OrderedDict(m => substitute(closure[m], reduced.resolved) for m in keep)
 
-        closed_eqs = Equation[]
-        for (i, eq) in enumerate(get_eqs(sys))
-            if !(i in redundant_eqs)
-
-                closed_rhs = substitute(eq.rhs, closure_exp)
-                closed_rhs = expand(closed_rhs)
-                closed_rhs = substitute(closed_rhs, iter_sub)
-                closed_rhs = simplify(closed_rhs, simplify_fractions = false)
-
-                push!(closed_eqs, Equation(eq.lhs, closed_rhs))
-
-            end
-        end
-
-        iter_rm = intersect(sys.iter_q, redundant_iter)
-
-        if sys isa CentralMomentEquations
-            moments = M
-        else
-            moments = μ_symbolic
-        end
-
-        for i in iter_rm
-            delete!(closure, moments[i])
-        end
-
-        vars = lhs_variables(closed_eqs)
-
-        odename = Symbol(nameof(sys), "_gamma_closure")
-        odes = complete(System(closed_eqs, get_iv(sys), vars, all_parameters(get_odes(sys)); name = odename, forwarded_kwargs(get_odes(sys))...))
-
-        return ClosedMomentEquations(odes, closure, sys)
-
-    end
+    return close_eqs(reduced, closure_exp, closure, false)
 
 end

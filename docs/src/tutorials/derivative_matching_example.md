@@ -44,22 +44,16 @@ oprob = ODEProblem(dm2_eqs, u0map, tspan, pmap)
 dm2_sol = solve(oprob, Tsit5(), saveat=0.01)
 nothing # hide
 ```
-Now the question is how can we extract the time evolution of the cumulant $\kappa_{03}$. Firstly, note that using the standard moment relationships it can be expressed in terms of raw moments as:
+Now the question is how we can extract the time evolution of the cumulant $\kappa_{03}$. Third-order cumulants are equal to the corresponding third-order central moments, so in terms of raw moments
 ```math
 \begin{align*}
-\kappa_{03} = 2 \mu_{01}^3 - 3\mu_{02}\mu_{01} + \mu_{03}
+\kappa_{03} = 2 \langle x_2 \rangle^3 - 3 \langle x_2^2 \rangle \langle x_2 \rangle + \langle x_2^3 \rangle.
 \end{align*}
 ```
-As we were solving for moments up to second order, we do not have any direct information on the third order moment $\mu_{03}$. Nevertheless, we can manually approximate it using the corresponding closure function given above, i.e., $\mu_{03} = \mu_{01}^{-3} \mu_{02}^{3}$. The time trajectories of $\mu_{01}$ and $\mu_{02}$ can be extracted from `dm2_sol` and their order in the array can be checked with:
+As we solved for moments up to second order, we do not have any direct information on the third-order moment $\langle x_2^3 \rangle$. Instead, we approximate it using its closure function given above, $\langle x_2^3 \rangle = \langle x_2 \rangle^{-3} \langle x_2^2 \rangle^{3}$. The function [`central_moment`](@ref) carries out both steps: it writes a central moment in the variables of the moment equations, replacing moments above the expansion order by their closure functions. Indexing the solution with the result gives the $\kappa_{03}$ estimate:
 ```@example derivative_matching
-unknowns(dm2_eqs)
-```
-Finally, we can combine all the steps to obtain the $\kappa_{03}$ estimate:
-```@example derivative_matching
-μ₀₁ = dm2_sol[2, :]
-μ₀₂ = dm2_sol[5, :]
-μ₀₃ = (μ₀₁ .^(-3)) .* (μ₀₂ .^3)
-dm2_κ₀₃ = 2 .* μ₀₁ .^3 .- 3 .* μ₀₂ .* μ₀₁ .+ μ₀₃
+x₁, x₂ = species(rn)
+dm2_κ₀₃ = dm2_sol[central_moment(dm2_eqs, x₂^3)]
 nothing # hide
 ```
 Next we consider a third order moment expansion:
@@ -69,22 +63,15 @@ dm3_eqs = moment_closure(eqs3, "derivative matching")
 latexify(dm3_eqs, :closure, print_all=true)
 latexify(dm3_eqs, :closure, print_all=true; env = :aligned) # hide
 ```
-As expected, the closure functions agree with those given in Table III of [^1]. We again check the order of variables
-```@example derivative_matching
-unknowns(dm3_eqs)
-```
-and solve the moment equations, computing the required cumulant:
+As expected, the closure functions agree with those given in Table III of [^1]. We solve the moment equations and compute the cumulant as before:
 ```@example derivative_matching
 oprob = ODEProblem(dm3_eqs, u0map, tspan, pmap)
 dm3_sol = solve(oprob, Tsit5(), saveat=0.01, abstol=1e-8, reltol=1e-8)
 
-μ₀₁ = dm3_sol[2,:]
-μ₀₂ = dm3_sol[5,:]
-μ₀₃ = dm3_sol[9,:]
-dm3_κ₀₃ = 2 .* μ₀₁ .^ 3 - 3 .* μ₀₂ .* μ₀₁ .+ μ₀₃
+dm3_κ₀₃ = dm3_sol[central_moment(dm3_eqs, x₂^3)]
 nothing # hide
 ```
-Note that we could have also obtained $\kappa_{03}$ estimate in an easier way by using central moment equations, as third order central moments are equal to the corresponding third order cumulants:
+The same estimate can also be obtained from the central moment equations, in which the third-order central moment of $x_2$ is a variable of the ODEs:
 ```@example derivative_matching
 central_eqs3 = generate_central_moment_eqs(rn, 3)
 dm3_central_eqs = moment_closure(central_eqs3, "derivative matching")
@@ -93,7 +80,7 @@ oprob = ODEProblem(dm3_central_eqs, u0map, tspan, pmap)
 dm3_central_sol = solve(oprob, Tsit5(), saveat=0.01, abstol=1e-8, reltol=1e-8)
 
 # check that the two estimates are equivalent
-dm3_κ₀₃ ≈ dm3_central_sol[9,:]
+dm3_κ₀₃ ≈ dm3_central_sol[central_moment(dm3_central_eqs, x₂^3)]
 ```
 The last ingredient we need for a proper comparison between the second and third order moment expansions is a reference value predicted by the SSA. We can simulate $10^5$ SSA trajectories as follows:
 ```@setup derivative_matching

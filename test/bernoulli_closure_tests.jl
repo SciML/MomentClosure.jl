@@ -2,7 +2,7 @@ using MomentClosure
 using MomentClosure: define_M, define_μ
 using Test
 using Catalyst
-using ModelingToolkitBase: equations, parameters, unknowns
+using ModelingToolkitBase: equations, get_eqs, parameters, unknowns
 using Distributions
 using Symbolics: arguments, substitute, value, get_variables
 
@@ -33,8 +33,8 @@ end
 
 binary_vars = [1]
 
-μ = define_μ(2, 4)
-M = define_M(2, 4)
+μ = define_μ(2, 4, default_t())
+M = define_M(2, 4, default_t())
 sys = generate_central_moment_eqs(rn, 2, combinatoric_ratelaws = false)
 
 closed_eqs = moment_closure(sys, "zero", binary_vars)
@@ -95,7 +95,7 @@ for generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
     vars_g, vars_P = moment_vars(sys_g), moment_vars(sys_P)
     swap = Dict(v => vars_g[reverse(k)] for (k, v) in vars_P if haskey(vars_g, reverse(k)))
     for closure in (
-            "normal", "log-normal", "poisson", "zero", "derivative matching",
+            "normal", "log-normal", "poisson", "zero", "gamma", "derivative matching",
             "conditional gaussian", "conditional derivative matching",
         )
         closed_g = get_odes(moment_closure(sys_g, closure, [1]))
@@ -107,4 +107,20 @@ for generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
                 symeq(substitute(eq.rhs, swap), rhs_g[swap[lhs_var(eq)]])
         end
     end
+end
+
+# For the reaction g + P → g, the equations for ⟨P⟩ and ⟨gP⟩ are closed once ⟨g²P⟩ = ⟨gP⟩ is used,
+# so every closure applied after Bernoulli reduction must leave the equations unchanged
+rn_feedback = @reaction_network begin
+    k_on * (1 - g), 0 --> g
+    k_off, g --> 0
+    k_p, g --> g + P
+    k_d, g + P --> g
+    γ_p, P --> 0
+end
+sys = generate_raw_moment_eqs(rn_feedback, 2)
+exact_rhs = Dict(lhs_var(eq) => eq.rhs for eq in get_eqs(bernoulli_moment_eqs(sys, [1])))
+for closure in ("zero", "normal", "log-normal", "poisson", "gamma", "derivative matching")
+    closed_rhs = Dict(lhs_var(eq) => eq.rhs for eq in get_eqs(moment_closure(sys, closure, [1])))
+    @test all(m -> symeq(closed_rhs[value(m)], exact_rhs[value(m)]), (sys.μ[0, 1], sys.μ[1, 1]))
 end

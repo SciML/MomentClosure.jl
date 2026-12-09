@@ -33,8 +33,8 @@ end
 
 binary_vars = [1]
 @parameters k_on, k_off, k_p, γ_p
-μ = define_μ(2, 5)
-M = define_M(2, 5)
+μ = define_μ(2, 5, default_t())
+M = define_M(2, 5, default_t())
 
 sys = generate_raw_moment_eqs(rn, 3)
 expr1 = get_eqs(sys)[4].rhs
