@@ -47,6 +47,7 @@ function generate_raw_moment_eqs(
     )
 
     check_supported(rn)
+    smap = copy(smap) # speciesmap(rn) is Catalyst's cache (can get emptied)
     iv = get_iv(rn)
     N = numspecies(rn)
     S = get_stoichiometry(rn, smap)
