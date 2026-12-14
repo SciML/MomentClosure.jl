@@ -90,3 +90,14 @@ expr1 = get_closure(closed_eqs)[M[1, 3]]
 expr2 = μ[1, 0] * (M[1, 1] + μ[0, 1] * μ[1, 0])^-3 * (M[1, 2] + M[0, 2] * μ[1, 0] + μ[1, 0] * μ[0, 1]^2 + 2 * M[1, 1] * μ[0, 1])^3 -
     M[0, 3] * μ[1, 0] - 3 * M[1, 1] * μ[0, 1]^2 - 3 * M[1, 2] * μ[0, 1] - μ[1, 0] * μ[0, 1]^3 - 3 * M[0, 2] * μ[0, 1] * μ[1, 0]
 @test symeq(expr1, expr2)
+
+# conditional closures need m_order > no. of binary species
+rn_two = @reaction_network begin
+    @species G1(t) G2(t) X(t)
+    k, G1 + X --> G1 + 2X
+    d, X --> 0
+end
+for m in (1, 2), closure in ("conditional gaussian", "conditional derivative matching")
+    @test_throws ArgumentError moment_closure(generate_raw_moment_eqs(rn_two, m), closure, [1, 2])
+end
+@test moment_closure(generate_raw_moment_eqs(rn_two, 3), "conditional derivative matching", [1, 2]) isa MomentClosure.ClosedMomentEquations

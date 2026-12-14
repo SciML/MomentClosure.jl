@@ -39,6 +39,15 @@ end
 iters_to_close(iters, binary_vars) = isempty(binary_vars) ? unique(Tuple(sort(collect(i))) for i in iters) : iters
 closure_perms(r, binary_vars) = isempty(binary_vars) ? collect(multiset_permutations(r, length(r)))[2:end] : ()
 
+# Conditional closures require m_order to exceed the number of binary species
+function check_conditional_order(r, binary_vars)
+    # closure needs |r| ≥ 2 (otherwise the conditional moment is undetermined)
+    sum(r) < 2 && throw(
+        ArgumentError("conditional closures need m_order ≥ $(length(binary_vars) + 1) with $(length(binary_vars)) binary species")
+    )
+    return nothing
+end
+
 """
     moment_closure(sys::MomentEquations, closure::String, binary_vars::Array{Int,1}=Int[])
 
