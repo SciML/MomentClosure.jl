@@ -87,6 +87,15 @@ for rn_unsupported in (rn_equations, rn_events, rn_brownians), generate in (gene
     @test_throws ArgumentError generate(rn_unsupported, 2; langevin = true)
 end
 
+# network must have reactions
+rn_empty = @reaction_network begin
+    @species X(t)
+end
+for generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
+    @test_throws ArgumentError generate(rn, 0) # m_order must be positive
+    @test_throws ArgumentError generate(rn_empty, 2)
+end
+
 # observables are dropped
 rn_observables = @reaction_network begin
     @observables Xtot ~ 2X

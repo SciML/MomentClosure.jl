@@ -46,6 +46,7 @@ function generate_raw_moment_eqs(
         smap = speciesmap(rn)
     )
 
+    m_order >= 1 || throw(ArgumentError("m_order must be at least 1"))
     check_supported(rn)
     smap = copy(smap) # speciesmap(rn) is Catalyst's cache (can get emptied)
     iv = get_iv(rn)

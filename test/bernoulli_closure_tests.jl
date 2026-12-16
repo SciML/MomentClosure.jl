@@ -124,3 +124,6 @@ for closure in ("zero", "normal", "log-normal", "poisson", "gamma", "derivative 
     closed_rhs = Dict(lhs_var(eq) => eq.rhs for eq in get_eqs(moment_closure(sys, closure, [1])))
     @test all(m -> symeq(closed_rhs[value(m)], exact_rhs[value(m)]), (sys.μ[0, 1], sys.μ[1, 1]))
 end
+
+# binary_vars must be species indices
+@test_throws ArgumentError bernoulli_moment_eqs(sys, [3])

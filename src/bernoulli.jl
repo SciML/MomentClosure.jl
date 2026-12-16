@@ -68,14 +68,18 @@ function bernoulli_reduce(sys::MomentEquations, binary_vars::Array{Int, 1})
 end
 
 """
-    bernoulli_moment_eqs(sys::MomentEquations, binary_vars::Array{Int,1})
+    bernoulli_moment_eqs(sys::MomentEquations, binary_vars::AbstractVector{<:Integer})
 
 Given `MomentEquations` and an array of indices specifying the species whose molecule numbers are
 binary variables (either 0 or 1), apply identities of Bernoulli variables to remove the redundant
 ODEs and return the *cleaned up* `MomentEquations`. See [here](@ref geometric-and-conditional) for
 example usage.
 """
-function bernoulli_moment_eqs(sys::MomentEquations, binary_vars::Array{Int, 1})
+function bernoulli_moment_eqs(sys::MomentEquations, binary_vars::AbstractVector{<:Integer})
+
+    all(in(1:sys.N), binary_vars) ||
+        throw(ArgumentError("binary_vars must be species indices in 1:$(sys.N)"))
+    binary_vars = collect(Int, binary_vars)
 
     # Construct moment equations removing the redundant ones
     # noting the properties of the Bernoulli variables in the system

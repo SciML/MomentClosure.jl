@@ -49,6 +49,13 @@ end
 @test length(get_eqs(generate_raw_moment_eqs(rn, 2))) == 5
 @test length(get_eqs(generate_central_moment_eqs(rn, 2))) == 5
 
+# random stoichiometry is only supported for products
+rn = @reaction_network begin
+    k_p, $m * P --> 0
+end
+@test_throws ArgumentError generate_raw_moment_eqs(rn, 2)
+@test_throws ArgumentError generate_central_moment_eqs(rn, 2, 3)
+
 # --- check that moment equations are generated correctly ---
 
 @parameters c₁, c₂, c₃, c₄, Ω

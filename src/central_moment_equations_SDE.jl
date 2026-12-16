@@ -3,6 +3,7 @@ function generate_central_moment_eqs(
         m_order::Int, q_order::Int, vars, name, ps, iv; system_kwargs = (;)
     )
 
+    m_order >= 1 || throw(ArgumentError("m_order must be at least 1"))
     N = length(drift_eqs)
     drift = [e.rhs for e in drift_eqs]
     diff_mat = diff * transpose(diff)

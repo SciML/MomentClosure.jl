@@ -53,7 +53,7 @@ function check_conditional_order(r, binary_vars)
 end
 
 """
-    moment_closure(sys::MomentEquations, closure::String, binary_vars::Array{Int,1}=Int[])
+    moment_closure(sys::MomentEquations, closure::AbstractString, binary_vars::AbstractVector{<:Integer}=Int[])
 
 Given `MomentEquations`, apply the specified moment closure approximation and return
 the [`ClosedMomentEquations`](@ref).
@@ -87,7 +87,8 @@ raw_eqs = generate_raw_moment_eqs(rn, 2)
 closed_eqs = moment_closure(raw_eqs, "normal")
 ```
 """
-function moment_closure(sys::MomentEquations, closure::String, binary_vars::Array{Int, 1} = Int[])
+function moment_closure(sys::MomentEquations, closure::AbstractString, binary_vars::AbstractVector{<:Integer} = Int[])
+    binary_vars = collect(Int, binary_vars)
 
     return if closure == "zero"
         zero_closure(sys, binary_vars)

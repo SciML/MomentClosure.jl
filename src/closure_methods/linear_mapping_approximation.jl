@@ -1,5 +1,5 @@
 """
-      linear_mapping_approximation(rn_nonlinear::T, rn_linear::T, binary_vars::Array{Int,1}=Int[], m_order::Int=0;
+      linear_mapping_approximation(rn_nonlinear::T, rn_linear::T, binary_vars::AbstractVector{<:Integer}=Int[], m_order::Int=0;
                                    combinatoric_ratelaws = get_combinatoric_ratelaws(rn_nonlinear)) where T <: ReactionSystem
 
 Given a *nonlinear* [`ReactionSystem`](https://docs.sciml.ai/Catalyst/stable/api/core_api/#Catalyst.ReactionSystem)
@@ -28,7 +28,7 @@ Notes:
   `@combinatoric_ratelaws false`).
 """
 function linear_mapping_approximation(
-        rn_nonlinear::T, rn_linear::T, binary_vars::Array{Int, 1} = Int[], m_order::Int = 0;
+        rn_nonlinear::T, rn_linear::T, binary_vars::AbstractVector{<:Integer} = Int[], m_order::Int = 0;
         combinatoric_ratelaws::Bool = get_combinatoric_ratelaws(rn_nonlinear)
     ) where {T <: ReactionSystem}
 

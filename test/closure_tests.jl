@@ -148,6 +148,9 @@ for closure in ("log-normal", "gamma"), generate in (generate_raw_moment_eqs, ge
     @test moment_closure(generate(rn_linear, 1), closure) isa MomentClosure.ClosedMomentEquations
 end
 
+# any string type names the closure
+@test moment_closure(generate_raw_moment_eqs(rn_dimer, 2), split("zero closure")[1]) isa MomentClosure.ClosedMomentEquations
+
 # ensure correct relabeling in permuted closures
 rn_xy = @reaction_network begin
     k1, 0 --> X

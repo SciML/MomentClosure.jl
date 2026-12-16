@@ -55,6 +55,7 @@ function generate_central_moment_eqs(
         smap = speciesmap(rn)
     )
 
+    m_order >= 1 || throw(ArgumentError("m_order must be at least 1"))
     check_supported(rn)
     smap = copy(smap) # speciesmap(rn) is Catalyst's cache (can get emptied)
     N = numspecies(rn)   # no. of molecular species in the network
