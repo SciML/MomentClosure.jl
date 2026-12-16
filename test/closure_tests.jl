@@ -147,3 +147,12 @@ for closure in ("log-normal", "gamma"), generate in (generate_raw_moment_eqs, ge
     @test_throws ArgumentError moment_closure(generate(rn_dimer, 1), closure)
     @test moment_closure(generate(rn_linear, 1), closure) isa MomentClosure.ClosedMomentEquations
 end
+
+# ensure correct relabeling in permuted closures
+rn_xy = @reaction_network begin
+    k1, 0 --> X
+    k2, 0 --> Y
+    k3, X + 2Y --> 0
+end
+dm_closure = get_closure(moment_closure(generate_central_moment_eqs(rn_xy, 2), "derivative matching"))
+@test !any(isequal(value(M[0, 3])), get_variables(dm_closure[M[4, 0]]))
