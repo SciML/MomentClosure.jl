@@ -37,14 +37,26 @@ M_2 = get_central_moments(sol, 2, naive = false, b = 3)
 κ_2 = get_cumulants(sol, 2, naive = false, b = 3)
 @test isequal(κ_1, κ_2)
 
-# check single species handling
-prob_1 = ODEProblem((du, u, p, t) -> du .= 0, [0.0], (0.0, 1.0))
-ens_1 = EnsembleProblem(prob_1, prob_func = (prob, ctx) -> remake(prob, u0 = [2.0 * ctx.sim_id]))
-sol_1 = solve(ens_1, Tsit5(), saveat = 1.0, trajectories = 2)
+# ensemble of constant trajectories, one per value
+constant_ensemble(xs) = solve(
+    EnsembleProblem(
+        ODEProblem((du, u, p, t) -> du .= 0, [0.0], (0.0, 1.0)),
+        prob_func = (prob, ctx) -> remake(prob, u0 = [xs[ctx.sim_id]])
+    ),
+    Tsit5(), trajectories = length(xs)
+)
+
+# a single species with naive = false
+sol_1 = constant_ensemble([2.0, 4.0])
 for f in (get_raw_moments, get_central_moments, get_cumulants)
-    ref = f(sol_1, 2)
-    est = f(sol_1, 2, naive = false)
-    @test all(isapprox(est[i], ref[i]) for i in keys(ref))
+    @test all(f(sol_1, 2, naive = false)[i] ≈ v for (i, v) in f(sol_1, 2))
+end
+
+# central moments of samples with a large mean (10⁴ ± 1)
+sol_2 = constant_ensemble([1.0e4 - 1, 1.0e4 + 1])
+for naive in (true, false)
+    M_large = get_central_moments(sol_2, 4; naive)
+    @test [M_large[(i,)][end] for i in 2:4] ≈ [1, 0, 1] atol = 1.0e-8
 end
 
 m_SSA, var_SSA = timeseries_steps_meanvar(sol)
@@ -86,15 +98,17 @@ for (type, sample) in (("raw", μ_3), ("central", M_3), ("cumulant", κ_3))
     @test all(isapprox(fsp[i][end], sample[i][end], atol = 1.0e-8) for i in union(gen_iter(3, 2), gen_iter(3, 3)))
 end
 
-# initial distribution with mass 1/2 at 0 and 2:
+# distribution with mass 1/2 at s and s + 2 (s = 0 and s = 10_000):
 # M₁ = 0, M₂ = 1, M₃ = 0, M₄ = 1,
-# κ₁ = mean = 1, κ₂ = 1, κ₃ = 0, κ₄ = M₄ - 3M₂² = -2
-sol_FSP = fsp_solution([0.5, 0.0, 0.5])
-central = get_moments_FSP(sol_FSP, 4, "central")
-cumulants = get_moments_FSP(sol_FSP, 4, "cumulant")
-@test [central[(i,)][end] for i in 1:4] ≈ [0, 1, 0, 1] atol = 1.0e-12
-@test [cumulants[(i,)][end] for i in 1:4] ≈ [1, 1, 0, -2] atol = 1.0e-12
-@test_throws ArgumentError get_moments_FSP(sol_FSP, 2, "mixed")
+# κ₁ = mean = s + 1, κ₂ = 1, κ₃ = 0, κ₄ = M₄ - 3M₂² = -2
+for s in (0, 10_000)
+    P_s = zeros(s + 3); P_s[s + 1] = P_s[s + 3] = 0.5
+    central = get_moments_FSP(fsp_solution(P_s), 4, "central")
+    cumulants = get_moments_FSP(fsp_solution(P_s), 4, "cumulant")
+    @test [central[(i,)][end] for i in 1:4] ≈ [0, 1, 0, 1] atol = 1.0e-8
+    @test [cumulants[(i,)][end] for i in 1:4] ≈ [s + 1, 1, 0, -2] atol = 1.0e-8
+end
+@test_throws ArgumentError get_moments_FSP(fsp_solution([1.0]), 2, "mixed")
 
 # check for overflow
 P = zeros(2000); P[end] = 1.0

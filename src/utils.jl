@@ -89,25 +89,19 @@ function get_central_moments(sol::EnsembleSolution, order::Int; naive::Bool = tr
     iter_order = [filter(x -> sum(x) == m, iter_all) for m in 1:order]
     iter_M = filter(x -> sum(x) > 1, iter_all)
 
-    keys = Dict([iter => vcat([fill(i, n) for (i, n) in enumerate(iter)]...) for iter in iter_all])
+    keys = Dict([iter => vcat([fill(i, n) for (i, n) in enumerate(iter)]...) for iter in iter_M])
     M = Dict([iter => Array{Float64}(undef, no_t_pts) for iter in iter_M])
-
-    μ = Dict()
-    μ[Tuple(fill(0, N))] = 1.0
 
     for t_pt in 1:no_t_pts
         tslice = componentwise_vectors_timestep(sol, t_pt)
         tslice = hcat(tslice...) / 1
+        tslice = tslice .- sum(tslice, dims = 1) / size(tslice, 1)
 
-        for m in 1:order
+        for m in 2:order
             data = Array(f_alg(tslice, m, b...))
             for iter in iter_order[m]
-                μ[iter] = data[keys[iter]...]
+                M[iter][t_pt] = data[keys[iter]...]
             end
-        end
-        M_temp = raw_to_central_moments(N, order; μ)
-        for iter in iter_M
-            M[iter][t_pt] = M_temp[iter]
         end
     end
 
@@ -215,23 +209,30 @@ function get_moments_FSP(sol::ODESolution, order::Int, moment_type::String)
             end
         end
     else
-        μ = Dict{NTuple{N, Int}, Float64}()
-        μ[Tuple(zeros(Int, N))] = 1.0
+        iter_1 = filter(x -> sum(x) == 1, iter_moments)
+        M = Dict{NTuple{N, Int}, Float64}()
+        M[Tuple(zeros(Int, N))] = 1.0
 
         for t_pt in 1:no_t_pts
             tslice = sol.u[t_pt]
-            for μ_ind in iter_moments
-                μ[μ_ind] = sum(prod(float.(n_state) .^ μ_ind) * tslice[(n_state .+ 1)...] for n_state in iter_state)
+            # compute central moments directly
+            m = [sum(n_state[i] * tslice[(n_state .+ 1)...] for n_state in iter_state) for i in 1:N]
+            for M_ind in iter_moments
+                M[M_ind] = sum(prod((n_state .- m) .^ M_ind) * tslice[(n_state .+ 1)...] for n_state in iter_state)
+            end
+            for iter in iter_1
+                M[iter] = 0.0
             end
 
-            if moment_type == "central"
-                moment_temp = raw_to_central_moments(N, order; μ)
-            else
-                moment_temp = cumulants_to_raw_moments(N, order; μ)
-            end
-
+            # cumulants of order ≥ 2 do not depend on the mean
+            moment_temp = moment_type == "central" ? M : cumulants_to_raw_moments(N, order; μ = M)
             for iter in iter_moments
                 moments[iter][t_pt] = moment_temp[iter]
+            end
+            if moment_type == "cumulant"
+                for iter in iter_1
+                    moments[iter][t_pt] = m[findfirst(isone, iter)]
+                end
             end
         end
     end
