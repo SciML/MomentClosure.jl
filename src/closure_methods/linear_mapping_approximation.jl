@@ -53,6 +53,9 @@ function linear_mapping_approximation(
     all(!reaction.only_use_rate for reaction in linearised_rs) ||
         throw(ArgumentError("linearised nonlinear reactions must follow the law of mass action (defining reactions using Catalyst's →)"))
     coeffs = (reaction.rate for reaction in linearised_rs)
+    linear_ps = value.(parameters(rn_linear))
+    all(c -> any(isequal(value(c)), linear_ps), coeffs) ||
+        throw(ArgumentError("the rate of each linearised reaction must be a single parameter"))
 
     # apply LMA: substitute reaction parameters in the linear network moment equations to reflect
     # the nonlinear interactions according to the LMA methodology
@@ -70,9 +73,12 @@ function linear_mapping_approximation(
     sub_params = OrderedDict()
     μ = sys.μ
     for (coeff, factors, powers, binary_ind) in zip(coeffs, term_factors, term_powers, which_binary)
-        sub_params[coeff] = sum(factor * μ[Tuple(power)] for (factor, power) in zip(factors, powers))
-        sub_params[coeff] /= μ[sys.iter_1[binary_ind]]
-        sub_params[coeff] = simplify(sub_params[coeff])
+        rate = sum(factor * μ[Tuple(power)] for (factor, power) in zip(factors, powers))
+        rate = simplify(rate / μ[sys.iter_1[binary_ind]])
+        # a shared placeholder must stand for the same effective rate
+        haskey(sub_params, coeff) && !isequal(sub_params[coeff], rate) &&
+            throw(ArgumentError("placeholder $coeff is used for different effective rates"))
+        sub_params[coeff] = rate
     end
 
     LMA_eqs = Equation[]
