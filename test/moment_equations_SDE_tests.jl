@@ -165,9 +165,21 @@ function numbers(x)
     Symbolics.iscall(x) || return Any[]
     return reduce(vcat, map(numbers, Symbolics.arguments(x)); init = Any[])
 end
+
 exact(c) = c isa Integer || (c isa Rational && !isone(denominator(c)))
+
 for eqs in (generate_raw_moment_eqs(cle, 3), generate_central_moment_eqs(cle, 3), generate_raw_moment_eqs(rn, 3; langevin = true))
     @test all(exact, reduce(vcat, [numbers(eq.rhs) for eq in get_eqs(eqs)]))
+end
+
+rn_comb = @reaction_network begin
+    k, 2X --> 0
+    b, 0 --> X
+end
+for gen in (generate_raw_moment_eqs, generate_central_moment_eqs)
+    for eqs in (gen(rn_comb, 2; langevin = true), gen(sde_model(rn_comb), 2))
+        @test all(exact, reduce(vcat, [numbers(eq.rhs) for eq in get_eqs(eqs)]))
+    end
 end
 
 # noise scaling for SDEs

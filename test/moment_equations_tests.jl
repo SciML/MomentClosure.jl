@@ -46,6 +46,12 @@ sys_central = generate_central_moment_eqs(rn, 2)
 @test !occursin("rand", string(get_eqs(sys_central)))
 @test isequal(get_eqs(sys_central)[1].rhs, get_eqs(sys_raw)[1].rhs)
 
+# the CLE should give the same first two moments as the CME
+for (sys, gen) in ((sys_raw, generate_raw_moment_eqs), (sys_central, generate_central_moment_eqs))
+    sys_cle = gen(rn, 2; langevin = true)
+    @test all(iszero(value(simplify(e1.rhs - e2.rhs; expand = true))) for (e1, e2) in zip(get_eqs(sys_cle), get_eqs(sys)))
+end
+
 # a random coefficient inside a net stoichiometry (P → m*P + Y gives m - 1 for P);
 rn = @reaction_network begin
     k_p, P --> $(Num(m)) * P + Y
