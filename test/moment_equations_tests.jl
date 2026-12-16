@@ -1,6 +1,6 @@
 using MomentClosure
 using MomentClosure: expected_coeff, expand_mod
-using Symbolics: value, simplify, expand
+using Symbolics: value, simplify, expand, substitute
 import Distributions: Bernoulli, Geometric
 using Catalyst
 using Test
@@ -24,6 +24,11 @@ end
 m = rand(Geometric(p))
 @test isequal(expand_mod(expected_coeff(m, 1)), p^-1 - 1)
 @test isequal(expand_mod(expected_coeff(m, 3)), expand(-1 + 7 / p - 12 / p^2 + 6 / p^3))
+# compare with the series ⟨mⁿ⟩ = Σₓ xⁿ (1 - p)ˣ p at p = 1/2, including orders beyond Int range
+for n in 1:25
+    series = sum(big(x)^n / big(2)^(x + 1) for x in 0:1000)
+    @test value(substitute(expected_coeff(m, n), Dict(p => big(1) // 2))) ≈ series
+end
 if parentmodule(which(Bernoulli, Tuple{Num})) === parentmodule(Bernoulli)
     @register_symbolic Bernoulli(p)
 end
