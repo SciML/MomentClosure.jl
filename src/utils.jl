@@ -37,6 +37,7 @@ function get_raw_moments(sol::EnsembleSolution, order::Int; naive::Bool = true, 
 
     no_t_pts = length(sol.u[1].u)
     N = length(sol.u[1].u[1])
+    naive || (b = min(b, N))
 
     iter_all = construct_iter_all(N, order)
     iter_order = [filter(x -> sum(x) == m, iter_all) for m in 1:order]
@@ -82,6 +83,7 @@ function get_central_moments(sol::EnsembleSolution, order::Int; naive::Bool = tr
 
     no_t_pts = length(sol.u[1].u)
     N = length(sol.u[1].u[1])
+    naive || (b = min(b, N))
 
     iter_all = construct_iter_all(N, order)
     iter_order = [filter(x -> sum(x) == m, iter_all) for m in 1:order]
@@ -125,6 +127,7 @@ function get_cumulants(sol::EnsembleSolution, order::Int; naive::Bool = true, b:
 
     no_t_pts = length(sol.u[1].u)
     N = length(sol.u[1].u[1])
+    naive || (b = min(b, N))
 
     iter_all = construct_iter_all(N, order)
     iter_order = [filter(x -> sum(x) == m, iter_all) for m in 1:order]
@@ -296,7 +299,7 @@ function deterministic_IC(u0::AbstractVector{<:Real}, eqs::MomentEquations)
         moment_map = [vars[i] => 0.0 for i in (N + 1):no_states]
     else
         reverse_μ = Dict(μ => iter for (iter, μ) in sys.μ)
-        moment_map = [vars[i] => prod(u0 .^ reverse_μ[vars[i]]) for i in (N + 1):no_states]
+        moment_map = [vars[i] => prod(float.(u0) .^ reverse_μ[vars[i]]) for i in (N + 1):no_states]
     end
 
     return vcat(μ_map, moment_map)

@@ -59,6 +59,16 @@ smap_shifted = Dict(s => mod1(i + 1, numspecies(rn)) for (s, i) in smap_default)
     oprob = ODEProblem(closed_eqs, oprobs[1].u0, tspan, pmap, use_deterministic_IC = false)
     @test isapprox(solve_tight(oprob)[smap[x], :], res, atol = 1.0e-6)
 
+    # a plain u0 vector needs one value per unknown
+    @test_throws ArgumentError ODEProblem(closed_eqs, [3.0], tspan, pmap, use_deterministic_IC = false)
+
     # a plain parameter vector is ambiguous and must be rejected
     @test_throws ArgumentError ODEProblem(closed_eqs, x0, tspan, last.(pmap))
 end
+
+# check for overflow
+rn_bd = @reaction_network begin
+    (k, d), 0 <--> X
+end
+eqs_bd = generate_raw_moment_eqs(rn_bd, 5)
+@test maximum(last.(deterministic_IC([10_000], eqs_bd))) ≈ 1.0e20

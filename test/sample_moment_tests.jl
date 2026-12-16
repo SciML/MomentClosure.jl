@@ -1,6 +1,6 @@
 using MomentClosure
 using MomentClosure: gen_iter
-using SciMLBase: DiscreteProblem, EnsembleProblem, ODEProblem
+using SciMLBase: DiscreteProblem, EnsembleProblem, ODEProblem, remake
 using SciMLBase.EnsembleAnalysis, JumpProcesses, OrdinaryDiffEqTsit5
 using Random, Test
 
@@ -36,6 +36,16 @@ M_2 = get_central_moments(sol, 2, naive = false, b = 3)
 κ_1 = get_cumulants(sol, 2)
 κ_2 = get_cumulants(sol, 2, naive = false, b = 3)
 @test isequal(κ_1, κ_2)
+
+# check single species handling
+prob_1 = ODEProblem((du, u, p, t) -> du .= 0, [0.0], (0.0, 1.0))
+ens_1 = EnsembleProblem(prob_1, prob_func = (prob, ctx) -> remake(prob, u0 = [2.0 * ctx.sim_id]))
+sol_1 = solve(ens_1, Tsit5(), saveat = 1.0, trajectories = 2)
+for f in (get_raw_moments, get_central_moments, get_cumulants)
+    ref = f(sol_1, 2)
+    est = f(sol_1, 2, naive = false)
+    @test all(isapprox(est[i], ref[i]) for i in keys(ref))
+end
 
 m_SSA, var_SSA = timeseries_steps_meanvar(sol)
 μ = μ_1; M = M_1; κ = κ_1
