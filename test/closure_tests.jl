@@ -133,3 +133,17 @@ rhs_and_closure(sys) = vcat(
 @test only_τ(rhs_and_closure(moment_closure(generate_raw_moment_eqs(rn, 2), "zero")))
 @test only_τ(rhs_and_closure(bernoulli_moment_eqs(generate_central_moment_eqs(rn, 2), [1])))
 @test only_τ(rhs_and_closure(moment_closure(generate_central_moment_eqs(rn, 2), "normal", [1])))
+
+# log-normal and gamma closures need m_order ≥ 2
+rn_dimer = @reaction_network begin
+    k, 2X --> 0
+end
+
+rn_linear = @reaction_network begin
+    k, X --> 0
+end
+
+for closure in ("log-normal", "gamma"), generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
+    @test_throws ArgumentError moment_closure(generate(rn_dimer, 1), closure)
+    @test moment_closure(generate(rn_linear, 1), closure) isa MomentClosure.ClosedMomentEquations
+end

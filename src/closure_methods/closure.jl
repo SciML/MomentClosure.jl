@@ -18,6 +18,10 @@ function close_eqs(
 
     vars = unknowns(sys)[1:(length(sys.iter_1) + length(sys.iter_m))]
 
+    # check for any non-closed moments
+    open = setdiff(intersect(mapreduce(eq -> Set(get_variables(eq.rhs)), union, closed_eqs), moments), value.(vars))
+    isempty(open) || error("the closure left the moments $(collect(open)) open")
+
     odename = Symbol(nameof(sys), "_closed")
     odes = complete(System(closed_eqs, iv, vars, ps; name = odename, forwarded_kwargs(get_odes(sys))...))
 

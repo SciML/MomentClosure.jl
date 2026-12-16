@@ -21,6 +21,13 @@ function gamma_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
     N = sys.N
     iv = get_iv(sys)
 
+    # closure needs second-order moments
+    if isempty(sys.iter_q)
+        isempty(binary_vars) || (sys = bernoulli_moment_eqs(sys, binary_vars))
+        return close_eqs(sys, closure_exp, closure, false)
+    end
+    sys.m_order >= 2 || throw(ArgumentError("gamma closure requires m_order ≥ 2"))
+
     if sys isa CentralMomentEquations
         M = copy(sys.M)
         μ = central_to_raw_moments(N, sys.m_order; iv)
