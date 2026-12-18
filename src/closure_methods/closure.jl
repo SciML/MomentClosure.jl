@@ -18,6 +18,10 @@ function close_eqs(
 
     vars = unknowns(sys)[1:(length(sys.iter_1) + length(sys.iter_m))]
 
+    # check for any non-closed moments
+    open = setdiff(intersect(mapreduce(eq -> Set(get_variables(eq.rhs)), union, closed_eqs), moments), value.(vars))
+    isempty(open) || error("the closure left the moments $(collect(open)) open")
+
     odename = Symbol(nameof(sys), "_closed")
     odes = complete(System(closed_eqs, iv, vars, ps; name = odename, forwarded_kwargs(get_odes(sys))...))
 
@@ -39,8 +43,17 @@ end
 iters_to_close(iters, binary_vars) = isempty(binary_vars) ? unique(Tuple(sort(collect(i))) for i in iters) : iters
 closure_perms(r, binary_vars) = isempty(binary_vars) ? collect(multiset_permutations(r, length(r)))[2:end] : ()
 
+# Conditional closures require m_order to exceed the number of binary species
+function check_conditional_order(r, binary_vars)
+    # closure needs |r| ≥ 2 (otherwise the conditional moment is undetermined)
+    sum(r) < 2 && throw(
+        ArgumentError("conditional closures need m_order ≥ $(length(binary_vars) + 1) with $(length(binary_vars)) binary species")
+    )
+    return nothing
+end
+
 """
-    moment_closure(sys::MomentEquations, closure::String, binary_vars::Array{Int,1}=Int[])
+    moment_closure(sys::MomentEquations, closure::AbstractString, binary_vars::AbstractVector{<:Integer}=Int[])
 
 Given `MomentEquations`, apply the specified moment closure approximation and return
 the [`ClosedMomentEquations`](@ref).
@@ -74,7 +87,8 @@ raw_eqs = generate_raw_moment_eqs(rn, 2)
 closed_eqs = moment_closure(raw_eqs, "normal")
 ```
 """
-function moment_closure(sys::MomentEquations, closure::String, binary_vars::Array{Int, 1} = Int[])
+function moment_closure(sys::MomentEquations, closure::AbstractString, binary_vars::AbstractVector{<:Integer} = Int[])
+    binary_vars = collect(Int, binary_vars)
 
     return if closure == "zero"
         zero_closure(sys, binary_vars)

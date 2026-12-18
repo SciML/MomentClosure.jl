@@ -30,6 +30,10 @@ function check_supported(sys)
     )
     unsupported = String[]
     sys isa ReactionSystem && isspatial(sys) && push!(unsupported, "spatial networks")
+    sys isa ReactionSystem && iszero(numreactions(sys)) && push!(unsupported, "networks without reactions")
+    israndom(x) = query(y -> iscall(y) && isequal(operation(y), rand), value(x))
+    sys isa ReactionSystem && any(israndom, s for rx in reactions(sys) for s in rx.substoich) &&
+        push!(unsupported, "random substrate stoichiometry")
     sys isa ReactionSystem && !isempty(nonreactions(sys)) &&
         push!(unsupported, "non-reaction equations (e.g. `@equations`)")
     isempty(continuous_events(sys)) && isempty(discrete_events(sys)) || push!(unsupported, "events")

@@ -4,18 +4,9 @@ using Test
 using Catalyst
 using ModelingToolkitBase: equations, get_eqs, parameters, unknowns
 using Distributions
-using Symbolics: arguments, substitute, value, get_variables
+using Symbolics: arguments, substitute, value, get_variables, simplify
 
-# Recent Symbolics keeps expressions such as `x^-1` and `(1 / x)` in distinct (but
-# mathematically equal) forms, so `isequal`/`simplify` no longer reliably proves two
-# closure expressions equal. Check equality by evaluating the difference at a generic
-# point instead; identically-zero rational functions vanish at any non-singular point.
-function symeq(expr1, expr2; atol = 1.0e-10)
-    diff = expr1 - expr2
-    vars = get_variables(diff)
-    point = Dict(v => 1.0 + i / 17 for (i, v) in enumerate(vars))
-    return isapprox(Float64(value(substitute(diff, point))), 0; atol = atol)
-end
+symeq(a, b) = isequal(value(simplify(a - b; expand = true)), 0)
 
 @parameters p
 # register only once per process (other test files may have registered it already)
@@ -38,48 +29,28 @@ M = define_M(2, 4, default_t())
 sys = generate_central_moment_eqs(rn, 2, combinatoric_ratelaws = false)
 
 closed_eqs = moment_closure(sys, "zero", binary_vars)
-@test length(unknowns(closed_eqs)) == 4 && isequal(get_closure(closed_eqs)[M[0, 4]], 0)
+@test isequal(get_closure(closed_eqs)[M[0, 4]], 0)
 
 closed_eqs = moment_closure(sys, "normal", binary_vars)
-@test length(unknowns(closed_eqs)) == 4 && isequal(get_closure(closed_eqs)[M[0, 4]], 3 * M[0, 2]^2)
+@test isequal(get_closure(closed_eqs)[M[0, 4]], 3 * M[0, 2]^2)
 
 closed_eqs = moment_closure(sys, "log-normal", binary_vars)
-expr1 = expand(get_closure(closed_eqs)[M[0, 3]])
+expr1 = get_closure(closed_eqs)[M[0, 3]]
 expr2 = M[0, 2]^3 * μ[0, 1]^-3 + 3 * M[0, 2]^2 * μ[0, 1]^-1
-@test length(unknowns(closed_eqs)) == 4 && iszero(simplify(expr1 - expr2))
+@test symeq(expr1, expr2)
 
 closed_eqs = moment_closure(sys, "poisson", binary_vars)
-@test length(unknowns(closed_eqs)) == 4 && isequal(get_closure(closed_eqs)[M[0, 3]], μ[0, 1])
+@test isequal(get_closure(closed_eqs)[M[0, 3]], μ[0, 1])
 
 closed_eqs = moment_closure(sys, "gamma", binary_vars)
 expr1 = get_closure(closed_eqs)[M[0, 3]]
 expr2 = 2 * M[0, 2]^2 * μ[0, 1]^-1
-@test length(unknowns(closed_eqs)) == 4 && symeq(expr1, expr2)
+@test symeq(expr1, expr2)
 
 closed_eqs = moment_closure(sys, "derivative matching", binary_vars)
-expr1 = expand(get_closure(closed_eqs)[sys.M[0, 3]])
+expr1 = get_closure(closed_eqs)[sys.M[0, 3]]
 expr2 = M[0, 2]^3 * μ[0, 1]^-3 + 3 * M[0, 2]^2 * μ[0, 1]^-1
-@test length(unknowns(closed_eqs)) == 4 && iszero(simplify(expr1 - expr2))
-
-sys = generate_raw_moment_eqs(rn, 2)
-
-closed_eqs = moment_closure(sys, "zero", binary_vars)
-@test length(unknowns(closed_eqs)) == 4
-
-closed_eqs = moment_closure(sys, "normal", binary_vars)
-@test length(unknowns(closed_eqs)) == 4
-
-closed_eqs = moment_closure(sys, "log-normal", binary_vars)
-@test length(unknowns(closed_eqs)) == 4
-
-closed_eqs = moment_closure(sys, "poisson", binary_vars)
-@test length(unknowns(closed_eqs)) == 4
-
-closed_eqs = moment_closure(sys, "gamma", binary_vars)
-@test length(unknowns(closed_eqs)) == 4
-
-closed_eqs = moment_closure(sys, "derivative matching", binary_vars)
-@test length(unknowns(closed_eqs)) == 4
+@test symeq(expr1, expr2)
 
 # The binary species need not come first: with P first and g second, each closure gives the same
 # equations up to swapping the moment indices, and only states remain on the right-hand sides
@@ -100,6 +71,7 @@ for generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
         )
         closed_g = get_odes(moment_closure(sys_g, closure, [1]))
         closed_P = get_odes(moment_closure(sys_P, closure, [2]))
+        @test length(unknowns(closed_g)) == length(unknowns(closed_P)) == 4
         known = vcat(unknowns(closed_P), parameters(closed_P))
         rhs_g = Dict(lhs_var(eq) => eq.rhs for eq in equations(closed_g))
         @test all(equations(closed_P)) do eq
@@ -124,3 +96,6 @@ for closure in ("zero", "normal", "log-normal", "poisson", "gamma", "derivative 
     closed_rhs = Dict(lhs_var(eq) => eq.rhs for eq in get_eqs(moment_closure(sys, closure, [1])))
     @test all(m -> symeq(closed_rhs[value(m)], exact_rhs[value(m)]), (sys.μ[0, 1], sys.μ[1, 1]))
 end
+
+# binary_vars must be species indices
+@test_throws ArgumentError bernoulli_moment_eqs(sys, [3])

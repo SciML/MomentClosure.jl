@@ -58,10 +58,31 @@ expr2 = (σ_b * μ[1, 2] - σ_b * μ[1, 1]) * μ[1, 0]^-1
 # a nonlinear network with an event is not supported
 rn_events = @reaction_network begin
     @discrete_events [5.0] => [σ_u => 2σ_u]
-    σ_b, g + p → 0
     σ_u * (1 - g), 0 ⇒ g + p
-    ρ_u, g → g + p
-    ρ_b * (1 - g), 0 ⇒ p
-    1, p → 0
 end
 @test_throws ArgumentError linear_mapping_approximation(rn_events, rn_linear, binary_vars, combinatoric_ratelaws = false)
+
+# the rate of a linearised reaction must be a single parameter
+rn_linear_expr = @reaction_network begin
+    2 * σ_b_LMA, g → 0
+    σ_u * (1 - g), 0 ⇒ g
+    ρ_u, g → g + p
+    (ρ_b * (1 - g)), 0 ⇒ p
+    1, p → 0
+end
+@test_throws ArgumentError linear_mapping_approximation(rn_nonlinear, rn_linear_expr, binary_vars, combinatoric_ratelaws = false)
+
+# a placeholder shared by reactions with different rates
+rn_shared = @reaction_network begin
+    @species G(t) X(t) Y(t)
+    a, G + X → G + 2X
+    b, G + Y → G + 2Y
+    (dx, dy), (X, Y) → 0
+end
+rn_shared_linear = @reaction_network begin
+    @species G(t) X(t) Y(t)
+    λ, G → G + X
+    λ, G → G + Y
+    (dx, dy), (X, Y) → 0
+end
+@test_throws ArgumentError linear_mapping_approximation(rn_shared, rn_shared_linear, [1], combinatoric_ratelaws = false)

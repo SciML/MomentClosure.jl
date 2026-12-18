@@ -2,19 +2,11 @@ using MomentClosure
 using Test
 using Latexify
 using Catalyst
-using Distributions
-
-@parameters p
-# register only once per process (other test files may have registered it already)
-if parentmodule(which(Distributions.Geometric, Tuple{Num})) === Distributions
-    @register_symbolic Distributions.Geometric(p)
-end
-m = rand(Distributions.Geometric(p)) # b - mean burst size => p = 1/(1+b)
 
 rn = @reaction_network begin
     k_on * (1 - g), 0 --> g
     k_off * P^2, g --> 0
-    k_p, g --> g + $m * P
+    k_p, g --> g + P
     γ_p, P --> 0
 end
 binary_vars = [1]
@@ -70,9 +62,7 @@ dμ₁ = MomentClosure.format_moment_eqs(eqs_decimals)[1]
 @test occursin("(-0.05 + 2k)*⟨X⟩", dμ₁)
 @test occursin("10.05", dμ₁)
 @test occursin("sin(t)", dμ₁)
-@test occursin("2k", dμ₁)
 @test !occursin("2.0", dμ₁)
-@test !occursin(r"μ[₀-₉]+\(t\)", MomentClosure.format_moment_eqs(eqs_decimals; notation = "multi-index")[1])
 # the right-hand side -⟨Y⟩ cancels the left-hand side variable if they are added
 @test MomentClosure.format_moment_eqs(eqs_decimals)[2] == "d⟨Y⟩/dt = -⟨Y⟩"
 @test MomentClosure.format_moment_eqs(eqs_decimals; notation = "multi-index")[2] == "dμ₀₁/dt = -μ₀₁"

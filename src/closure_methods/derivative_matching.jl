@@ -99,8 +99,9 @@ function derivative_matching(sys::MomentEquations, binary_vars::Array{Int, 1} = 
                 end
 
                 if sys isa CentralMomentEquations
-                    for i in sys.iter_m
-                        sub[M[i]] = M[i[iter_perm_ind]]
+                    # include the closed moments
+                    for i in iter_k
+                        sum(i) > 1 && (sub[M[i]] = M[i[iter_perm_ind]])
                     end
                 end
 

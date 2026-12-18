@@ -140,7 +140,13 @@ end
 # Plain `u0` vector follows the ordering set by MomentClosure
 _u0_opmap(x::AbstractDict, _) = x
 _u0_opmap(x::Union{Tuple, AbstractArray{<:Pair}}, _) = Dict(x)
-_u0_opmap(x::AbstractArray, syms) = isempty(x) ? Dict() : Dict(syms .=> x)
+
+function _u0_opmap(x::AbstractArray, syms)
+    isempty(x) && return Dict()
+    length(x) == length(syms) ||
+        throw(ArgumentError("u0 has $(length(x)) values for $(length(syms)) unknowns"))
+    return Dict(syms .=> x)
+end
 
 # Plain `p` vector is rejected (ordering is internal to ModelingToolkit)
 _p_opmap(::Union{Nothing, NullParameters}) = Dict()

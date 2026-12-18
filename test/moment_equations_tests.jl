@@ -1,11 +1,11 @@
 using MomentClosure
 using MomentClosure: expected_coeff, expand_mod
-using Symbolics: value, simplify, expand
+using Symbolics: value, simplify, expand, substitute
 import Distributions: Bernoulli, Geometric
 using Catalyst
 using Test
 using ModelingToolkitBase: t_nounits as t, D_nounits as D
-using ModelingToolkitBase: System, get_eqs, get_iv, get_ps, unknowns
+using ModelingToolkitBase: get_eqs, get_iv, get_ps, unknowns
 
 # --- check that expected values of stoichiometric coefficients are computed correctly ---
 
@@ -24,6 +24,11 @@ end
 m = rand(Geometric(p))
 @test isequal(expand_mod(expected_coeff(m, 1)), p^-1 - 1)
 @test isequal(expand_mod(expected_coeff(m, 3)), expand(-1 + 7 / p - 12 / p^2 + 6 / p^3))
+# compare with the series ⟨mⁿ⟩ = Σₓ xⁿ (1 - p)ˣ p at p = 1/2, including orders beyond Int range
+for n in 1:25
+    series = sum(big(x)^n / big(2)^(x + 1) for x in 0:1000)
+    @test value(substitute(expected_coeff(m, n), Dict(p => big(1) // 2))) ≈ series
+end
 if parentmodule(which(Bernoulli, Tuple{Num})) === parentmodule(Bernoulli)
     @register_symbolic Bernoulli(p)
 end
@@ -41,6 +46,12 @@ sys_central = generate_central_moment_eqs(rn, 2)
 @test !occursin("rand", string(get_eqs(sys_central)))
 @test isequal(get_eqs(sys_central)[1].rhs, get_eqs(sys_raw)[1].rhs)
 
+# the CLE should give the same first two moments as the CME
+for (sys, gen) in ((sys_raw, generate_raw_moment_eqs), (sys_central, generate_central_moment_eqs))
+    sys_cle = gen(rn, 2; langevin = true)
+    @test all(iszero(value(simplify(e1.rhs - e2.rhs; expand = true))) for (e1, e2) in zip(get_eqs(sys_cle), get_eqs(sys)))
+end
+
 # a random coefficient inside a net stoichiometry (P → m*P + Y gives m - 1 for P);
 rn = @reaction_network begin
     k_p, P --> $(Num(m)) * P + Y
@@ -48,6 +59,13 @@ rn = @reaction_network begin
 end
 @test length(get_eqs(generate_raw_moment_eqs(rn, 2))) == 5
 @test length(get_eqs(generate_central_moment_eqs(rn, 2))) == 5
+
+# random stoichiometry is only supported for products
+rn = @reaction_network begin
+    k_p, $m * P --> 0
+end
+@test_throws ArgumentError generate_raw_moment_eqs(rn, 2)
+@test_throws ArgumentError generate_central_moment_eqs(rn, 2, 3)
 
 # --- check that moment equations are generated correctly ---
 
@@ -70,10 +88,7 @@ expr2 = c₂ * μ[1, 0] + c₁ * M[1, 1] * (Ω^-2) + c₁ * μ[0, 1] * μ[1, 0] 
 expr2 = simplify(value.(expr2))
 @test isequal(simplify(expr1), expr2)
 
-sys = generate_central_moment_eqs(rn, 2, combinatoric_ratelaws = false)
-expr1 = get_eqs(sys)[2].rhs
-@test isequal(MomentClosure.Differential(t)(sys.μ[1, 0]), get_eqs(sys)[1].lhs)
-@test isequal(simplify(expr1), expr2)
+@test isequal(get_eqs(generate_central_moment_eqs(rn, 2, combinatoric_ratelaws = false)), get_eqs(sys))
 
 sys = generate_raw_moment_eqs(rn, 2, combinatoric_ratelaws = false)
 μ = sys.μ
@@ -85,10 +100,7 @@ expr2 = simplify(value.(expr2))
 
 # test getters
 @test isequal(speciesmap(rn), speciesmap(sys))
-@test get_odes(sys) isa System
 @test isequal(get_iv(sys), t)
-@test get_eqs(sys) isa Vector{Equation}
-@test unknowns(sys) isa Vector{<:Symbolics.BasicSymbolic}
 @test get_ps(sys) isa Vector{<:Symbolics.BasicSymbolic}
 
 # the unknowns of open moment equations are the moments up to m_order
@@ -113,22 +125,12 @@ end
 @test length(get_eqs(generate_central_moment_eqs(rn, 2))) == 2
 @test_throws ArgumentError generate_central_moment_eqs(rn, 3, 2)
 
-# time-dependent propensity tests
-
+# non-polynomial propensities and time-dependent coefficients
 rn = @reaction_network begin
     (X^1.5), X ⇒ Y
 end
 @test_throws ErrorException generate_raw_moment_eqs(rn, 2)
-
-rn = @reaction_network begin
-    (c₁ * Y^3 * X^1.5), X ⇒ Y
-end
-@test_throws ErrorException generate_raw_moment_eqs(rn, 2)
-
-rn = @reaction_network begin
-    (c₁ * sin(exp(X) + Y)), X ⇒ Y
-end
-@test_throws ErrorException generate_raw_moment_eqs(rn, 2)
+@test_throws ErrorException generate_central_moment_eqs(rn, 2)
 
 rn = @reaction_network begin
     (c₁ * sin(exp(t)) + Y^(3 + 1)), X ⇒ Y

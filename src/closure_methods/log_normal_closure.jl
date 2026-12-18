@@ -12,6 +12,10 @@ function log_normal_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = I
         isbernoulli = true
     end
 
+    # closure needs second-order moments
+    isempty(sys.iter_q) && return close_eqs(sys, closure_exp, closure, false)
+    sys.m_order >= 2 || throw(ArgumentError("log-normal closure requires m_order ≥ 2"))
+
     if sys isa CentralMomentEquations
         M = sys.M
         μ = central_to_raw_moments(N, sys.m_order; iv)

@@ -46,6 +46,7 @@ function generate_raw_moment_eqs(
         smap = speciesmap(rn)
     )
 
+    m_order >= 1 || throw(ArgumentError("m_order must be at least 1"))
     check_supported(rn)
     smap = copy(smap) # speciesmap(rn) is Catalyst's cache (can get emptied)
     iv = get_iv(rn)
@@ -54,14 +55,12 @@ function generate_raw_moment_eqs(
     a = propensities(rn; combinatoric_ratelaws)
 
     if langevin
-        drift = S * a
-        η = noise_scalings(rn)
-        diff = Num[S[i, k] * η[k] * a[k]^(1 // 2) for i in 1:N, k in eachindex(a)]
+        drift, diff_mat = langevin_parts(rn, S, a)
         n = first.(sort(collect(smap), by = last)) # species in the order set by smap
 
         return generate_raw_moment_eqs(
             Equation[Differential(iv)(s) ~ d for (s, d) in zip(n, drift)],
-            diff, m_order, n, nameof(rn), parameters(rn), iv;
+            diff_mat, m_order, n, nameof(rn), parameters(rn), iv;
             system_kwargs = forwarded_kwargs(rn)
         )
 

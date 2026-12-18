@@ -63,17 +63,19 @@ function resolve_moment(d, args, n)
     return geometric_raw_moment(args[1], n)
 end
 
-eulerian_number(n::Int, k::Int) = sum((-1)^j * binomial(n + 1, j) * (k - j + 1)^n for j in 0:(k + 1))
+# Eulerian number A(n, k)
+eulerian_number(n::Int, k::Int) = sum((-1)^j * binomial(big(n) + 1, j) * big(k - j + 1)^n for j in 0:(k + 1))
 
+# convert to Int where possible
+narrow_int(c::BigInt) = typemin(Int) <= c <= typemax(Int) ? Int(c) : c
+
+# symbolic ⟨Xⁿ⟩ where X follows a geometric distribution with P(x) = (1 - p)ˣ p:
+# ⟨Xⁿ⟩ = p Li₋ₙ(1 - p) = p⁻ⁿ Σᵢ A(n, i) (1 - p)ⁿ⁻ⁱ
 function geometric_raw_moment(p, n::Int)
-    # computes the symbolic expression of ⟨Xⁿ⟩ where X is a stochastic
-    # variable following a geometric distribution P(x) = (1-p)ˣp
-    # ⟨Xⁿ⟩ = p*Li_{-n}(1-p) (polylogarithm of negative integer simplifies into a nicer sum)
     iszero(n) && return 1
-    suma = 0
-    for i in 0:n
-        suma += eulerian_number(n, i) * (1 - p)^(n - i)
-        suma = expand(suma)
-    end
+    # binomially expanding (1 - p)ⁿ⁻ⁱ gives Σᵢ A(n, i) (1 - p)ⁿ⁻ⁱ = Σₖ cₖ pᵏ, where
+    # cₖ = (-1)ᵏ Σᵢ A(n, i) C(n - i, k) over i ≤ n - k, where C is the binomial coefficient
+    coeffs = [(-1)^k * sum(eulerian_number(n, i) * binomial(big(n - i), k) for i in 0:(n - k)) for k in 0:n]
+    suma = sum(narrow_int(coeffs[k + 1]) * p^k for k in 0:n)
     return simplify(expand(p^(-n) * suma))
 end

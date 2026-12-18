@@ -1,21 +1,11 @@
 using MomentClosure
 using MomentClosure: define_M, define_μ
-using Symbolics: value, expand, substitute, get_variables
-using SymbolicUtils: Fixpoint
+using Symbolics: value, get_variables, simplify
 using Test
 using Catalyst
 using ModelingToolkitBase: get_eqs
 
-# Recent Symbolics keeps expressions such as `x^-1` and `(1 / x)` in distinct (but
-# mathematically equal) forms, so `isequal`/`simplify` no longer reliably proves two
-# closure expressions equal. Check equality by evaluating the difference at a generic
-# point instead; identically-zero rational functions vanish at any non-singular point.
-function symeq(expr1, expr2; atol = 1.0e-10)
-    diff = expr1 - expr2
-    vars = get_variables(diff)
-    point = Dict(v => 1.0 + i / 17 for (i, v) in enumerate(vars))
-    return isapprox(Float64(value(substitute(diff, point))), 0; atol = atol)
-end
+symeq(a, b) = isequal(value(simplify(a - b; expand = true)), 0)
 
 rn = @reaction_network begin
     (c₁ / Ω^2), 2X + Y → 3X
@@ -30,7 +20,6 @@ M = define_M(2, 4, default_t())
 # --- Test closures on central moment equations ---
 
 sys = generate_central_moment_eqs(rn, 2, 4, combinatoric_ratelaws = false)
-expr1 = get_eqs(sys)[1].rhs
 closed_eqs = moment_closure(sys, "zero")
 @test get_closure(closed_eqs) isa MomentClosure.OrderedDict
 @test get_closure(closed_eqs)[M[2, 2]] == 0
@@ -133,3 +122,29 @@ rhs_and_closure(sys) = vcat(
 @test only_τ(rhs_and_closure(moment_closure(generate_raw_moment_eqs(rn, 2), "zero")))
 @test only_τ(rhs_and_closure(bernoulli_moment_eqs(generate_central_moment_eqs(rn, 2), [1])))
 @test only_τ(rhs_and_closure(moment_closure(generate_central_moment_eqs(rn, 2), "normal", [1])))
+
+# log-normal and gamma closures need m_order ≥ 2
+rn_dimer = @reaction_network begin
+    k, 2X --> 0
+end
+
+rn_linear = @reaction_network begin
+    k, X --> 0
+end
+
+for closure in ("log-normal", "gamma"), generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
+    @test_throws ArgumentError moment_closure(generate(rn_dimer, 1), closure)
+    @test moment_closure(generate(rn_linear, 1), closure) isa MomentClosure.ClosedMomentEquations
+end
+
+# any string type names the closure
+@test moment_closure(generate_raw_moment_eqs(rn_dimer, 2), split("zero closure")[1]) isa MomentClosure.ClosedMomentEquations
+
+# ensure correct relabeling in permuted closures
+rn_xy = @reaction_network begin
+    k1, 0 --> X
+    k2, 0 --> Y
+    k3, X + 2Y --> 0
+end
+dm_closure = get_closure(moment_closure(generate_central_moment_eqs(rn_xy, 2), "derivative matching"))
+@test !any(isequal(value(M[0, 3])), get_variables(dm_closure[M[4, 0]]))

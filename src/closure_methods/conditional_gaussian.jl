@@ -60,6 +60,7 @@ function conditional_gaussian_closure(
                 end
                 bernoulli_iter = Tuple(bernoulli_iter)
                 r = iter .- bernoulli_iter
+                check_conditional_order(r, binary_vars)
 
                 # step 2
                 conditional_μ = μ[bernoulli_iter] * (K[r] - μ[r])

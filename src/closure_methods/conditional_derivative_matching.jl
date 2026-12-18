@@ -58,6 +58,7 @@ function conditional_derivative_matching(
                 end
                 bernoulli_iter = Tuple(bernoulli_iter)
                 r = iter .- bernoulli_iter
+                check_conditional_order(r, binary_vars)
 
                 # step 2
 

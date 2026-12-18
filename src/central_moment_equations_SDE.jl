@@ -1,11 +1,11 @@
 function generate_central_moment_eqs(
-        drift_eqs::AbstractVector{Equation}, diff::AbstractArray,
+        drift_eqs::AbstractVector{Equation}, diff_mat::AbstractMatrix,
         m_order::Int, q_order::Int, vars, name, ps, iv; system_kwargs = (;)
     )
 
+    m_order >= 1 || throw(ArgumentError("m_order must be at least 1"))
     N = length(drift_eqs)
     drift = [e.rhs for e in drift_eqs]
-    diff_mat = diff * transpose(diff)
     smap = Dict(Pair.(vars, 1:length(vars)))
 
     if iszero(q_order)
@@ -120,7 +120,7 @@ function generate_central_moment_eqs(sys::System, m_order::Int, q_order::Int = 0
     check_supported(sys)
     eqs, noise, vars, iv = sde_parts(sys, order)
     return generate_central_moment_eqs(
-        eqs, noise, m_order, q_order, vars, nameof(sys), all_parameters(sys), iv;
+        eqs, noise * transpose(noise), m_order, q_order, vars, nameof(sys), all_parameters(sys), iv;
         system_kwargs = forwarded_kwargs(sys)
     )
 end

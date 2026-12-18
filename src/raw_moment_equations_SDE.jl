@@ -1,11 +1,11 @@
 function generate_raw_moment_eqs(
-        drift_eqs::AbstractVector{Equation}, diff::AbstractArray,
+        drift_eqs::AbstractVector{Equation}, diff_mat::AbstractMatrix,
         m_order::Int, vars, name, ps, iv; system_kwargs = (;)
     )
 
+    m_order >= 1 || throw(ArgumentError("m_order must be at least 1"))
     N = length(drift_eqs)
     drift = [e.rhs for e in drift_eqs]
-    diff_mat = diff * transpose(diff)
     smap = Dict(Pair.(vars, 1:length(vars)))
 
     drift_factors, drift_powers, drift_order = polynomial_propensities(drift, smap)
@@ -78,16 +78,28 @@ function generate_raw_moment_eqs(sys::System, m_order::Int)
     check_supported(sys)
     eqs, noise, vars, iv = sde_parts(sys, order)
     return generate_raw_moment_eqs(
-        eqs, noise, m_order, vars, nameof(sys), all_parameters(sys), iv;
+        eqs, noise * transpose(noise), m_order, vars, nameof(sys), all_parameters(sys), iv;
         system_kwargs = forwarded_kwargs(sys)
     )
 end
 
-# Rewrite sqrt(|a|) and sqrt(a) as a^(1//2) so that (a^(1//2))^2 = a.
+# Rewrite sqrt(|a|) as sqrt(a) so that sqrt(a)^2 = a.
 # Dropping |·| assumes a ≥ 0, as for the propensities of a chemical Langevin equation.
-const polynomial_sqrt = Prewalk(
-    PassThrough(Chain([@rule(sqrt(abs(~a)) => (~a)^(1 // 2)), @rule(sqrt(~a) => (~a)^(1 // 2))]))
-)
+const polynomial_sqrt = Prewalk(PassThrough(@rule(sqrt(abs(~a)) => sqrt(~a))))
+
+# Decompose chemical Langevin equation into drift and diffusion terms
+function langevin_parts(rn, S, a)
+    N, R = size(S)
+    η = noise_scalings(rn)
+    ES = [expected_coeff(S[i, r], 1) for i in 1:N, r in 1:R]
+    # treat species as independent for the second moments
+    ESS(i, j, r) = i == j ? expected_coeff(S[i, r], 2) : ES[i, r] * ES[j, r]
+    # fᵢ = Σᵣ E[Sᵢᵣ] aᵣ
+    drift = Num[sum(ES[i, r] * a[r] for r in 1:R) for i in 1:N]
+    # Dᵢⱼ = Σᵣ E[Sᵢᵣ Sⱼᵣ] ηᵣ² aᵣ
+    diff_mat = Num[sum(ESS(i, j, r) * η[r]^2 * a[r] for r in 1:R) for i in 1:N, j in 1:N]
+    return drift, diff_mat
+end
 
 # Drift equations, noise matrix, state variables and time variable of an SDE System
 # NOTE: state variables follow `order` (`mtkcompile` may reorder them)
