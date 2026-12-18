@@ -22,7 +22,7 @@ TermInterface = "8ea1fca8-c5ef-4a55-8b96-4e9afe9c9a3c"
 
 [compat]
 Catalyst = "17.1"
-Combinatorics = "1.1"
+Combinatorics = "1.0.2"
 Cumulants = "1.0.6"
 DataStructures = "0.19.5"
 Distributions = "0.25.127"
