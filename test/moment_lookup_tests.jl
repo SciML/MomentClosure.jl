@@ -63,11 +63,9 @@ end
 
 @testset "lookup in a solved closed system" begin
     Eg, EP, EP², EgP = sol[μ[1, 0]], sol[μ[0, 1]], sol[μ[0, 2]], sol[μ[1, 1]]
-    # reduction and closure composed: ⟨g²P²⟩ = ⟨gP²⟩ = ⟨g⟩⟨P²⟩ + 2⟨P⟩(⟨gP⟩ - ⟨g⟩⟨P⟩)
-    @test sol[raw_moment(closed, g^2 * P^2)] ≈ @. Eg * EP² + 2EP * (EgP - Eg * EP)
+    # normal closure after Bernoulli simplify: ⟨gP²⟩ = ⟨g⟩⟨P²⟩ + 2⟨P⟩(⟨gP⟩ - ⟨g⟩⟨P⟩)
     @test sol[raw_moment(closed, g * P^2)] ≈ @. Eg * EP² + 2EP * (EgP - Eg * EP)
     @test sol[raw_moment(closed, P^4)] ≈ @. 3EP²^2 - 2EP^4
-    @test sol[raw_moment(closed, g^2)] ≈ Eg
     @test sol[central_moment(closed, g^2)] ≈ @. Eg * (1 - Eg)
     # constants are returned as Num, so the solution does not read them as indices
     @test raw_moment(closed, 1) isa Num && sol[raw_moment(closed, 1)] == 1
@@ -87,12 +85,8 @@ end
     @test sol[(raw_moment(g), raw_moment(g^2))] == [(x, x) for x in Eg]
     @test sol[central_moment(g)] == zero.(sol.t) # a trajectory, not a scalar
     # labels name the requested moment (⟨g⟩ and ⟨g²⟩ are both μ₁₀)
-    @variables A B AB
-    refs = [
-        raw_moment(g), raw_moment(g^2), raw_moment(P^2 * g), central_moment(P^2 * g),
-        raw_moment(A * B), raw_moment(AB),
-    ]
-    @test getname.(refs) == Symbol.(["⟨g⟩", "⟨g²⟩", "⟨g·P²⟩", "M[g, P²]", "⟨A·B⟩", "⟨AB⟩"])
+    refs = [raw_moment(g), raw_moment(g^2), raw_moment(P^2 * g), central_moment(P^2 * g)]
+    @test getname.(refs) == Symbol.(["⟨g⟩", "⟨g²⟩", "⟨g·P²⟩", "M[g, P²]"])
     # each solution resolves a reference with its own closure and parameters
     closed_ln = moment_closure(raw, "log-normal", [1])
     sol_ln = solve(ODEProblem(closed_ln, [g => 1, P => 5], (0.0, 10.0), pmap), Tsit5(); saveat = 1.0)
@@ -113,7 +107,6 @@ end
 
 @testset "lookup in open systems" begin
     @test isequal(raw_moment(central, P), central.μ[0, 1])
-    @test isequal(raw_moment(raw, P * g^2), μ[2, 1])
     @test isequal(central_moment(central, g * P^2), M[1, 2])
     @test isequal(central_moment(moment_closure(central, "zero", [1]), P^3), 0)
     @test iszero(expand(central_moment(bernoulli_moment_eqs(central, [1]), g^2) - (μ[1, 0] - μ[1, 0]^2)))

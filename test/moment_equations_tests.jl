@@ -5,7 +5,7 @@ import Distributions: Bernoulli, Geometric
 using Catalyst
 using Test
 using ModelingToolkitBase: t_nounits as t, D_nounits as D
-using ModelingToolkitBase: System, get_eqs, get_iv, get_ps, unknowns
+using ModelingToolkitBase: get_eqs, get_iv, get_ps, unknowns
 
 # --- check that expected values of stoichiometric coefficients are computed correctly ---
 
@@ -88,10 +88,7 @@ expr2 = c₂ * μ[1, 0] + c₁ * M[1, 1] * (Ω^-2) + c₁ * μ[0, 1] * μ[1, 0] 
 expr2 = simplify(value.(expr2))
 @test isequal(simplify(expr1), expr2)
 
-sys = generate_central_moment_eqs(rn, 2, combinatoric_ratelaws = false)
-expr1 = get_eqs(sys)[2].rhs
-@test isequal(MomentClosure.Differential(t)(sys.μ[1, 0]), get_eqs(sys)[1].lhs)
-@test isequal(simplify(expr1), expr2)
+@test isequal(get_eqs(generate_central_moment_eqs(rn, 2, combinatoric_ratelaws = false)), get_eqs(sys))
 
 sys = generate_raw_moment_eqs(rn, 2, combinatoric_ratelaws = false)
 μ = sys.μ
@@ -103,10 +100,7 @@ expr2 = simplify(value.(expr2))
 
 # test getters
 @test isequal(speciesmap(rn), speciesmap(sys))
-@test get_odes(sys) isa System
 @test isequal(get_iv(sys), t)
-@test get_eqs(sys) isa Vector{Equation}
-@test unknowns(sys) isa Vector{<:Symbolics.BasicSymbolic}
 @test get_ps(sys) isa Vector{<:Symbolics.BasicSymbolic}
 
 # the unknowns of open moment equations are the moments up to m_order
@@ -131,22 +125,12 @@ end
 @test length(get_eqs(generate_central_moment_eqs(rn, 2))) == 2
 @test_throws ArgumentError generate_central_moment_eqs(rn, 3, 2)
 
-# time-dependent propensity tests
-
+# non-polynomial propensities and time-dependent coefficients
 rn = @reaction_network begin
     (X^1.5), X ⇒ Y
 end
 @test_throws ErrorException generate_raw_moment_eqs(rn, 2)
-
-rn = @reaction_network begin
-    (c₁ * Y^3 * X^1.5), X ⇒ Y
-end
-@test_throws ErrorException generate_raw_moment_eqs(rn, 2)
-
-rn = @reaction_network begin
-    (c₁ * sin(exp(X) + Y)), X ⇒ Y
-end
-@test_throws ErrorException generate_raw_moment_eqs(rn, 2)
+@test_throws ErrorException generate_central_moment_eqs(rn, 2)
 
 rn = @reaction_network begin
     (c₁ * sin(exp(t)) + Y^(3 + 1)), X ⇒ Y

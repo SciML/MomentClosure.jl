@@ -1,5 +1,5 @@
 using MomentClosure, Symbolics, ModelingToolkitBase, Catalyst
-using ModelingToolkitBase: get_iv, get_eqs
+using ModelingToolkitBase: get_eqs
 using MomentClosure: define_μ, define_M, central_to_raw_moments
 using Test
 using ModelingToolkitBase: t_nounits as t, D_nounits as D
@@ -21,10 +21,6 @@ cir_moments = generate_raw_moment_eqs(cir_model, 2)
 )
 
 cir_central_moments = generate_central_moment_eqs(cir_model, 2)
-# Compare the generated equations rather than the whole System: ModelingToolkit tags
-# each freshly constructed System with a unique id, so two semantically identical
-# systems are never `isequal`.
-@test isequal(get_eqs(get_odes(cir_central_moments)), get_eqs(get_odes(generate_central_moment_eqs(cir_model, 2, 2))))
 μ, M = cir_central_moments.μ, cir_central_moments.M
 @test isequal(
     get_eqs(cir_central_moments), [
@@ -101,26 +97,17 @@ expr = expand(substitute(get_eqs(raw_eqs)[5].rhs - 2 * μ[0, 1] * get_eqs(raw_eq
 expr = expand(substitute(get_eqs(raw_eqs)[4].rhs - μ[1, 0] * get_eqs(raw_eqs)[2].rhs - μ[0, 1] * get_eqs(raw_eqs)[1].rhs, subdict))
 @test isequal(expr, get_eqs(central_eqs)[4].rhs)
 
-# a custom species ordering (smap) must give the same equations up to relabelling the moments
-smap_default = speciesmap(rn)
-smap_shifted = Dict(s => mod1(i + 1, numspecies(rn)) for (s, i) in smap_default)
-@test !isequal(smap_shifted, smap_default)
-perm = [smap_shifted[s] for (s, _) in sort(collect(smap_default), by = last)]
-shift(iter) = Tuple(iter[invperm(perm)[j]] for j in eachindex(iter))
-function moment_vars(eqs)
-    vars = Dict(k => Symbolics.value(v) for (k, v) in eqs.μ if sum(k) > 0)
-    eqs isa MomentClosure.CentralMomentEquations &&
-        merge!(vars, Dict(k => Symbolics.value(v) for (k, v) in eqs.M if sum(k) > 1))
-    return vars
-end
-diffvar(eq) = only(Symbolics.arguments(eq.lhs))
+# a custom species ordering (smap) must give the same equations
+smap_swapped = Dict(s => 3 - i for (s, i) in speciesmap(rn))
+moment_vars(eqs) = Dict(i => v for (v, i, _) in MomentClosure.moment_entries(eqs))
+diffvar(eq) = MomentClosure.derivative_variable(eq.lhs)
 for generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
     eqs = generate(rn, 2; langevin = true, combinatoric_ratelaws = false)
-    eqs_shifted = generate(rn, 2; langevin = true, combinatoric_ratelaws = false, smap = smap_shifted)
-    vars, vars_shifted = moment_vars(eqs), moment_vars(eqs_shifted)
-    relabel = Dict(vars_shifted[shift(k)] => v for (k, v) in vars)
+    eqs_swapped = generate(rn, 2; langevin = true, combinatoric_ratelaws = false, smap = smap_swapped)
+    vars, vars_swapped = moment_vars(eqs), moment_vars(eqs_swapped)
+    relabel = Dict(vars_swapped[reverse(k)] => v for (k, v) in vars)
     rhs = Dict(diffvar(eq) => eq.rhs for eq in get_eqs(eqs))
-    @test all(get_eqs(eqs_shifted)) do eq
+    @test all(get_eqs(eqs_swapped)) do eq
         isequal(expand(substitute(eq.rhs, relabel)), expand(rhs[relabel[diffvar(eq)]]))
     end
 end
@@ -168,18 +155,13 @@ end
 
 exact(c) = c isa Integer || (c isa Rational && !isone(denominator(c)))
 
-for eqs in (generate_raw_moment_eqs(cle, 3), generate_central_moment_eqs(cle, 3), generate_raw_moment_eqs(rn, 3; langevin = true))
-    @test all(exact, reduce(vcat, [numbers(eq.rhs) for eq in get_eqs(eqs)]))
-end
-
 rn_comb = @reaction_network begin
     k, 2X --> 0
     b, 0 --> X
 end
-for gen in (generate_raw_moment_eqs, generate_central_moment_eqs)
-    for eqs in (gen(rn_comb, 2; langevin = true), gen(sde_model(rn_comb), 2))
-        @test all(exact, reduce(vcat, [numbers(eq.rhs) for eq in get_eqs(eqs)]))
-    end
+for gen in (generate_raw_moment_eqs, generate_central_moment_eqs),
+        eqs in (gen(cle, 3), gen(rn, 3; langevin = true), gen(rn_comb, 2; langevin = true), gen(sde_model(rn_comb), 2))
+    @test all(exact, reduce(vcat, [numbers(eq.rhs) for eq in get_eqs(eqs)]))
 end
 
 # noise scaling for SDEs

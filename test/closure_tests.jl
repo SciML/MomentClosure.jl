@@ -1,21 +1,11 @@
 using MomentClosure
 using MomentClosure: define_M, define_μ
-using Symbolics: value, expand, substitute, get_variables
-using SymbolicUtils: Fixpoint
+using Symbolics: value, get_variables, simplify
 using Test
 using Catalyst
 using ModelingToolkitBase: get_eqs
 
-# Recent Symbolics keeps expressions such as `x^-1` and `(1 / x)` in distinct (but
-# mathematically equal) forms, so `isequal`/`simplify` no longer reliably proves two
-# closure expressions equal. Check equality by evaluating the difference at a generic
-# point instead; identically-zero rational functions vanish at any non-singular point.
-function symeq(expr1, expr2; atol = 1.0e-10)
-    diff = expr1 - expr2
-    vars = get_variables(diff)
-    point = Dict(v => 1.0 + i / 17 for (i, v) in enumerate(vars))
-    return isapprox(Float64(value(substitute(diff, point))), 0; atol = atol)
-end
+symeq(a, b) = isequal(value(simplify(a - b; expand = true)), 0)
 
 rn = @reaction_network begin
     (c₁ / Ω^2), 2X + Y → 3X
@@ -30,7 +20,6 @@ M = define_M(2, 4, default_t())
 # --- Test closures on central moment equations ---
 
 sys = generate_central_moment_eqs(rn, 2, 4, combinatoric_ratelaws = false)
-expr1 = get_eqs(sys)[1].rhs
 closed_eqs = moment_closure(sys, "zero")
 @test get_closure(closed_eqs) isa MomentClosure.OrderedDict
 @test get_closure(closed_eqs)[M[2, 2]] == 0

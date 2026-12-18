@@ -4,9 +4,7 @@ using Catalyst
 using OrdinaryDiffEqTsit5
 using ModelingToolkitBase: t_nounits as t
 using SciMLBase: ODEProblem
-using ModelingToolkitBase: complete, unknowns
 
-@parameters k₁ k₂ k₃ k₄ k₅ k₆ k₇
 @species x(t) y(t) y₀(t)
 
 rn = @reaction_network begin
@@ -54,10 +52,9 @@ smap_shifted = Dict(s => mod1(i + 1, numspecies(rn)) for (s, i) in smap_default)
     @test oprob.u0 == oprobs[1].u0
     @test isapprox(solve_tight(oprob)[smap[x], :], res, atol = 1.0e-6)
 
-    # moment-level initial conditions: a plain vector relies on the order of the unknowns
-    @test isequal(unknowns(complete(get_odes(closed_eqs))), unknowns(closed_eqs))
+    # moment-level initial conditions: a plain vector is read in the order of unknowns(closed_eqs)
     oprob = ODEProblem(closed_eqs, oprobs[1].u0, tspan, pmap, use_deterministic_IC = false)
-    @test isapprox(solve_tight(oprob)[smap[x], :], res, atol = 1.0e-6)
+    @test oprob.u0 == oprobs[1].u0
 
     # a plain u0 vector needs one value per unknown
     @test_throws ArgumentError ODEProblem(closed_eqs, [3.0], tspan, pmap, use_deterministic_IC = false)

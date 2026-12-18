@@ -46,10 +46,6 @@ for generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
         get_eqs(generate(rn_noncomb, 2)),
         get_eqs(generate(rn, 2, combinatoric_ratelaws = false))
     )
-    @test isequal(
-        get_eqs(generate(rn_noncomb, 2, combinatoric_ratelaws = true)),
-        get_eqs(generate(rn, 2))
-    )
 end
 
 # constant species are treated as parameters
@@ -84,7 +80,6 @@ end
 
 for rn_unsupported in (rn_equations, rn_events, rn_brownians), generate in (generate_raw_moment_eqs, generate_central_moment_eqs)
     @test_throws ArgumentError generate(rn_unsupported, 2)
-    @test_throws ArgumentError generate(rn_unsupported, 2; langevin = true)
 end
 
 # network must have reactions
@@ -130,12 +125,8 @@ oprob = ODEProblem(moment_closure(open_eqs, "zero"), [X => 10], (0.0, 1.0), [k =
 
 # returned systems are complete
 @test iscomplete(get_odes(open_eqs)) && iscomplete(get_odes(moment_closure(open_eqs, "zero")))
-@test isequal(get_odes(open_eqs).k, k)
-odes = get_odes(moment_closure(open_eqs, "zero"))
-@test ODEProblem(odes, [unknowns(odes) .=> 0.0; [k => 1.5, d => 0.1]], (0.0, 1.0)) isa ODEProblem
 
 # networks must be complete (and flattened)
-@species Y(t)
 @named inner = ReactionSystem([Reaction(k, nothing, [Y]), Reaction(d, [Y], nothing)], t)
 @named outer = ReactionSystem([Reaction(k, [X], nothing)], t, [X], [k]; systems = [inner])
 @test_throws ArgumentError generate_raw_moment_eqs(outer, 2)

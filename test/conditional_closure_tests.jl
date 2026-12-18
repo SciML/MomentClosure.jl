@@ -1,21 +1,12 @@
 using MomentClosure
 using MomentClosure: define_M, define_μ
-using Symbolics: value, expand, substitute, get_variables
+using Symbolics: value, expand, simplify
 using Distributions
 using Test
 using Catalyst
 using ModelingToolkitBase: get_eqs
 
-# Recent Symbolics keeps expressions such as `x^-1` and `(1 / x)` in distinct (but
-# mathematically equal) forms, so `isequal`/`simplify` no longer reliably proves two
-# closure expressions equal. Check equality by evaluating the difference at a generic
-# point instead; identically-zero rational functions vanish at any non-singular point.
-function symeq(expr1, expr2; atol = 1.0e-10)
-    diff = expr1 - expr2
-    vars = get_variables(diff)
-    point = Dict(v => 1.0 + i / 17 for (i, v) in enumerate(vars))
-    return isapprox(Float64(value(substitute(diff, point))), 0; atol = atol)
-end
+symeq(a, b) = isequal(value(simplify(a - b; expand = true)), 0)
 
 @parameters p, b
 # register only once per process (other test files may have registered it already)
@@ -45,7 +36,6 @@ expr2 = k_on * μ[0, 1] + b * k_p * μ[2, 0] - k_off * μ[1, 3] - (k_on + γ_p) 
 sys_clean = bernoulli_moment_eqs(sys, binary_vars)
 expr1 = get_eqs(sys_clean)[3].rhs
 expr2 = k_on * μ[0, 1] + b * k_p * μ[1, 0] - k_off * μ[1, 3] - k_on * μ[1, 1] - γ_p * μ[1, 1]
-#expr2 = simplify(value.(expr2))
 @test isequal(expr1, expr2)
 @test length(get_eqs(sys_clean)) == 6
 

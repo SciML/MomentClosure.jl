@@ -3,7 +3,6 @@ using MomentClosure: collect_moments, split_numeric_factor, moment_vars, expand_
 using Symbolics: @variables, value
 using ModelingToolkitBase: get_eqs
 using Catalyst
-using Random
 using Test
 
 t = Catalyst.default_t()
@@ -42,9 +41,7 @@ end
 
 @testset "Numeric factors of denominators" begin
     # d and q * d have the same symbolic remainder for any nonzero rational q
-    Random.seed!(1)
-    for d in (2x - 3y, Ω + 1, 3Ω^2 - 2x * y + 5, exp(y) - 2Ω), _ in 1:5
-        q = rand((-1, 1)) * rand(1:9) // rand(1:9)
+    for d in (2x - 3y, Ω + 1, 3Ω^2 - 2x * y + 5, exp(y) - 2Ω), q in (-1, 2, -3 // 4, 5 // 3)
         k0, d0 = split_numeric_factor(d)
         kq, dq = split_numeric_factor(expand_mod(value(q * d)))
         @test same(dq, d0) && kq == q * k0
