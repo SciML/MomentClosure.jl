@@ -21,8 +21,8 @@ function zero_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
 
         for i in unique_iter_q
             μ[i] = -(raw_to_central[i] - μ[i])
-            closure[sys.μ[i]] = simplify(μ[i], expand = true)
-            μ[i] = simplify(substitute(μ[i], closure_exp), expand = true)
+            closure[sys.μ[i]] = expand(μ[i])
+            μ[i] = expand(substitute(μ[i], closure_exp))
             closure_exp[sys.μ[i]] = μ[i]
 
             perms = closure_perms(i, binary_vars)

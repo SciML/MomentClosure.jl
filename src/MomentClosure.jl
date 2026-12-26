@@ -16,11 +16,10 @@ using SciMLBase: EnsembleSolution, NullParameters, ODEProblem, ODESolution
 using SciMLBase.EnsembleAnalysis: componentwise_vectors_timestep
 
 import Symbolics
-using Symbolics: Differential, Equation, Num, @variables, expand_derivatives, get_variables, map_subscripts, polynomial_coeffs, simplify_fractions, unwrap, value
-import SymbolicUtils.Rewriters: Chain, Fixpoint, PassThrough, Prewalk
-using SymbolicUtils: @acrule, @rule, BasicSymbolic, _iszero, expand, isadd, isdiv, ismul, ispow,
+using Symbolics: Differential, Equation, Num, @variables, expand_derivatives, get_variables, map_subscripts, simplify_fractions, unwrap, value
+using SymbolicUtils: BasicSymbolic, _iszero, expand, isadd, isdiv, ismul, ispow,
     isterm, query, simplify, sorted_arguments, substitute
-using TermInterface: arguments, arity, iscall, operation
+using TermInterface: arguments, arity, iscall, maketerm, metadata, operation
 
 using DataStructures: OrderedDict
 using Combinatorics: multiexponents, multiset_permutations
