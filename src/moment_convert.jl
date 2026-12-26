@@ -171,8 +171,6 @@ function raw_to_central_moments(N::Int, order::Int; μ = nothing, bernoulli = fa
         else
             error("passed arguments are inconsistent (μ vs N & order)")
         end
-    else
-        iter_all = construct_iter_all(N, order)
     end
     raw_to_central = Dict()
     for i in iter_all
