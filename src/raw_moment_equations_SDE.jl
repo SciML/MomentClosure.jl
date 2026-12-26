@@ -103,7 +103,7 @@ end
 
 # Drift equations, noise matrix, state variables and time variable of an SDE System
 # NOTE: state variables follow `order` (`mtkcompile` may reorder them)
-function sde_parts(sys::System, order = unknowns(sys))
+function sde_parts(sys::System, order)
     iv = get_iv(sys)
     iv === nothing && error("the system has no independent variable")
     noise = get_noise_eqs(sys)
