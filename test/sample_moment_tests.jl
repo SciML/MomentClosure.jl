@@ -50,6 +50,7 @@ constant_ensemble(xs) = solve(
 sol_1 = constant_ensemble([2.0, 4.0])
 for f in (get_raw_moments, get_central_moments, get_cumulants)
     @test all(f(sol_1, 2, naive = false)[i] ≈ v for (i, v) in f(sol_1, 2))
+    @test isempty(f(sol_1, 0))
 end
 
 # central moments of samples with a large mean (10⁴ ± 1)

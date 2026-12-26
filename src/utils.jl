@@ -106,6 +106,7 @@ function get_cumulants(sol::EnsembleSolution, order::Int; naive::Bool = true, b:
     active = [(iter, _active_factors(iter)) for iter in iter_high]
 
     κ = Dict{eltype(iter_κ), Vector{Float64}}(iter => Vector{Float64}(undef, no_t_pts) for iter in iter_κ)
+    order >= 1 || return κ
     M = Dict{eltype(iter_all), Float64}()
     M[ntuple(_ -> 0, N)] = 1.0
     for iter in iter_1

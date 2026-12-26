@@ -137,3 +137,16 @@ rn = @reaction_network begin
 end
 eqs = generate_raw_moment_eqs(rn, 2)
 @test eqs.q_order == 5
+
+rn_divpow = @reaction_network begin
+    k * (X / Ω)^2, 2X → 3X
+end
+rn_divpow_ref = @reaction_network begin
+    (k / Ω^2) * X^2, 2X → 3X
+end
+for gen in (generate_raw_moment_eqs, generate_central_moment_eqs)
+    eq1 = gen(rn_divpow, 2)
+    eq2 = gen(rn_divpow_ref, 2)
+    @test eq1.q_order == 5
+    @test all(iszero(value(simplify(e1.rhs - e2.rhs; expand = true))) for (e1, e2) in zip(get_eqs(eq1), get_eqs(eq2)))
+end
