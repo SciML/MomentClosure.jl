@@ -74,9 +74,9 @@ function conditional_derivative_matching(
                 end
 
                 γ = integer_exponents(A \ b)
-                conditional_μ = prod([μ[iter_k[i]]^γ[i] for i in 1:length_k])
+                conditional_μ = _power_product((μ[iter_k[i]] for i in 1:length_k), γ)
                 conditional_μ = μ[bernoulli_iter] * conditional_μ
-                conditional_μ = simplify(conditional_μ, expand = true)
+                conditional_μ = simplify(conditional_μ; simplify_fractions = false)
 
                 # step 3
                 iter_conditional = filter(x -> 0 < sum(x) <= sum(r), nonbernoulli_iters)
@@ -87,11 +87,11 @@ function conditional_derivative_matching(
                     ]
                 )
                 conditional_μ = substitute(conditional_μ, conditional_sub)
-                conditional_μ = simplify(conditional_μ)
+                conditional_μ = simplify(conditional_μ; simplify_fractions = false)
 
                 closure_μ[μ[iter]] = conditional_μ
                 closure_μ_exp[μ[iter]] = substitute(conditional_μ, closure_μ_exp)
-                closure_μ_exp[μ[iter]] = simplify(closure_μ_exp[μ[iter]])
+                closure_μ_exp[μ[iter]] = simplify(closure_μ_exp[μ[iter]]; simplify_fractions = false)
             else
                 # Case (ii)
 
@@ -110,12 +110,12 @@ function conditional_derivative_matching(
                     end
                 end
                 γ = integer_exponents(A \ b)
-                moment = prod([μ[iter_k[i]]^γ[i] for i in 1:length_k])
-                moment = simplify(moment)
+                moment = _power_product((μ[iter_k[i]] for i in 1:length_k), γ)
+                moment = simplify(moment; simplify_fractions = false)
 
                 closure_μ[μ[iter]] = moment
                 closure_μ_exp[μ[iter]] = substitute(moment, closure_μ_exp)
-                closure_μ_exp[μ[iter]] = simplify(closure_μ_exp[μ[iter]])
+                closure_μ_exp[μ[iter]] = simplify(closure_μ_exp[μ[iter]]; simplify_fractions = false)
 
             end
 

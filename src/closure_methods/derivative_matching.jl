@@ -20,6 +20,20 @@ function integer_exponents(γ)
     return γ_int
 end
 
+# Build ∏ᵢ vals[i]^exps[i] directly as num / den so we avoid invoking multivariate GCD
+function _power_product(vals, exps)
+    num = 1
+    den = 1
+    for (v, e) in zip(vals, exps)
+        if e > 0
+            num *= v^e
+        elseif e < 0
+            den *= v^(-e)
+        end
+    end
+    return isone(den) ? num : num / den
+end
+
 function derivative_matching(sys::MomentEquations, binary_vars::Array{Int, 1} = Int[])
 
     closure_exp = OrderedDict()
@@ -84,10 +98,8 @@ function derivative_matching(sys::MomentEquations, binary_vars::Array{Int, 1} = 
 
             γ = integer_exponents(A \ b)
 
-            closed_μ[m] = prod([closed_μ[iter_k[i]]^γ[i] for i in 1:length_k])
-            closed_μ[m] = simplify(closed_μ[m])
-            closure[μ_symbolic[m]] = prod([μ[iter_k[i]]^γ[i] for i in 1:length_k])
-            closure[μ_symbolic[m]] = simplify(closure[μ_symbolic[m]])
+            closed_μ[m] = simplify(_power_product((closed_μ[iter_k[i]] for i in 1:length_k), γ); simplify_fractions = false)
+            closure[μ_symbolic[m]] = simplify(_power_product((μ[iter_k[i]] for i in 1:length_k), γ); simplify_fractions = false)
 
             perms = closure_perms(m, binary_vars)
 
@@ -124,7 +136,7 @@ function derivative_matching(sys::MomentEquations, binary_vars::Array{Int, 1} = 
         closure_M = OrderedDict()
         for i in sys.iter_q
             closure_exp[sys.M[i]] = raw_to_central[i]
-            expr = simplify(central_to_raw[i] - sys.M[i])
+            expr = expand(central_to_raw[i] - sys.M[i])
             closure_M[sys.M[i]] = simplify(closure[μ_symbolic[i]] - expr; simplify_fractions = false)
         end
         closure = closure_M

@@ -59,8 +59,7 @@ end
 
 
 function resolve_moment(d, args, n)
-    isequal(d, Geometric) || throw(ArgumentError("Can only compute moments for the geometric distribution."))
-    return geometric_raw_moment(args[1], n)
+    throw(ArgumentError("Can only compute moments for the geometric distribution."))
 end
 
 # Eulerian number A(n, k)

@@ -51,7 +51,7 @@ function log_normal_closure(sys::MomentEquations, binary_vars::Array{Int, 1} = I
             end
             term *= Σ[j, j]^(i[j] * (i[j] - 1) ÷ 2) # ÷ - Integer divide
         end
-        μ[i] = simplify(term)
+        μ[i] = simplify(term; simplify_fractions = false)
         closure[μ_symbolic[i]] = μ[i]
 
         perms = closure_perms(i, binary_vars)

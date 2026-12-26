@@ -7,10 +7,54 @@ function construct_iter_all(N::Int, order::Int)
     end
 end
 
-# Symbolic rules to expand expressions avoiding binomial expansion and fraction simplification
-const expansion_rule_mul = @acrule ~x * +(~~ys) => sum(map(y -> ~x * y, ~~ys))
-const expansion_rule_div = @rule +(~~xs) / ~a => sum(map(x -> x / ~a, ~~xs))
-const expand_mod = Fixpoint(Prewalk(Chain((expansion_rule_div, expansion_rule_mul))))
+# Expand expressions avoiding binomial expansion and fraction simplification
+function expand_mod(expr)
+    ex = value(expr)
+    if isadd(ex)
+        args = arguments(ex)
+        new_args = map(expand_mod, args)
+        return all(splat(===), zip(args, new_args)) ? ex : sum(new_args)
+    elseif isdiv(ex)
+        num, den = arguments(ex)
+        new_num = expand_mod(num)
+        new_den = expand_mod(den)
+        if isadd(new_num)
+            return sum(t -> t / new_den, arguments(new_num))
+        end
+        return (new_num === num && new_den === den) ? ex : new_num / new_den
+    elseif ismul(ex)
+        args = arguments(ex)
+        new_args = map(expand_mod, args)
+        if !any(isadd, new_args)
+            return all(splat(===), zip(args, new_args)) ? ex : prod(new_args)
+        end
+        acc = Any[1]
+        for arg in new_args
+            if isadd(arg)
+                terms = arguments(arg)
+                next = Vector{Any}(undef, length(acc) * length(terms))
+                idx = 1
+                for p in acc, t in terms
+                    next[idx] = p * t
+                    idx += 1
+                end
+                acc = next
+            else
+                for i in eachindex(acc)
+                    acc[i] = acc[i] * arg
+                end
+            end
+        end
+        return length(acc) == 1 ? acc[1] : sum(acc)
+    elseif iscall(ex)
+        args = arguments(ex)
+        new_args = map(expand_mod, args)
+        return all(splat(===), zip(args, new_args)) ? ex :
+            maketerm(typeof(ex), operation(ex), new_args, metadata(ex))
+    else
+        return ex
+    end
+end
 
 # Parse moment variables in the equations as (variable, index, moment_type)
 function moment_entries(eqs::MomentEquations)
@@ -87,7 +131,16 @@ function int_number(x)
     v isa AbstractFloat && isinteger(v) && abs(v) <= maxintfloat(Float64) && return Int(v)
     return nothing
 end
-const tidy_numbers = Prewalk(PassThrough(int_number))
+function tidy_numbers(expr)
+    r = int_number(expr)
+    r !== nothing && return r
+    ex = value(expr)
+    iscall(ex) || return ex
+    args = arguments(ex)
+    new_args = map(tidy_numbers, args)
+    return all(splat(===), zip(args, new_args)) ? ex :
+        maketerm(typeof(ex), operation(ex), new_args, metadata(ex))
+end
 
 """
     collect_moments(expr, moments)
@@ -204,18 +257,44 @@ end
 
 function polynomial_propensities(arr::AbstractArray, smap::AbstractDict)
     vars = [unwrap(x) for (x, _) in Base.sort(collect(smap), by = x -> x[2])]
+    var_set = Set(vars)
 
     all_factors = Array{Vector}(undef, size(arr))
     all_powers = Array{Vector{Vector{Int}}}(undef, size(arr))
 
-    for (rind, expr) in enumerate(arr)
-        coeffs, residual = polynomial_coeffs(expr, vars)
-        _iszero(residual) || error("Propensity function $expr is non-polynomial")
-        if isempty(coeffs)  # zero propensity
+    for (rind, orig_expr) in enumerate(arr)
+        ex = unwrap(orig_expr)
+        if _iszero(ex)
+            all_factors[rind], all_powers[rind] = [0], [zeros(Int, length(vars))]
+            continue
+        end
+        expanded = expand_mod(expand(ex))
+        terms = isadd(expanded) ? arguments(expanded) : (expanded,)
+        coeffs = Dict{Vector{Int}, Any}()
+        for term in terms
+            m, c, d = split_moment_term(term, var_set)
+            query(x -> x in var_set, d) && error("Propensity function $orig_expr is non-polynomial")
+            powers = try
+                monomial_powers(m, vars)
+            catch e
+                e isa ArgumentError || rethrow()
+                error("Propensity function $orig_expr is non-polynomial")
+            end
+            coeff = exact_div(c, d)
+            coeffs[powers] = get(coeffs, powers, 0) + coeff
+        end
+        factors_r = Any[]
+        powers_r = Vector{Int}[]
+        for (p, c) in coeffs
+            _iszero(c) && continue
+            push!(factors_r, value(c))
+            push!(powers_r, p)
+        end
+        if isempty(factors_r)
             all_factors[rind], all_powers[rind] = [0], [zeros(Int, length(vars))]
         else
-            all_factors[rind] = [value(c) for c in values(coeffs)]
-            all_powers[rind] = [monomial_powers(m, vars) for m in keys(coeffs)]
+            all_factors[rind] = factors_r
+            all_powers[rind] = powers_r
         end
     end
 
