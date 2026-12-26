@@ -14,7 +14,6 @@ using Catalyst: ReactionSystem, get_combinatoric_ratelaws, isspatial, jumpratela
 import SciMLBase
 using SciMLBase: EnsembleSolution, NullParameters, ODEProblem, ODESolution
 using SciMLBase.EnsembleAnalysis: componentwise_vectors_timestep
-using Distributions: Geometric
 
 import Symbolics
 using Symbolics: Differential, Equation, Num, @variables, expand_derivatives, get_variables, map_subscripts, polynomial_coeffs, simplify_fractions, unwrap, value
@@ -25,10 +24,8 @@ using TermInterface: arguments, arity, iscall, operation
 
 using DataStructures: OrderedDict
 using Combinatorics: multiexponents, multiset_permutations
-using Cumulants: cumulants, naivecumulant, naivemoment
 import Latexify
 using Latexify: @latexrecipe
-using StatsBase: moment
 
 using DocStringExtensions: FIELDS, TYPEDEF
 

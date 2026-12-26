@@ -1,3 +1,20 @@
+function _sample_moment(cols::Vector{Vector{Float64}}, factors::Vector{Tuple{Int, Int}})
+    n_traj = length(cols[1])
+    acc = 0.0
+    @inbounds for l in 1:n_traj
+        p = 1.0
+        for (k, e) in factors
+            p *= cols[k][l]^e
+        end
+        acc += p
+    end
+    return acc / n_traj
+end
+
+function _active_factors(iter)
+    return Tuple{Int, Int}[(k, e) for (k, e) in enumerate(iter) if e > 0]
+end
+
 """
     get_raw_moments(sol::EnsembleSolution, order::Int; naive::Bool=true, b::Int=2)
 
@@ -11,12 +28,8 @@ return a Dictionary of raw moments computed up to the specified `order` at each 
 - It is assumed that the time steps are all at the same time point for all trajectories
   (i.e., fixed `dt` used by the integrator or values were saved using `saveat`, as discussed
   [here](https://docs.sciml.ai/DiffEqDocs/stable/features/ensemble/#Time-steps-vs-time-points)).
-- Moments are computed using [Cumulants.jl](https://github.com/iitis/Cumulants.jl) internally.
-  The naive algorithm of moment tensor calculations (`naive=true`) is usually faster for small
-  systems but the [proposed novel algorithm](https://arxiv.org/pdf/1701.05420.pdf) (`naive=false`)
-  *should* be more efficient in case of many marginal variables. The
-  [block size](https://github.com/iitis/Cumulants.jl#block-size) `b` can also be specified for the
-  novel algorithm and may have a significant effect on its performance.
+- Moments are computed directly over unique multi-indices; the `naive` and `b` keyword
+  arguments are accepted for backwards compatibility.
 - Only useful if higher order moments are needed: DifferentialEquations
   has a number of far more efficient and flexible ensemble statistics functions for
   means, variances and correlations, see
@@ -24,44 +37,22 @@ return a Dictionary of raw moments computed up to the specified `order` at each 
   for more details.
 """
 function get_raw_moments(sol::EnsembleSolution, order::Int; naive::Bool = true, b::Int = 2)
-
-    # TODO: improve performance (it's rather poor now)
-    # TODO: consider dropping the Dict and using DiffEqArrays
-
-    if naive
-        f_alg = naivemoment
-        b = ()
-    else
-        f_alg = moment
-    end
-
     no_t_pts = length(sol.u[1].u)
     N = length(sol.u[1].u[1])
-    naive || (b = min(b, N))
 
     iter_all = construct_iter_all(N, order)
-    iter_order = [filter(x -> sum(x) == m, iter_all) for m in 1:order]
-    iter_μ = vcat(iter_order...)
-
-    keys = Dict([iter => vcat([fill(i, n) for (i, n) in enumerate(iter)]...) for iter in iter_μ])
-    μ = Dict([iter => Array{Float64}(undef, no_t_pts) for iter in iter_μ])
+    iter_μ = filter(x -> sum(x) >= 1, iter_all)
+    active = [(iter, _active_factors(iter)) for iter in iter_μ]
+    μ = Dict{eltype(iter_μ), Vector{Float64}}(iter => Vector{Float64}(undef, no_t_pts) for iter in iter_μ)
 
     for t_pt in 1:no_t_pts
-
-        tslice = componentwise_vectors_timestep(sol, t_pt)
-        tslice = hcat(tslice...) / 1
-
-        for m in 1:order
-            data = Array(f_alg(tslice, m, b...))
-            for iter in iter_order[m]
-                μ[iter][t_pt] = data[keys[iter]...]
-            end
+        cols = Vector{Float64}[Float64.(v) for v in componentwise_vectors_timestep(sol, t_pt)]
+        for (iter, factors) in active
+            μ[iter][t_pt] = _sample_moment(cols, factors)
         end
-
     end
 
     return μ
-
 end
 
 """
@@ -73,40 +64,27 @@ return a Dictionary of central moment estimates computed up to the specified `or
 at each time step. See the notes of [`get_raw_moments`](@ref) function for more information.
 """
 function get_central_moments(sol::EnsembleSolution, order::Int; naive::Bool = true, b::Int = 2)
-
-    if naive
-        f_alg = naivemoment
-        b = ()
-    else
-        f_alg = moment
-    end
-
     no_t_pts = length(sol.u[1].u)
     N = length(sol.u[1].u[1])
-    naive || (b = min(b, N))
 
     iter_all = construct_iter_all(N, order)
-    iter_order = [filter(x -> sum(x) == m, iter_all) for m in 1:order]
     iter_M = filter(x -> sum(x) > 1, iter_all)
-
-    keys = Dict([iter => vcat([fill(i, n) for (i, n) in enumerate(iter)]...) for iter in iter_M])
-    M = Dict([iter => Array{Float64}(undef, no_t_pts) for iter in iter_M])
+    active = [(iter, _active_factors(iter)) for iter in iter_M]
+    M = Dict{eltype(iter_M), Vector{Float64}}(iter => Vector{Float64}(undef, no_t_pts) for iter in iter_M)
 
     for t_pt in 1:no_t_pts
-        tslice = componentwise_vectors_timestep(sol, t_pt)
-        tslice = hcat(tslice...) / 1
-        tslice = tslice .- sum(tslice, dims = 1) / size(tslice, 1)
-
-        for m in 2:order
-            data = Array(f_alg(tslice, m, b...))
-            for iter in iter_order[m]
-                M[iter][t_pt] = data[keys[iter]...]
-            end
+        cols = Vector{Float64}[Float64.(v) for v in componentwise_vectors_timestep(sol, t_pt)]
+        n_traj = length(cols[1])
+        for col in cols
+            m = sum(col) / n_traj
+            col .-= m
+        end
+        for (iter, factors) in active
+            M[iter][t_pt] = _sample_moment(cols, factors)
         end
     end
 
     return M
-
 end
 
 """
@@ -118,58 +96,45 @@ return a Dictionary of cumulant estimates computed up to the specified `order`
 at each time step. See the notes of [`get_raw_moments`](@ref) function for more information.
 """
 function get_cumulants(sol::EnsembleSolution, order::Int; naive::Bool = true, b::Int = 2)
-
     no_t_pts = length(sol.u[1].u)
     N = length(sol.u[1].u[1])
-    naive || (b = min(b, N))
 
     iter_all = construct_iter_all(N, order)
-    iter_order = [filter(x -> sum(x) == m, iter_all) for m in 1:order]
-    iter_κ = vcat(iter_order...)
+    iter_1 = filter(x -> sum(x) == 1, iter_all)
+    iter_high = filter(x -> sum(x) > 1, iter_all)
+    iter_κ = filter(x -> sum(x) >= 1, iter_all)
+    active = [(iter, _active_factors(iter)) for iter in iter_high]
 
-    keys = Dict([iter => vcat([fill(i, n) for (i, n) in enumerate(iter)]...) for iter in iter_κ])
-    κ = Dict([iter => Array{Float64}(undef, no_t_pts) for iter in iter_κ])
+    κ = Dict{eltype(iter_κ), Vector{Float64}}(iter => Vector{Float64}(undef, no_t_pts) for iter in iter_κ)
+    M = Dict{eltype(iter_all), Float64}()
+    M[ntuple(_ -> 0, N)] = 1.0
+    for iter in iter_1
+        M[iter] = 0.0
+    end
+    means = Vector{Float64}(undef, N)
 
-    if naive
-
-        for t_pt in 1:no_t_pts
-
-            tslice = componentwise_vectors_timestep(sol, t_pt)
-            tslice = hcat(tslice...) / 1
-
-            for m in 1:order
-                data = Array(naivecumulant(tslice, m))
-                for iter in iter_order[m]
-                    κ[iter][t_pt] = data[keys[iter]...]
-                end
-            end
-
+    for t_pt in 1:no_t_pts
+        cols = Vector{Float64}[Float64.(v) for v in componentwise_vectors_timestep(sol, t_pt)]
+        n_traj = length(cols[1])
+        for (k, col) in enumerate(cols)
+            m = sum(col) / n_traj
+            means[k] = m
+            col .-= m
         end
-
-    else
-
-        for t_pt in 1:no_t_pts
-
-            tslice = componentwise_vectors_timestep(sol, t_pt)
-            tslice = hcat(tslice...) / 1
-            κ_tensor = cumulants(tslice, order, b)
-
-            for m in 1:order
-
-                data = Array(κ_tensor[m])
-
-                for iter in iter_order[m]
-                    κ[iter][t_pt] = data[keys[iter]...]
-                end
-
-            end
-
+        for (iter, factors) in active
+            M[iter] = _sample_moment(cols, factors)
         end
-
+        # cumulants of order ≥ 2 do not depend on the mean
+        κ_temp = cumulants_to_raw_moments(N, order; μ = M)
+        for iter in iter_high
+            κ[iter][t_pt] = κ_temp[iter]
+        end
+        for (k, iter) in enumerate(iter_1)
+            κ[iter][t_pt] = means[k]
+        end
     end
 
     return κ
-
 end
 
 

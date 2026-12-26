@@ -6,9 +6,7 @@ version = "0.5.3"
 [deps]
 Catalyst = "479239e8-5488-4da2-87a7-35f2df7eef83"
 Combinatorics = "861a8166-3701-5b0c-9a16-15d98fcdc6aa"
-Cumulants = "01e79fc4-f247-5fa3-af0e-2bd1d4cc767f"
 DataStructures = "864edb3b-99cc-5e75-8d2d-829cb0a9cfe8"
-Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
 DocStringExtensions = "ffbed154-4ef7-542d-bbb7-c09d3a79fcae"
 Latexify = "23fbe1c1-3f47-55db-b15f-69d7ec21a316"
 ModelingToolkitBase = "7771a370-6774-4173-bd38-47e70ca0b839"
@@ -17,13 +15,17 @@ SciMLBase = "0bca4576-84f4-4d90-8ffe-ffa030f20462"
 SymbolicIndexingInterface = "2efcf032-c050-4f8e-a9bb-153293bab1f5"
 SymbolicUtils = "d1185830-fcd6-423d-90d6-eec64667417b"
 Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
-StatsBase = "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"
 TermInterface = "8ea1fca8-c5ef-4a55-8b96-4e9afe9c9a3c"
+
+[weakdeps]
+Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
+
+[extensions]
+MomentClosureDistributionsExt = "Distributions"
 
 [compat]
 Catalyst = "17.1"
 Combinatorics = "1.0.2"
-Cumulants = "1.0.6"
 DataStructures = "0.19.5"
 Distributions = "0.25.127"
 DocStringExtensions = "0.9.5, 0.10"
@@ -39,12 +41,12 @@ SciMLTesting = "2.4"
 SymbolicIndexingInterface = "0.3.47"
 SymbolicUtils = "4.55"
 Symbolics = "7.47"
-StatsBase = "0.34.12"
 TermInterface = "2"
 Test = "1"
 julia = "1.10"
 
 [extras]
+Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
 JumpProcesses = "ccbc3e58-028d-4f4c-8cd5-9ae44345cda5"
 OrdinaryDiffEqTsit5 = "b1df2697-797e-41e3-8120-5422d3b24e4a"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
@@ -53,5 +55,5 @@ SciMLTesting = "09d9d899-5365-40a9-917a-5f67fddea283"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Test", "SafeTestsets", "SciMLTesting", "JumpProcesses", "OrdinaryDiffEqTsit5", "Random"]
+test = ["Distributions", "Test", "SafeTestsets", "SciMLTesting", "JumpProcesses", "OrdinaryDiffEqTsit5", "Random"]
 
