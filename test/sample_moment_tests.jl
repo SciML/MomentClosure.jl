@@ -108,6 +108,12 @@ for s in (0, 10_000)
     @test [central[(i,)][end] for i in 1:4] ≈ [0, 1, 0, 1] atol = 1.0e-8
     @test [cumulants[(i,)][end] for i in 1:4] ≈ [s + 1, 1, 0, -2] atol = 1.0e-8
 end
+# unequal state space sizes: mass 1/2 at (n₁, n₂) = (2, 1) and (0, 4)
+P_2 = zeros(3, 5); P_2[3, 2] = P_2[1, 5] = 0.5
+raw = get_moments_FSP(fsp_solution(P_2), 2, "raw")
+central = get_moments_FSP(fsp_solution(P_2), 2, "central")
+@test [raw[i][end] for i in [(1, 0), (0, 1), (2, 0), (1, 1), (0, 2)]] ≈ [1, 2.5, 2, 1, 8.5]
+@test [central[i][end] for i in [(2, 0), (1, 1), (0, 2)]] ≈ [1, -1.5, 2.25]
 @test_throws ArgumentError get_moments_FSP(fsp_solution([1.0]), 2, "mixed")
 
 # check for overflow
