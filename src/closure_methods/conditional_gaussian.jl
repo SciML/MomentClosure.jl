@@ -144,8 +144,8 @@ function conditional_gaussian_closure(
         raw_to_central_exp = raw_to_central_moments(N, sys.q_order, μ = μ_M_exp, bernoulli = true, iv = iv)
         raw_to_central = raw_to_central_moments(N, sys.q_order, μ = μ_M, bernoulli = true, iv = iv)
         for i in sys.iter_q
-            closure_exp[sys.M[i]] = expand(raw_to_central_exp[i])
-            closure[sys.M[i]] = expand(raw_to_central[i])
+            closure_exp[sys.M[i]] = simplify(raw_to_central_exp[i], expand = true)
+            closure[sys.M[i]] = simplify(raw_to_central[i], expand = true)
         end
 
     else

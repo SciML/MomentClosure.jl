@@ -75,6 +75,25 @@ expr1 = expand(get_closure(closed_eqs)[M[0, 5]])
 expr2 = 10 * M[0, 2] * M[0, 3] + 5 * M[0, 4] * μ[0, 1] - 15 * μ[0, 1] * M[0, 2]^2
 @test isequal(expr1, expr2)
 
+# M₁₄ for g ~ Bernoulli(w), P | g ~ Normal(n + g, v_g): translating the count n
+# leaves the central moments unchanged, so large n must not cancel catastrophically
+w, v0, v1 = 0.3, 0.2, 0.5
+d0, d1 = -w, 1 - w
+M02 = (1 - w) * (v0 + d0^2) + w * (v1 + d1^2)
+M11 = w * d1
+M03 = (1 - w) * (d0^3 + 3 * d0 * v0) + w * (d1^3 + 3 * d1 * v1)
+M12 = w * (d1^2 + v1) - w * M02
+M13 = w * (d1^3 + 3 * d1 * v1) - w * M03
+M14 = w * (d1^4 + 6 * d1^2 * v1 + 3 * v1^2) - w * 3 * M02^2
+for n in (2, 10_000)
+    vals = Dict(
+        μ[1, 0] => w, μ[0, 1] => n + w, M[0, 2] => M02, M[1, 1] => M11,
+        M[0, 3] => M03, M[1, 2] => M12, M[1, 3] => M13
+    )
+    closed_M14 = value(substitute(get_closure(closed_eqs)[M[1, 4]], vals; fold = Val(true)))
+    @test closed_M14 ≈ M14
+end
+
 closed_eqs = moment_closure(sys, "conditional derivative matching", binary_vars)
 expr1 = get_closure(closed_eqs)[M[1, 3]]
 expr2 = μ[1, 0] * (M[1, 1] + μ[0, 1] * μ[1, 0])^-3 * (M[1, 2] + M[0, 2] * μ[1, 0] + μ[1, 0] * μ[0, 1]^2 + 2 * M[1, 1] * μ[0, 1])^3 -
