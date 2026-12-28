@@ -184,6 +184,15 @@ function fsp_expectation(p::AbstractArray{<:Any, N}, k::NTuple{N, Integer}, c::N
     return total
 end
 
+# one species: the table would be as large as p itself
+function fsp_expectation(p::AbstractVector, k::Tuple{Integer}, c::Tuple{Real})
+    total = zero(eltype(p)) * zero(float(eltype(c)))
+    for (n, pₙ) in zip(0:(length(p) - 1), p)
+        total += (float(n) - only(c))^only(k) * pₙ
+    end
+    return total
+end
+
 """
     get_moments_FSP(sol::ODESolution, order::Int, moment_type::String)
 

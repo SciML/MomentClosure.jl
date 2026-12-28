@@ -116,6 +116,16 @@ central = get_moments_FSP(fsp_solution(P_2), 2, "central")
 @test [central[i][end] for i in [(2, 0), (1, 1), (0, 2)]] ≈ [1, -1.5, 2.25]
 @test_throws ArgumentError get_moments_FSP(fsp_solution([1.0]), 2, "mixed")
 
+# one species: no full-grid working storage (uniform distribution on 0:99_999)
+sol_1D = solve(
+    ODEProblem((du, u, p, t) -> du .= 0, fill(1.0e-5, 100_000), (0.0, 1.0)),
+    Tsit5(), saveat = 0.05
+)
+@test length(sol_1D.u) == 21
+get_moments_FSP(sol_1D, 4, "raw")
+@test (@allocated get_moments_FSP(sol_1D, 4, "raw")) < 256 * 1024
+@test get_moments_FSP(sol_1D, 4, "raw")[(1,)][end] ≈ 49_999.5
+
 # check for overflow
 P = zeros(2000); P[end] = 1.0
 @test get_moments_FSP(fsp_solution(P), 6, "raw")[(6,)][end] ≈ 1999.0^6
