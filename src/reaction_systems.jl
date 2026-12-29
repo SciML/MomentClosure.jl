@@ -13,7 +13,7 @@ Notes:
 function propensities(
         rn::ReactionSystem; combinatoric_ratelaws::Bool = get_combinatoric_ratelaws(rn)
     )
-    return simplify.(jumpratelaw.(reactions(rn); combinatoric_ratelaw = combinatoric_ratelaws))
+    return jumpratelaw.(reactions(rn); combinatoric_ratelaw = combinatoric_ratelaws)
 end
 
 # Noise scaling for the Chemical Langevin Equation

@@ -194,3 +194,18 @@ end
     get_eqs(generate_raw_moment_eqs(with_brownians, 2))[4].rhs,
     expand(a * μ_VW[(0, 1)] - c * μ_VW[(1, 1)] + c * μ_VW[(2, 0)] - μ_VW[(1, 1)] - a)
 )
+
+let
+    @parameters Ω_sde
+    sde_divpow = SDESystem([D(x) ~ -(x / Ω_sde)^2], [σ * (x / Ω_sde)], t, [x], [Ω_sde, σ]; name = :sde_divpow)
+    sde_divpow_ref = SDESystem([D(x) ~ -x^2 / Ω_sde^2], [σ * x / Ω_sde], t, [x], [Ω_sde, σ]; name = :sde_divpow_ref)
+    for gen in (generate_raw_moment_eqs, generate_central_moment_eqs)
+        eq1 = gen(sde_divpow, 2)
+        eq2 = gen(sde_divpow_ref, 2)
+        @test eq1.q_order == 3
+        @test all(
+            iszero(Symbolics.value(simplify(e1.rhs - e2.rhs; expand = true)))
+                for (e1, e2) in zip(get_eqs(eq1), get_eqs(eq2))
+        )
+    end
+end

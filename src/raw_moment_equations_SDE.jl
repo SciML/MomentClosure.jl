@@ -85,7 +85,20 @@ end
 
 # Rewrite sqrt(|a|) as sqrt(a) so that sqrt(a)^2 = a.
 # Dropping |·| assumes a ≥ 0, as for the propensities of a chemical Langevin equation.
-const polynomial_sqrt = Prewalk(PassThrough(@rule(sqrt(abs(~a)) => sqrt(~a))))
+function polynomial_sqrt(expr)
+    ex = value(expr)
+    iscall(ex) || return ex
+    args = arguments(ex)
+    if operation(ex) === sqrt && length(args) == 1
+        a = only(args)
+        if iscall(a) && operation(a) === abs && length(arguments(a)) == 1
+            return sqrt(polynomial_sqrt(only(arguments(a))))
+        end
+    end
+    new_args = map(polynomial_sqrt, args)
+    return all(splat(===), zip(args, new_args)) ? ex :
+        maketerm(typeof(ex), operation(ex), new_args, metadata(ex))
+end
 
 # Decompose chemical Langevin equation into drift and diffusion terms
 function langevin_parts(rn, S, a)

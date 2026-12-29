@@ -1,6 +1,6 @@
 using MomentClosure
 using MomentClosure: define_μ, define_M, polynomial_propensities
-using Symbolics: value, expand
+using Symbolics: value, expand, simplify
 using Catalyst
 using Test
 
@@ -48,3 +48,28 @@ fcs, pwrs, mpwr = polynomial_propensities([expr], smap)
 
 expr = x / (y + 1)
 @test_throws ErrorException polynomial_propensities([expr], smap)
+
+@parameters Ω p1 k
+Ω = value(Ω); p1 = value(p1); k = value(k)
+div_pow_cases = [
+    ((x / Ω)^2, 2, Dict([2, 0] => 1 / Ω^2)),
+    (((1 + x) / (1 + p1))^2, 2, Dict([0, 0] => 1 / (1 + p1)^2, [1, 0] => 2 / (1 + p1)^2, [2, 0] => 1 / (1 + p1)^2)),
+    ((x / Ω + y / Ω)^2, 2, Dict([2, 0] => 1 / Ω^2, [1, 1] => 2 / Ω^2, [0, 2] => 1 / Ω^2)),
+    ((1 + x / p1)^2, 2, Dict([0, 0] => 1, [1, 0] => 2 / p1, [2, 0] => 1 / p1^2)),
+    (((x * y) / Ω)^2, 4, Dict([2, 2] => 1 / Ω^2)),
+    (((1 + x) / Ω)^3, 3, Dict([0, 0] => 1 / Ω^3, [1, 0] => 3 / Ω^3, [2, 0] => 3 / Ω^3, [3, 0] => 1 / Ω^3)),
+    (((k * x) / (1 + p1))^2, 2, Dict([2, 0] => (k / (1 + p1))^2)),
+    (((x / Ω) / (1 + p1))^2, 2, Dict([2, 0] => 1 / (Ω * (1 + p1))^2)),
+    ((x / Ω)^(2 // 1), 2, Dict([2, 0] => 1 / Ω^2)),
+    ((x / Ω)^2.0, 2, Dict([2, 0] => 1 / Ω^2)),
+]
+for (ex, expected_mpwr, expected_coeffs) in div_pow_cases
+    fcs, pwrs, mpwr = polynomial_propensities([ex], smap)
+    @test mpwr == expected_mpwr
+    @test Set(pwrs[1]) == Set(keys(expected_coeffs))
+    @test all(iszero(value(simplify(f - expected_coeffs[p]; expand = true))) for (p, f) in zip(pwrs[1], fcs[1]))
+end
+
+for bad_ex in ((x / (y + 1))^2, (1 / x)^2, (x / Ω)^(-1), (x / Ω)^1.5, 2^x, sin(x)^2)
+    @test_throws ErrorException polynomial_propensities([bad_ex], smap)
+end

@@ -5,6 +5,19 @@
 # Multivariate factorial of a moment index i, e.g. i = (a, b, c) gives a!b!c!
 multi_factorial(i) = prod(factorial, i; init = 1)
 
+# Return true if `expr` contains a division whose denominator depends on `species_set`.
+function _has_species_denominator(expr, species_set)
+    ex = value(expr)
+    if isdiv(ex)
+        num, den = arguments(ex)
+        query(x -> x in species_set, den) && return true
+        return _has_species_denominator(num, species_set)
+    elseif iscall(ex)
+        return any(a -> _has_species_denominator(a, species_set), arguments(ex))
+    end
+    return false
+end
+
 """
     generate_central_moment_eqs(rn::ReactionSystem, m_order::Int, q_order::Int=0;
                                 langevin::Bool=false,
@@ -114,13 +127,15 @@ function generate_central_moment_eqs(
     Da = []
     dict_n_to_μ = Dict(zip(n, values(μ)))
 
-    # Differentiate by reusing lower-order derivatives
+    # Differentiate by reusing lower-order derivatives; only invoke fraction cancellation when a
+    # denominator depends on the species (avoids compiling multivariate polynomial GCD for mass-action).
+    species_set = Set(unwrap.(n))
     for r in 1:R
         derivs = Dict{Any, Any}(iter_all[1] => a[r])
         for k in iter_all[2:end]
             i = findlast(!iszero, k)
             dk = expand_derivatives(Differential(n[i])(derivs[k .- iter_1[i]]))
-            derivs[k] = simplify_fractions(dk)
+            derivs[k] = _has_species_denominator(dk, species_set) ? simplify_fractions(dk) : dk
         end
         push!(Da, Dict(k => substitute(d, dict_n_to_μ) for (k, d) in derivs))
     end
