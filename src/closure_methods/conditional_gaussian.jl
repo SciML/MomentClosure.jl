@@ -132,10 +132,10 @@ function conditional_gaussian_closure(
         for i in sys.iter_q
             μ_M[i] = closure_μ[μ[i]]
             μ_M[i] = substitute(μ_M[i], μ_central)
-            μ_M[i] = simplify(μ_M[i], expand = true)
+            μ_M[i] = expand(μ_M[i])
             μ_M_exp[i] = closure_μ_exp[μ[i]]
             μ_M_exp[i] = substitute(μ_M_exp[i], μ_central)
-            μ_M_exp[i] = simplify(μ_M_exp[i], expand = true)
+            μ_M_exp[i] = expand(μ_M_exp[i])
         end
         closure = OrderedDict()
         closure_exp = OrderedDict()
