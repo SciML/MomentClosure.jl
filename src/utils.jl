@@ -173,6 +173,26 @@ function get_cumulants(sol::EnsembleSolution, order::Int; naive::Bool = true, b:
 end
 
 
+# ⟨∏ᵢ (nᵢ - cᵢ)^kᵢ⟩ over the distribution p, with p[n₁+1, n₂+1, …] = P(n₁, n₂, …).
+# Also a function barrier: the number of species is not inferrable from the solution.
+function fsp_expectation(p::AbstractArray{<:Any, N}, k::NTuple{N, Integer}, c::NTuple{N, Real}) where {N}
+    powers = ntuple(i -> (float.(0:(size(p, i) - 1)) .- c[i]) .^ k[i], N)
+    total = zero(eltype(p)) * zero(eltype(first(powers)))
+    for I in CartesianIndices(p)
+        total += prod(ntuple(d -> powers[d][I[d]], Val(N))) * p[I]
+    end
+    return total
+end
+
+# one species: the table would be as large as p itself
+function fsp_expectation(p::AbstractVector, k::Tuple{Integer}, c::Tuple{Real})
+    total = zero(eltype(p)) * zero(float(eltype(c)))
+    for (n, pₙ) in zip(0:(length(p) - 1), p)
+        total += (float(n) - only(c))^only(k) * pₙ
+    end
+    return total
+end
+
 """
     get_moments_FSP(sol::ODESolution, order::Int, moment_type::String)
 
@@ -199,13 +219,13 @@ function get_moments_FSP(sol::ODESolution, order::Int, moment_type::String)
     iter_moments = construct_iter_all(N, order)[2:end]
     moments = Dict([iter => Array{Float64}(undef, no_t_pts) for iter in iter_moments])
 
-    iter_state = Iterators.product((0:(i - 1) for i in state_space)...)
+    origin = ntuple(_ -> 0.0, N)
 
     if moment_type == "raw"
         for t_pt in 1:no_t_pts
             tslice = sol.u[t_pt]
             for μ_ind in iter_moments
-                moments[μ_ind][t_pt] = sum(prod(float.(n_state) .^ μ_ind) * tslice[(n_state .+ 1)...] for n_state in iter_state)
+                moments[μ_ind][t_pt] = fsp_expectation(tslice, μ_ind, origin)
             end
         end
     else
@@ -216,9 +236,9 @@ function get_moments_FSP(sol::ODESolution, order::Int, moment_type::String)
         for t_pt in 1:no_t_pts
             tslice = sol.u[t_pt]
             # compute central moments directly
-            m = [sum(n_state[i] * tslice[(n_state .+ 1)...] for n_state in iter_state) for i in 1:N]
+            m = ntuple(i -> fsp_expectation(tslice, ntuple(==(i), N), origin), N)
             for M_ind in iter_moments
-                M[M_ind] = sum(prod((n_state .- m) .^ M_ind) * tslice[(n_state .+ 1)...] for n_state in iter_state)
+                M[M_ind] = fsp_expectation(tslice, M_ind, m)
             end
             for iter in iter_1
                 M[iter] = 0.0
